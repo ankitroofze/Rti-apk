@@ -86,14 +86,6 @@ function blurActiveElement() {
   if (el && typeof el.blur === 'function') el.blur();
 }
 
-function useIsDesktop() {
-  const { width } = useWindowDimensions();
-  if (!IS_WEB) return false;
-  if (isMobileWebDevice()) return false;
-  // Tablets use the same touch-first header and navigation as phones.
-  return getResponsiveWindowWidth(width) >= 1024;
-}
-
 // ─── Language Selector ─────────────────────────────────────────────────────
 function NavbarLanguageSelector({ compact = false }) {
   const { language, changeLanguage } = useLanguage();
@@ -154,7 +146,7 @@ function NavbarLanguageSelector({ compact = false }) {
     <View style={styles.languageSelectorWrap}>
         <TouchableOpacity
         ref={triggerRef}
-        style={compact ? styles.notificationBellBtn : styles.utilityPillButton}
+        style={compact ? [styles.notificationBellBtn, styles.mobileUtilityButton] : styles.utilityPillButton}
         onPress={openDropdown}
         activeOpacity={0.85}
       >
@@ -276,7 +268,7 @@ function NotificationBell({ navigation, style }) {
   );
 }
 
-function ProfileDropdown({ navigation, showNameLabel }) {
+function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
   useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { language } = useLanguage();
   const { isLoggedIn, logout, refresh } = useAuth();
@@ -352,10 +344,12 @@ function ProfileDropdown({ navigation, showNameLabel }) {
         style={styles.primaryActionButtonWrap}
         onPress={() => navigation?.navigate?.('Login')}
         activeOpacity={0.88}
+        accessibilityRole="button"
+        accessibilityLabel={hc.signIn}
       >
-        <LinearGradient colors={['#ef4444', '#b91c1c', '#7f1d1d']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.primaryActionButton}>
+        <LinearGradient colors={['#ef4444', '#b91c1c', '#7f1d1d']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.primaryActionButton, iconOnly && styles.mobileSignInIcon]}>
           <Ionicons name="person-add-outline" size={16} color="#ffffff" />
-          <Text style={styles.primaryActionButtonText}>{hc.signIn}</Text>
+          {!iconOnly && <Text style={styles.primaryActionButtonText}>{hc.signIn}</Text>}
         </LinearGradient>
       </TouchableOpacity>
     );
@@ -389,7 +383,7 @@ function ProfileDropdown({ navigation, showNameLabel }) {
     <View style={styles.profileDropdownWrap}>
       <TouchableOpacity
         ref={triggerRef}
-        style={[styles.profileIconButton, showNameLabel && styles.profileIconButtonWithName]}
+        style={[styles.profileIconButton, iconOnly && styles.mobileProfileButton, showNameLabel && styles.profileIconButtonWithName]}
         onPress={openDropdown}
         activeOpacity={0.85}
       >
@@ -455,14 +449,25 @@ function ProfileDropdown({ navigation, showNameLabel }) {
 }
 
 // ─── Brand ────────────────────────────────────────────────────────────────
-function NavbarBrand({ onPressHome, compact }) {
+function NavbarBrand({ onPressHome, subtitle, compact, compactDesktop }) {
   return (
-    <TouchableOpacity style={styles.brandLink} onPress={onPressHome} activeOpacity={0.88}>
+    <TouchableOpacity
+      style={[styles.brandLink, compact && styles.brandLinkCompact]}
+      onPress={onPressHome}
+      activeOpacity={0.88}
+      accessibilityRole="button"
+    >
       <Image
         source={require('../assets/images/rti.png')}
-        style={[styles.brandLogo, compact && styles.brandLogoCompact]}
+        style={[styles.brandLogo, compact && styles.brandLogoCompact, compactDesktop && styles.brandLogoDesktopCompact]}
         resizeMode="contain"
       />
+      <View style={compact ? styles.brandTextCompact : styles.brandText}>
+        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>
+          RTI <Text style={styles.brandTitleAccent}>VOICE</Text>
+        </Text>
+        <Text style={styles.brandSubtitle}>{subtitle}</Text>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -479,10 +484,13 @@ function DesktopNavItem({ item, isActive, onPress, label }) {
       style={[styles.desktopNavLink, isActive && styles.desktopNavLinkActive]}
       onPress={onPress}
       activeOpacity={0.85}
+      accessibilityRole="link"
+      accessibilityLabel={label}
       {...hoverProps}
     >
       <Ionicons name={item.icon} size={16} color={iconColor} />
       <Text
+        numberOfLines={1}
         style={[
           styles.desktopNavLabel,
           isActive && styles.desktopNavLabelActive,
@@ -553,27 +561,21 @@ function GallerySlider({ handleNavigate, handleHomeShortcut }) {
 // ─── Mobile Top Header ────────────────────────────────────────────────────
 function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isNarrow = getResponsiveWindowWidth(width) < 480;
   const { language } = useLanguage();
   const hc = useMemo(() => getHeaderCopy(language), [language]);
 
   return (
     <View style={[styles.mobileTopHeaderShell, { paddingTop: IS_WEB ? 4 : insets.top + 8 }]}>
       <View style={styles.mobileTopHeader}>
-        <View style={styles.mobileTopHeaderLeft}>
-          <NavbarBrand onPressHome={() => handleNavigate('Home')} compact />
-          <View style={styles.mobileBrandTextWrap}>
-            <Text style={styles.mobileBrandTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-              RTI <Text style={{ color: '#1d3fae' }}>VOICE</Text>
-            </Text>
-            <Text style={styles.mobileBrandSubtitle} numberOfLines={2}>{hc.brandSubtitle}</Text>
-          </View>
-        </View>
+        <NavbarBrand onPressHome={() => handleNavigate('Home')} subtitle={hc.brandSubtitle} compact />
         <View style={styles.mobileTopHeaderActions}>
           <NavbarLanguageSelector compact />
           <ThemeToggle compact />
           <RefreshButton style={styles.mobileRefreshBtn} />
-          <NotificationBell navigation={navigation} style={styles.mobileBellBtn} />
-          <ProfileDropdown navigation={navigation} />
+          <NotificationBell navigation={navigation} style={styles.mobileUtilityButton} />
+          <ProfileDropdown navigation={navigation} iconOnly={isNarrow} />
         </View>
       </View>
       <GallerySlider handleNavigate={handleNavigate} handleHomeShortcut={handleHomeShortcut} />
@@ -680,7 +682,9 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const hc = useMemo(() => getHeaderCopy(language), [language]);
-  const isDesktop = useIsDesktop();
+  const { width } = useWindowDimensions();
+  const isDesktop = IS_WEB && !isMobileWebDevice() && width >= 1024;
+  const isCompactDesktop = width < 1280;
   const [isScrolled, setIsScrolled] = useState(false);
   useEffect(() => {
     if (!IS_WEB || typeof window === 'undefined') return;
@@ -719,7 +723,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
   return (
     <View style={[styles.desktopNavbarShell, isScrolled && styles.desktopNavbarShellScrolled]}>
       <View style={styles.desktopNavbarInner}>
-        <NavbarBrand onPressHome={() => handleNavigate('Home')} />
+        <NavbarBrand onPressHome={() => handleNavigate('Home')} subtitle={hc.brandSubtitle} compactDesktop={isCompactDesktop} />
 
         <View style={styles.desktopNavLinksRow}>
           {DESKTOP_NAV_ITEMS.map((item) => {
@@ -743,7 +747,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
           />
         </View>
 
-        <View style={styles.desktopUtilityRow}>
+        <View style={[styles.desktopUtilityRow, isCompactDesktop && styles.desktopUtilityRowCompact]}>
           <NavbarLanguageSelector />
           <ThemeToggle />
           <NotificationBell navigation={navigation} style={{ marginRight: 0 }} />
@@ -777,7 +781,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
         </View>
 
         <View style={styles.desktopActionsRow}>
-          <ProfileDropdown navigation={navigation} showNameLabel />
+          <ProfileDropdown navigation={navigation} showNameLabel={!isCompactDesktop} iconOnly={isCompactDesktop} />
         </View>
       </View>
     </View>
@@ -819,26 +823,33 @@ const styles = StyleSheet.create({
     maxWidth: 1360,
     width: '100%',
     alignSelf: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 6,
     minHeight: 100,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 8,
     flexWrap: 'nowrap',
   },
   brandLink: {
     flexShrink: 0,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
+    gap: 8,
     ...Platform.select({
       web: {
         cursor: 'pointer',
       },
     }),
   },
+  brandLinkCompact: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+  },
+  brandText: { width: 112 },
+  brandTextCompact: { flex: 1, minWidth: 0 },
   brandLogo: {
     backgroundColor: IS_WEB ? 'var(--rti-logo-background, transparent)' : undefined,
     width: 90,
@@ -847,24 +858,27 @@ const styles = StyleSheet.create({
   },
   // Mobile header logo — made noticeably bigger, no border around it
   brandLogoCompact: {
-    width: IS_WEB ? 44 : 48,
-    height: IS_WEB ? 44 : 48,
-    borderRadius: IS_WEB ? 22 : 24,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
   },
+  brandLogoDesktopCompact: { width: 60, height: 60, borderRadius: 30 },
   desktopNavLinksRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     flexWrap: 'nowrap',
-    gap: 4,
+    gap: 2,
     minWidth: 0,
   },
   desktopNavLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    flexShrink: 1,
+    minWidth: 34,
+    gap: 4,
+    paddingHorizontal: 6,
     paddingVertical: 8,
     borderRadius: 999,
     backgroundColor: '#ffffff',
@@ -876,6 +890,8 @@ const styles = StyleSheet.create({
     borderColor: '#e8732a',
   },
   desktopNavLabel: {
+    flexShrink: 1,
+    minWidth: 0,
     color: '#334155',
     fontSize: 13,
     fontWeight: '700',
@@ -896,16 +912,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 8,
-    marginLeft: 20,
   },
    desktopUtilityRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     flexShrink: 0,
-    marginLeft: 12,
-    marginRight: 8,
   },
+  desktopUtilityRowCompact: { gap: 2 },
 
   // ─── Mobile Top Header ─────────────────────────────────────────────────
   // Shell wraps both the logo/actions row AND the gallery slider row below it.
@@ -938,18 +952,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
+    gap: 4,
+    paddingHorizontal: 8,
     paddingBottom: IS_WEB ? 2 : 8,
     // Profile dropdown niche wale icon row (Post/Live/e-paper/Ecom) ke peeche na chhupe
     ...(IS_WEB ? { position: 'relative', zIndex: 20 } : null),
-  },
-   mobileTopHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
   },
   // Gallery / stories style slider row
    gallerySliderWrap: {
@@ -1169,7 +1176,7 @@ const styles = StyleSheet.create({
   },
   profileNameLabelWrap: {
     marginLeft: 8,
-    maxWidth: 220,
+    maxWidth: 128,
     flexShrink: 0,
   },
   profileNameLabel: {
@@ -1259,36 +1266,33 @@ const styles = StyleSheet.create({
       },
     }),
   },
-     mobileBrandTitle: {
-  fontSize: IS_WEB ? 17 : 20,
-  fontWeight: '600',
-  color: '#c40b0b',
-  letterSpacing: 0.2,
-  fontFamily: Platform.OS === 'web'
-    ? "'Roboto', sans-serif"
-    : 'Roboto_500Medium',
-},
-
-mobileBrandSubtitle: {
-  fontSize: IS_WEB ? 8.5 : 9.5,
-  lineHeight: IS_WEB ? 10 : 12,
-  fontWeight: '500',
-  color: '#374151',
-  letterSpacing: 0.2,
-  marginTop: 1,
-  fontFamily: Platform.OS === 'web'
-    ? "'Roboto', sans-serif"
-    : 'Roboto_500Medium',
-},
+  brandTitle: {
+    fontSize: IS_WEB ? 17 : 20,
+    fontWeight: '600',
+    color: '#c40b0b',
+    letterSpacing: 0.2,
+    fontFamily: IS_WEB ? "'Roboto', sans-serif" : 'Roboto_500Medium',
+  },
+  brandTitleAccent: { color: '#1d3fae' },
+  brandTitleCompact: { fontSize: 16 },
+  brandSubtitle: {
+    fontSize: IS_WEB ? 8.5 : 9.5,
+    fontWeight: '500',
+    color: '#374151',
+    letterSpacing: 0.2,
+    marginTop: 1,
+    fontFamily: IS_WEB ? "'Roboto', sans-serif" : 'Roboto_500Medium',
+  },
   primaryActionButtonText: {
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '800',
     fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_500Medium',
   },
-  mobileBrandTextWrap: { flexShrink: 1, minWidth: 0, flex: 1 },
   mobileRefreshBtn: { padding: 4, marginHorizontal: 0 },
-  mobileBellBtn: { width: 34, height: 34, marginHorizontal: 0 },
+  mobileUtilityButton: { width: 32, height: 36, marginHorizontal: 0 },
+  mobileProfileButton: { width: 34, minWidth: 34, height: 36 },
+  mobileSignInIcon: { width: 34, height: 36, paddingHorizontal: 0, justifyContent: 'center' },
   centerModalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',

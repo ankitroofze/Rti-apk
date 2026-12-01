@@ -26,6 +26,9 @@ const styles = StyleSheet.create(withRobotoFont({
     position: 'relative',
     overflow: 'hidden',
   },
+  reelLoader: { alignItems: 'center', justifyContent: 'center' },
+  webReelScroll: { flex: 1, minHeight: 0 },
+  webReelPage: { flexShrink: 0, scrollSnapAlign: 'start', scrollSnapStop: 'always' },
 
   // ✅ FIXED: Bottom gradient overlay — covers full bottom area
   reelOverlayBottom: {
@@ -33,16 +36,7 @@ const styles = StyleSheet.create(withRobotoFont({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 260,
-    pointerEvents: 'none',
-    ...Platform.select({
-      web: {
-        backgroundImage:
-          'linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 50%, transparent 100%)',
-        pointerEvents: 'none',
-      },
-      default: {},
-    }),
+    height: '45%',
   },
 
   // ── Pause overlay ──────────────────────────────────────────────────────────
@@ -80,21 +74,11 @@ const styles = StyleSheet.create(withRobotoFont({
   // ── Top bar (mute only) ────────────────────────────────────────────────────
   reelTopBar: {
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 54 : 14,
+    top: Platform.select({ ios: 44, android: 32, default: 18 }),
     right: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    zIndex: 10,
-  },
-  // Instagram jaisa: video ke bilkul beech me, play/pause badge (84px) ke JUST upar. Sirf icon, koi background nahi.
-  reelMuteCenter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: '50%',
-    marginTop: -(42 + 12 + 44), // badge ka aadha (42) + gap (12) + button height (44)
-    alignItems: 'center',
     zIndex: 10,
   },
   muteBtn: {
@@ -102,7 +86,21 @@ const styles = StyleSheet.create(withRobotoFont({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    borderRadius: 22,
+    backgroundColor: 'rgba(15,23,42,0.72)',
+  },
+  reelProgressTrack: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    height: 2,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 1,
+  },
+  reelProgressFill: {
+    height: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 1,
   },
 
   // ── Tag Badge ──────────────────────────────────────────────────────────────

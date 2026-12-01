@@ -4255,7 +4255,7 @@ export const AuthAPI = {
     const token = await getAuthToken();
     if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
     try {
-      const { status, data } = await getJSON(`/youtube/auth?token=${token}`, token);
+      const { status, data } = await getJSON('/youtube/auth', token);
       if (status === 401) return { ok: false, isAuth: true, message: 'Session expired.' };
       const authUrl = data?.authorization_url || data?.data?.authorization_url || data?.url;
       if ((status === 200 || status === 201) && authUrl) {
@@ -4265,6 +4265,17 @@ export const AuthAPI = {
     } catch (err) {
       console.error('[AuthAPI.getYoutubeAuthUrl] Error:', err);
       return { ok: false, isNetwork: true, message: 'Network error.' };
+    }
+  },
+
+  getYoutubeConnectionStatus: async () => {
+    try {
+      const token = await getAuthToken();
+      if (!token) return { ok: false };
+      const { status, data } = await getJSON('/youtube/connection-status', token);
+      return { ok: status === 200, connected: data?.connected === true };
+    } catch {
+      return { ok: false };
     }
   },
   getYoutubeLiveList: async () => {

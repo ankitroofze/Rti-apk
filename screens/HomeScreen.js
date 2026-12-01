@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
- ActivityIndicator, Image, Modal, Platform, RefreshControl, ScrollView, StyleSheet, Text,
+ ActivityIndicator, Animated, Image, Modal, Platform, RefreshControl, ScrollView, StyleSheet, Text,
   TextInput, TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -927,6 +927,24 @@ export default function HomeScreen({ navigation, route }) {
   const [selectedDistrictName, setSelectedDistrictName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [searchRowWidth, setSearchRowWidth] = useState(44);
+  const searchInputRef = useRef(null);
+  const searchExpansion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!isMobileLayout) {
+      searchExpansion.setValue(0);
+      setIsMobileSearchOpen(false);
+      return;
+    }
+    const animation = Animated.timing(searchExpansion, {
+      toValue: isMobileSearchOpen ? 1 : 0,
+      duration: 230,
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [isMobileLayout, isMobileSearchOpen, searchExpansion]);
   const [liveStories, setLiveStories] = useState(() => _memoryHomeFeedStories || []);
   const [activeAds, setActiveAds] = useState(() => _memoryHomeFeedAds || []);
   // ✅ ads_hidden (ad-free subscription) => SIRF POP-UP ad band. Right-side aur center feed ads phir bhi dikhte hain (2-2 sec me random).
@@ -1516,35 +1534,84 @@ const handleOpenLeadForm = useCallback(async (story) => {
     [allStories]
   );
   const handleBackFromAds = useCallback(() => { setShowAllAds(false); scrollFeedToTop(); }, [scrollFeedToTop]);
+  const toggleMobileSearch = () => {
+    if (isMobileSearchOpen) {
+      searchInputRef.current?.blur();
+    } else {
+      searchInputRef.current?.focus();
+    }
+    setIsMobileSearchOpen(!isMobileSearchOpen);
+  };
+  const searchInput = (
+    <TextInput
+      ref={searchInputRef}
+      value={searchQuery}
+      onChangeText={setSearchQuery}
+      onFocus={() => setIsSearchFocused(true)}
+      onBlur={() => setIsSearchFocused(false)}
+      accessibilityLabel={homeCopy.searchFeedPlaceholder}
+      placeholder={homeCopy.searchFeedPlaceholder}
+      placeholderTextColor="#64748b"
+      style={styles.sectionSearchInput}
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType="search"
+      tabIndex={isMobileLayout && !isMobileSearchOpen ? -1 : 0}
+    />
+  );
+  const clearSearchButton = Boolean(searchQuery.trim()) && (
+    <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.sectionClearSearch}>
+      <Ionicons name="close-circle" size={18} color="#64748b" />
+    </TouchableOpacity>
+  );
   const renderSearchField = viewMode === 'states' ? null : (
-    <View style={[IS_WEB && styles.sectionSearchSticky, darkPageStyle]}>
-      <View style={[styles.sectionSearchRow, isCompactLayout && styles.sectionSearchRowCompact]}>
-        <View style={[styles.sectionSearchField, isSearchFocused && styles.sectionSearchFieldFocused]}>
-          <View style={styles.sectionSearchIcon}>
-            <Ionicons name="search-outline" size={20} color="#c2410c" />
+    <View
+      pointerEvents={isMobileLayout ? 'box-none' : 'auto'}
+      style={isMobileLayout ? styles.mobileSearchOverlay : [IS_WEB && styles.sectionSearchSticky, darkPageStyle]}
+    >
+      <View
+        pointerEvents={isMobileLayout ? 'box-none' : 'auto'}
+        style={[styles.sectionSearchRow, isCompactLayout && styles.sectionSearchRowCompact]}
+      >
+        {isMobileLayout ? (
+          <View pointerEvents="box-none" onLayout={({ nativeEvent }) => setSearchRowWidth(nativeEvent.layout.width)}>
+            <Animated.View style={[
+              styles.mobileSearchField,
+              isSearchFocused && styles.sectionSearchFieldFocused,
+              { width: searchExpansion.interpolate({ inputRange: [0, 1], outputRange: [44, searchRowWidth] }) },
+            ]}>
+              <Animated.View
+                pointerEvents={isMobileSearchOpen ? 'auto' : 'none'}
+                accessibilityElementsHidden={!isMobileSearchOpen}
+                importantForAccessibility={isMobileSearchOpen ? 'auto' : 'no-hide-descendants'}
+                style={[styles.mobileSearchInputRow, { width: Math.max(0, searchRowWidth - 44), opacity: searchExpansion }]}
+              >
+                {searchInput}
+                {isMobileSearchOpen && clearSearchButton}
+              </Animated.View>
+              <TouchableOpacity
+                style={styles.mobileSearchButton}
+                onPress={toggleMobileSearch}
+                accessibilityRole="button"
+                accessibilityLabel={isMobileSearchOpen ? 'Close search' : homeCopy.searchFeedPlaceholder}
+                accessibilityState={{ expanded: isMobileSearchOpen }}
+              >
+                <Ionicons name={isMobileSearchOpen ? 'close-outline' : 'search-outline'} size={22} color="#c2410c" />
+              </TouchableOpacity>
+            </Animated.View>
           </View>
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setIsSearchFocused(false)}
-            accessibilityLabel={homeCopy.searchFeedPlaceholder}
-            placeholder={homeCopy.searchFeedPlaceholder}
-            placeholderTextColor="#64748b"
-            style={styles.sectionSearchInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {Boolean(String(searchQuery || '').trim()) && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.sectionClearSearch}>
-              <Ionicons name="close-circle" size={18} color="#64748b" />
-            </TouchableOpacity>
-          )}
-        </View>
-        {(selectedStateName || selectedMenuKey !== 'all' || searchQuery) ? (
+        ) : (
+          <View style={[styles.sectionSearchField, isSearchFocused && styles.sectionSearchFieldFocused]}>
+            <View style={styles.sectionSearchIcon}>
+              <Ionicons name="search-outline" size={20} color="#c2410c" />
+            </View>
+            {searchInput}
+            {clearSearchButton}
+          </View>
+        )}
+        {(!isMobileLayout || isMobileSearchOpen) && (selectedStateName || selectedMenuKey !== 'all' || searchQuery) ? (
           <TouchableOpacity
-            style={styles.sectionResetButton}
+            style={[styles.sectionResetButton, isMobileLayout && styles.mobileSearchResetButton]}
             onPress={() => { setViewMode('feed'); setSelectedMenuKey('all'); setSelectedStateName(''); setSelectedDistrictName(''); setSearchQuery(''); }}
             activeOpacity={0.84}
           >
@@ -1718,7 +1785,7 @@ const handleOpenLeadForm = useCallback(async (story) => {
                   </>
                 ) : (
                   <>
-                                        {renderSearchField}
+                    {!isMobileLayout && renderSearchField}
                                   {!IS_WEB && isMobileLayout && viewMode !== 'states' ? (
                       <MarqueeMenuBar
                         activeMenuKey={selectedMenuKey}
@@ -1837,31 +1904,34 @@ const handleOpenLeadForm = useCallback(async (story) => {
           ) : null}
         </ScrollView>
       ) : (
-      <ScrollView
-        ref={pageScrollRef}
-      onScroll={(e) => {
-          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-          scrollYRef.current = contentOffset.y;
-          emitFeedScroll(contentOffset.y); // playing video card ko batao: user ne scroll kiya => pause
-          if (viewMode !== 'states' && contentOffset.y + layoutMeasurement.height >= contentSize.height - 800) {
-            handleLoadMoreNews();
-          }
-        }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefreshNews} tintColor="#f97316" colors={['#f97316']} />}
-        keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled
-        scrollEventThrottle={16}
-        style={[styles.pageScrollView, darkPageStyle]}
-        contentContainerStyle={[
-          styles.pageScrollContent,
-          isMobileLayout && styles.pageScrollContentMobile,
-          darkPageStyle,
-          isMobileLayout && styles.pageScrollContentWithMobileNav,
-        ]}
-        showsVerticalScrollIndicator={Platform.OS === 'web'}
-      >
-     {pageContent}
-      </ScrollView>
+        <View style={styles.pageScrollRegion}>
+          <ScrollView
+            ref={pageScrollRef}
+            onScroll={(e) => {
+              const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+              scrollYRef.current = contentOffset.y;
+              emitFeedScroll(contentOffset.y); // playing video card ko batao: user ne scroll kiya => pause
+              if (viewMode !== 'states' && contentOffset.y + layoutMeasurement.height >= contentSize.height - 800) {
+                handleLoadMoreNews();
+              }
+            }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefreshNews} tintColor="#f97316" colors={['#f97316']} />}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+            scrollEventThrottle={16}
+            style={[styles.pageScrollView, darkPageStyle]}
+            contentContainerStyle={[
+              styles.pageScrollContent,
+              isMobileLayout && styles.pageScrollContentMobile,
+              darkPageStyle,
+              isMobileLayout && styles.pageScrollContentWithMobileNav,
+            ]}
+            showsVerticalScrollIndicator={Platform.OS === 'web'}
+          >
+            {pageContent}
+          </ScrollView>
+          {isMobileLayout && !showAllTrending && !showAllAds && renderSearchField}
+        </View>
       )}
       {isMobileLayout && (
         <AppNavbar navigation={navigation} activeScreen="Home" hideTopHeader={true} />
@@ -1914,6 +1984,7 @@ const handleOpenLeadForm = useCallback(async (story) => {
 
 const styles = StyleSheet.create({
   screenShell: { flex: 1, backgroundColor: '#f1f5f9' },
+  pageScrollRegion: { flex: 1 },
   pageScrollView: { flex: 1, backgroundColor: '#f1f5f9' },
   pageScrollContent: { paddingTop: 4, paddingBottom: 0, backgroundColor: '#f1f5f9' },
   pageScrollContentMobile: { paddingTop: 0, backgroundColor: '#f1f5f9' },
@@ -2044,6 +2115,36 @@ const styles = StyleSheet.create({
   },
   sectionSearchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 4, marginHorizontal: 10 },
   sectionSearchRowCompact: { flexDirection: 'column', alignItems: 'stretch' },
+  mobileSearchOverlay: { position: 'absolute', top: 8, left: 0, right: 0, zIndex: 20 },
+  mobileSearchResetButton: { alignSelf: 'flex-end' },
+  mobileSearchField: {
+    alignSelf: 'flex-end',
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#fff',
+    overflow: 'hidden',
+    justifyContent: 'center',
+    ...(IS_WEB ? { boxShadow: '0 2px 8px rgba(15, 23, 42, 0.14)' } : { elevation: 2 }),
+  },
+  mobileSearchInputRow: {
+    position: 'absolute',
+    right: 43,
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 12,
+  },
+  mobileSearchButton: {
+    alignSelf: 'flex-end',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#ffedd5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionSearchField: {
     flex: 1,
     minHeight: IS_WEB ? 48 : 40,

@@ -10,7 +10,7 @@
 // payment_history (UserStore.getPaymentSummary) fallback ke taur pe dikhta hai.
 // ─────────────────────────────────────────────────────────────────
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { UserStore } from '../store/UserStore';
+import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { buildSubscriptionInvoiceHtml, loadInvoiceLogo, canInvoicePayment, downloadInvoicePdf, getPaymentInvoiceNo, sendInvoiceEmailCopy } from '../utils/invoiceGenerator';
 import { useToast } from '../components/ui/ToastProvider';
 import InvoiceViewerModal from '../components/InvoiceViewerModal';
@@ -65,6 +66,107 @@ const formatDateTime = (value) => {
   return { date, time };
 };
 
+const historyDate = (label, value) => {
+  if (!value) return null;
+  const { date, time } = formatDateTime(value);
+  return `${label} ${date}${time ? ` · ${time}` : ''}`;
+};
+
+const walletHistorySections = [
+  {
+    title: 'Referral Commission', icon: 'users', resultKey: 'commissions',
+    fetch: AuthAPI.getWalletCommissionsApi,
+    details: (row) => [
+      MODULES[row.source_type?.replace(/_subscription$/, '')]?.label || 'Referral subscription',
+      row.referred_user?.name || (row.referred_user?.id ? `Member #${row.referred_user.id}` : 'Referred member unavailable'),
+      historyDate('Earned on', row.created_at),
+      historyDate('Approved on', row.approved_at),
+      row.reversal_reason,
+    ],
+  },
+  {
+    title: 'Wallet Adjustments', icon: 'credit-card', resultKey: 'transactions',
+    fetch: (params) => AuthAPI.getWalletTransactionsApi({ ...params, type: ['adjustment_credit', 'adjustment_debit'] }),
+    details: (row) => [
+      row.direction === 'credit' ? 'Manual wallet credit' : 'Manual wallet debit',
+      row.description,
+      historyDate('Recorded on', row.created_at),
+    ],
+  },
+  {
+    title: 'Withdrawals', icon: 'arrow-up-right', resultKey: 'requests',
+    fetch: AuthAPI.getWalletWithdrawalsApi,
+    details: (row) => [
+      [row.request_code, row.method === 'upi' ? 'UPI' : row.method === 'bank' ? 'Bank transfer' : null].filter(Boolean).join(' · '),
+      historyDate('Requested on', row.requested_at),
+      historyDate('Paid on', row.paid_at),
+      row.net_amount != null ? `Net payout ₹${row.net_amount}` : null,
+      row.payout_reference ? `Payout reference ${row.payout_reference}` : null,
+      row.rejection_reason,
+    ],
+  },
+];
+
+function WalletHistorySection({ section, refreshVersion }) {
+  const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const requestVersion = useRef(0);
+
+  const loadPage = useCallback(async (page) => {
+    const version = ++requestVersion.current;
+    setBusy(true);
+    setError('');
+    const result = await section.fetch({ page, perPage: PER_PAGE });
+    if (version !== requestVersion.current) return;
+    if (result.ok) {
+      setRows((previous) => page === 1 ? result[section.resultKey] : [...previous, ...result[section.resultKey]]);
+      setMeta(result.meta);
+    } else {
+      setError(result.message || 'Unable to load history.');
+    }
+    setBusy(false);
+  }, [section]);
+
+  useFocusEffect(useCallback(() => {
+    loadPage(1);
+    return () => { requestVersion.current += 1; };
+  }, [loadPage, refreshVersion]));
+
+  const hasMore = meta && meta.current_page < meta.last_page;
+  return (
+    <>
+      <Text style={S.sectionTitle}>{section.title}</Text>
+      {rows.map((row) => (
+        <View key={row.id} style={S.planCardRow}>
+          <View style={[S.moduleIconWrap, { backgroundColor: '#FFF7ED' }]}>
+            <Feather name={section.icon} size={19} color="#EA580C" />
+          </View>
+          <View style={S.planCardBody}>
+            {row.status ? <Text style={S.moduleLabel}>{row.status}</Text> : null}
+            <Text style={S.planCardPrice}>₹{row.amount}</Text>
+            {section.details(row).map((detail, index) => detail ? (
+              <Text key={index} style={S.planCardMetaValue}>{detail}</Text>
+            ) : null)}
+          </View>
+        </View>
+      ))}
+      {busy ? <ActivityIndicator color="#dc2626" /> : null}
+      {!busy && (error || rows.length === 0) ? (
+        <View style={S.emptyBox}>
+          <Text style={S.emptyText}>{error || 'No records found.'}</Text>
+        </View>
+      ) : null}
+      {!busy && (error || hasMore) ? (
+        <TouchableOpacity onPress={() => loadPage(error ? 1 : meta.current_page + 1)} style={[S.filterChip, { alignSelf: 'center', marginTop: 8 }]}>
+          <Text style={S.filterChipText}>{error ? 'Retry' : 'Load more'}</Text>
+        </TouchableOpacity>
+      ) : null}
+    </>
+  );
+}
+
 const isPlanExpired = (expiresAt) => {
   if (!expiresAt) return false;
   const t = new Date(`${expiresAt}T23:59:59`).getTime();
@@ -74,6 +176,7 @@ const isPlanExpired = (expiresAt) => {
 function PaymentHistoryScreen__Inner({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [walletRefreshVersion, setWalletRefreshVersion] = useState(0);
   const [activeFilter, setActiveFilter] = useState('all');
   const [currentPlans, setCurrentPlans] = useState([]); // [{module, plan_name, price, purchased_at, expires_at}]
   const [transactions, setTransactions] = useState([]);  // API rows (ya fallback local rows)
@@ -256,7 +359,11 @@ function PaymentHistoryScreen__Inner({ navigation }) {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const onRefresh = () => { setRefreshing(true); load(); };
+  const onRefresh = () => {
+    setRefreshing(true);
+    setWalletRefreshVersion((version) => version + 1);
+    load();
+  };
 
    const filteredPlans = activeFilter === 'all' ? currentPlans : currentPlans.filter((p) => p.module === activeFilter);
   // Payment status (API): created / paid / failed
@@ -356,7 +463,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
             )}
 
             {/* All Transactions — GET /payment-history */}
-            <Text style={S.sectionTitle}>All Transactions</Text>
+            <Text style={S.sectionTitle}>Subscription Payments</Text>
 
             {/* Status filter */}
             <View style={S.filterRow}>
@@ -493,6 +600,9 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                   : <Text style={S.filterChipText}>Load more</Text>}
               </TouchableOpacity>
             ) : null}
+            {walletHistorySections.map((section) => (
+              <WalletHistorySection key={section.title} section={section} refreshVersion={walletRefreshVersion} />
+            ))}
           </ScrollView>
         )}
       </View>

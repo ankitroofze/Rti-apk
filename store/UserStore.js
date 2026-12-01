@@ -5190,7 +5190,7 @@ export const UserStore = {
               ...(feedCursor ? { cursor: feedCursor } : {}),
               ...(options?.comments === 0 ? { comments: 0 } : {}),
             }),
-            AuthAPI.getNewsList({ per_page: 25 }).catch(() => ({ ok: false })),
+            feedCursor ? null : AuthAPI.getNewsList({ per_page: 25 }).catch(() => ({ ok: false })),
           ]);
           feedPagination = apiRes.pagination || null;
           let rawList = [];
@@ -5198,7 +5198,7 @@ export const UserStore = {
             rawList = apiRes.news;
           }
           // Video items from news list ko bhi reels me include karo agar unme valid video media ho
-          if (newsRes.ok && Array.isArray(newsRes.news)) {
+          if (newsRes?.ok && Array.isArray(newsRes.news)) {
             const videoNews = newsRes.news.filter(
               (n) => (Number(n.media_type) === 2 || n.type === 2) && Boolean(n.media || n.video)
             );
@@ -6315,14 +6315,6 @@ export const UserStore = {
   createYoutubeLive: async (streamTitle, privacyStatus = 'unlisted', scheduledStartTime) => {
     const apiResult = await AuthAPI.createYoutubeLive(streamTitle, privacyStatus, scheduledStartTime);
     if (!apiResult.ok) return apiResult;
-    const currentUser = await UserStore.getCurrentUser();
-    if (currentUser?.email) {
-      try {
-        await UserStore.updateUser(currentUser.email, { youtube_connected: true });
-      } catch {
-        // The YouTube live stream is already created; a local UI-state save must not block it.
-      }
-    }
     const { ingestion_address, stream_key } = apiResult.data || {};
     const localResult = await UserStore.startLiveStream({
       stream_title: streamTitle,

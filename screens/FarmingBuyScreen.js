@@ -765,7 +765,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                 </TouchableOpacity>
               </View>
             )}
-            <View style={styles.resultsBar}>
+            <View style={[styles.resultsBar, !isWideWeb && showSortDropdown && styles.resultsBarWithOpenMenu]}>
               <Text style={styles.resultsText}>
                 {loading ? 'Loading…' : `Showing ${filteredListings.length} of ${listings.length} products`}
               </Text>
@@ -1402,6 +1402,10 @@ const styles = StyleSheet.create(withRobotoOnIOS({
     flexWrap: 'wrap',
     gap: 10,
   },
+  resultsBarWithOpenMenu: {
+    position: 'relative',
+    zIndex: 1,
+  },
   resultsText: {
     fontSize: 13,
     color: '#64748b',
@@ -1482,6 +1486,8 @@ const styles = StyleSheet.create(withRobotoOnIOS({
   },
 
   listingsGrid: {
+    position: 'relative',
+    zIndex: 0,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 16,

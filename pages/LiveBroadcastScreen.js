@@ -15,6 +15,7 @@ import LiveStreamPlayer from '../components/LiveStreamPlayer';
 import { useToast } from '../components/ui/ToastProvider';
 import LiveStreamingStyles from '../styles/LiveStreamingStyles';
 import { UserStore } from '../store/UserStore';
+import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import {
   DEMO_PLAYBACK_URL,
   DEMO_STREAM_TITLE,
@@ -128,32 +129,39 @@ const [form, setForm] = useState({
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      UserStore.getCurrentUser().then((user) => {
-        if (active) setIsYoutubeConnected(Boolean(user?.youtube_connected));
-      });
-      return () => { active = false; };
-    }, [])
-  );
+      let requestVersion = 0;
+      const checkConnection = async (returningFromBrowser = false) => {
+        const version = ++requestVersion;
+        const result = await AuthAPI.getYoutubeConnectionStatus();
+        if (!active || version !== requestVersion) return;
 
-  // YouTube login browser me hota hai. Wapas app me aane par screen dobara focus nahi hoti,
-  // isliye "Connect YouTube Account" purana dikhta rehta tha. App foreground me aate hi
-  // connection dobara check karte hain.
-  React.useEffect(() => {
-    const sub = AppState.addEventListener('change', async (state) => {
-      if (state !== 'active' || !awaitingYoutubeAuthRef.current) return;
-      awaitingYoutubeAuthRef.current = false;
-      const summary = await UserStore.getLiveStreamingSummary();
-      if (summary && !summary.error) {
-        setIsYoutubeConnected(true);
-        const user = summary.currentUser;
-        if (user?.email) UserStore.updateUser(user.email, { youtube_connected: true }).catch(() => {});
-        showToast('YouTube account connected.', 'success');
-      } else {
-        showToast(summary?.error || 'YouTube connection not completed. Please try again.', 'error');
-      }
-    });
-    return () => sub.remove();
-  }, [showToast]);
+        setIsYoutubeConnected(result.ok && result.connected);
+        if (!returningFromBrowser || !awaitingYoutubeAuthRef.current) return;
+
+        awaitingYoutubeAuthRef.current = false;
+        if (!result.ok) {
+          showToast('Unable to verify the YouTube connection. Please try again.', 'error');
+        } else if (result.connected) {
+          showToast('YouTube account connected.', 'success');
+        } else {
+          showToast('YouTube authorization was not completed. Try connecting again.', 'error');
+        }
+      };
+
+      checkConnection();
+      const onBrowserFocus = () => { checkConnection(true); };
+      if (isWeb) window.addEventListener('focus', onBrowserFocus);
+      const subscription = isWeb ? null : AppState.addEventListener('change', (state) => {
+        if (state === 'active') checkConnection(true);
+      });
+
+      return () => {
+        active = false;
+        if (isWeb) window.removeEventListener('focus', onBrowserFocus);
+        subscription?.remove();
+      };
+    }, [showToast])
+  );
 
   // Restore the stream already running on YouTube when this screen is opened
   // again. This is view-only: it does not attempt to restart the local camera
@@ -237,8 +245,6 @@ setIsSaving(true);
     showPopup(result.message || 'Unable to create the live stream.', 'error');
     return;
   }
-
-  setIsYoutubeConnected(true);
 
   const createdBroadcastId = result.liveData?.broadcast_id;
   if (!createdBroadcastId) {

@@ -278,6 +278,10 @@ export default function WithdrawScreen({ navigation }) {
   });
 
   const moduleName = 'Withdraw';
+  const pendingCommission = Number(withdrawData.wallet?.pending_commission);
+  const pendingCommissionLabel = pendingCommission > 0
+    ? `Pending commission: ₹${pendingCommission.toFixed(2)} (awaiting approval)`
+    : null;
 
   const loadWithdraw = useCallback(async () => {
     setLoading(true);
@@ -511,12 +515,15 @@ export default function WithdrawScreen({ navigation }) {
 
             {/* ── Available Balance ── */}
             <View style={WithdrawStyles.webBalanceCard}>
-              <Feather name="credit-card" size={20} color="#fff" />
+              <Ionicons name="cash-outline" size={24} color="#ea580c" />
               <View style={WithdrawStyles.webBalanceInfo}>
                 <Text style={WithdrawStyles.webBalanceLabel}>Available Balance</Text>
                 <Text style={WithdrawStyles.webBalanceValue}>
                   ₹{withdrawData.available_balance}
                 </Text>
+                {pendingCommissionLabel && (
+                  <Text style={WithdrawStyles.webBalanceLabel}>{pendingCommissionLabel}</Text>
+                )}
               </View>
             </View>
 
@@ -936,11 +943,14 @@ export default function WithdrawScreen({ navigation }) {
         >
           <View style={WithdrawStyles.heroRow}>
             <View style={WithdrawStyles.heroIconWrap}>
-              <Feather name="credit-card" size={20} color="#fff" />
+              <Ionicons name="cash-outline" size={24} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={WithdrawStyles.heroEyebrow}>Available Balance</Text>
               <Text style={WithdrawStyles.heroBalance}>₹{withdrawData.available_balance}</Text>
+              {pendingCommissionLabel && (
+                <Text style={WithdrawStyles.heroEyebrow}>{pendingCommissionLabel}</Text>
+              )}
             </View>
           </View>
         </ImageBackground>

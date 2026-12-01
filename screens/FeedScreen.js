@@ -1,16 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NameWithTick from '../components/NameWithTick';
 import NewsMusicSync from '../components/NewsMusicSync';
-import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
   FlatList, Image, Dimensions, Modal, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, Alert, Keyboard,
-  Animated, useWindowDimensions, Share, Linking, BackHandler,
+  ActivityIndicator, Animated, useWindowDimensions, Share, Linking, BackHandler,
 } from 'react-native';
 import styles from './FeedScreenStyles';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useEvent } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -54,6 +56,7 @@ import {
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const MOBILE_BREAKPOINT = 900;
+const REEL_PAGE_SIZE = 30;
 
 function useKeyboardInset() {
   const [inset, setInset] = useState(0);
@@ -1788,7 +1791,7 @@ function CommentsModal({ visible, onClose, post, comments, onAddComment, onEditC
 // Action Column
 // Look: Instagram Reels jaisa — sirf icon + count, peeche koi black circle/shadow nahi.
 // Neeche 3 dots (⋮) button: usme Views count + Upload date/time dikhta hai.
-function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark, onDescription, onMore, scaleAnim, isMobileLayout, bottomInset = 0 }) {
+function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark, onDescription, onMore, scaleAnim, isMobileLayout, bottom, compact }) {
   const formatCount = (n) =>
     n >= 1_000_000 ? (n / 1_000_000).toFixed(1) + 'M' :
     n >= 1_000 ? (n / 1_000).toFixed(1) + 'K' : String(n);
@@ -1802,16 +1805,16 @@ function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark
     ? ''
     : (post.commentsCount ?? (Array.isArray(post.comments) ? post.comments.length : 0));
 
-  const iconSz = isMobileLayout ? 30 : 32;
+  const iconSz = compact ? 25 : isMobileLayout ? 30 : 32;
 
   // Bina background ke icon button (koi circle / black shadow nahi)
   const iconWrap = {
-    width: iconSz + 10, height: iconSz + 10,
+    width: 44, height: compact ? 36 : 44,
     alignItems: 'center', justifyContent: 'center',
   };
 
   const containerStyle = isMobileLayout
-    ? { position: 'absolute', right: 8, top: '50%', marginTop: -70, alignItems: 'center', gap: 16, zIndex: 20 }
+    ? { position: 'absolute', right: 8, bottom, alignItems: 'center', gap: compact ? 4 : 8, zIndex: 20 }
     : { width: 90, paddingLeft: 16, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', height: '100%', gap: 22, flexShrink: 0 };
 
   const btn          = { alignItems: 'center', gap: 2 };
@@ -1820,7 +1823,7 @@ function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark
 
   return (
     <View style={containerStyle}>
-      <TouchableOpacity style={btn} onPress={() => onLike(post.id)} activeOpacity={0.75}>
+      <TouchableOpacity style={btn} onPress={() => onLike(post.id)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={post.liked ? 'Unlike' : 'Like'}>
         <Animated.View style={[iconWrap, { transform: [{ scale: scaleAnim }] }]}>
           <HeartIcon filled={post.liked} size={iconSz} />
         </Animated.View>
@@ -1828,20 +1831,20 @@ function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark
         {!isMobileLayout ? <Text style={labelStyle}>Like</Text> : null}
       </TouchableOpacity>
 
-      <TouchableOpacity style={btn} onPress={() => onComment(post.id)} activeOpacity={0.75}>
+      <TouchableOpacity style={btn} onPress={() => onComment(post.id)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel="Comments">
         <View style={iconWrap}><CommentIcon size={iconSz} /></View>
         <Text style={countStyle}>{commentCount}</Text>
         {!isMobileLayout ? <Text style={labelStyle}>Comment</Text> : null}
       </TouchableOpacity>
 
-      <TouchableOpacity style={btn} onPress={() => onShare(post.id)} activeOpacity={0.75}>
+      <TouchableOpacity style={btn} onPress={() => onShare(post.id)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel="Share">
         <View style={iconWrap}><ShareIcon size={iconSz} /></View>
         <Text style={countStyle}>{shareCount}</Text>
         {!isMobileLayout ? <Text style={labelStyle}>Share</Text> : null}
       </TouchableOpacity>
 
       {(post.video || post.image || (Array.isArray(post?.images) && post.images.length > 0)) ? (
-        <TouchableOpacity style={btn} onPress={() => onDownload?.(post)} activeOpacity={0.75}>
+        <TouchableOpacity style={btn} onPress={() => onDownload?.(post)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel="Download">
           <View style={iconWrap}>
             <Feather name="download" size={iconSz - 4} color="#fff" />
           </View>
@@ -1851,7 +1854,7 @@ function ActionColumn({ post, onLike, onComment, onShare, onDownload, onBookmark
 
       {/* 3 dots — Views count + Upload date/time yahan se dikhte hain */}
       {!post.isAd ? (
-        <TouchableOpacity style={btn} onPress={() => onMore?.(post)} activeOpacity={0.75} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+        <TouchableOpacity style={btn} onPress={() => onMore?.(post)} activeOpacity={0.75} hitSlop={6} accessibilityRole="button" accessibilityLabel="Reel details">
           <View style={iconWrap}><MoreDotsIcon size={iconSz} /></View>
         </TouchableOpacity>
       ) : null}
@@ -1928,11 +1931,12 @@ function ReelInfoModal({ visible, onClose, views = 0, uploadedAt = '' }) {
 // Media ka asli width/height ratio pata karke decide karte hain:
 //  • ratio card ke lagbhag barabar (jaise 9:16 reel)  → 'cover'  (full screen, bahut halka crop)
 //  • ratio card se alag (landscape / square / logo)   → 'contain' (poori image/video asli size me, kaali patti ke saath)
-function pickContentFit(ratio, cardW, cardH) {
+function pickContentFit(ratio, cardW, cardH, fillPortraitOnWeb = false) {
   if (!ratio || !cardW || !cardH) return 'contain';
-  // Web: video/image kabhi crop nahi hogi — poora dikhega (khaali jagah kaali patti)
-  if (Platform.OS === 'web') return 'contain';
   const cardRatio = cardW / cardH;
+  if (Platform.OS === 'web') {
+    return fillPortraitOnWeb && ratio <= 0.7 && cardRatio <= 0.75 ? 'cover' : 'contain';
+  }
   // Portrait media (9:16, 10:16, 2:3 ...) = reel — poori screen bharo (upar/neeche kaali patti nahi)
   if (ratio <= 0.7) return 'cover';
   return Math.abs(ratio / cardRatio - 1) <= 0.2 ? 'cover' : 'contain';
@@ -2017,14 +2021,38 @@ function LocalVoiceOver({ voiceUri, musicUrl, musicVolume = 0.6, playing }) {
 }
 
 // Reel Card
+function ReelProgress({ player, bottom }) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    player.timeUpdateEventInterval = 0.25;
+    const subscription = player.addListener('timeUpdate', ({ currentTime }) => {
+      const duration = player.duration;
+      if (Number.isFinite(currentTime) && Number.isFinite(duration) && duration > 0) {
+        setProgress(Math.max(0, Math.min(1, currentTime / duration)));
+      }
+    });
+    return () => {
+      subscription.remove();
+      try { player.timeUpdateEventInterval = 0; } catch (_) { /* player released */ }
+    };
+  }, [player]);
+
+  return (
+    <View pointerEvents="none" style={[styles.reelProgressTrack, { bottom }]}>
+      <View style={[styles.reelProgressFill, { width: `${progress * 100}%` }]} />
+    </View>
+  );
+}
+
 function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, onDescription, onProfilePress, onAdPress, onFollow, onVerifyComments, isActive, isNear = true, bottomInset = 0, cardWidth, cardHeight, isMobileLayout }) {
   const { showToast } = useToast();
-  const safePost = post || {};
+  const safePost = useMemo(() => post || {}, [post]);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const flashAnim = useRef(new Animated.Value(0)).current; // resume par center me pause icon flash
   const [captionExpanded, setCaptionExpanded] = useState(false);
   // Mute/unmute ab GLOBAL hai — ek video par badlo to saare reels par same state lagti hai
-  const [muted, , toggleMuted] = useGlobalMuted();
+  const [muted] = useGlobalMuted();
   const [paused, setPaused] = useState(false);
   const [showPoster, setShowPoster] = useState(true);
   const [thumbnailError, setThumbnailError] = useState(false);
@@ -2255,13 +2283,11 @@ function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, on
 
   // ✅ FIX (crash): har card ka apna native player hona = FlatList window me 5 ExoPlayer/AVPlayer ek saath.
   // Kam RAM / kam hardware decoder wale phones par ye scroll karte waqt app band kar deta tha.
-  // Ab sirf ACTIVE card + uske aas-paas ke (agle/pichle) cards ko source milta hai (max 3 player).
-  // ✅ FIX (shuru me lag): agla reel turant preload hone se pehle video ki bandwidth kha leta tha.
-  // Active reel ko seedha source milta hai; aas-paas wale reels 2.5 sec baad preload hote hain.
+  // Attach the active source immediately and stagger preloading the next reel.
   const [nearDelayOk, setNearDelayOk] = useState(false);
   useEffect(() => {
     if (!isNear) { setNearDelayOk(false); return undefined; }
-    const t = setTimeout(() => setNearDelayOk(true), 2500);
+    const t = setTimeout(() => setNearDelayOk(true), 750);
     return () => clearTimeout(t);
   }, [isNear]);
   const activeSource = isActive || (isNear && nearDelayOk) ? videoSource : null;
@@ -2298,12 +2324,13 @@ function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, on
       });
     } catch (_) { /* player release ho chuka ho to ignore */ }
   });
+  const { status: playbackStatus } = useEvent(player, 'statusChange', { status: player.status });
 
   // ✅ FIX (stretch/zoom): media ka asli ratio nikaal kar contentFit decide karo
   const videoRatio = useVideoTrackRatio(player, canPlayVideo && Boolean(activeSource));
   const thumbRatio = useImageRatio(safeThumbnailUrl || '');
   const mediaRatio = canPlayVideo ? (videoRatio || thumbRatio) : thumbRatio;
-  const mediaFit   = pickContentFit(mediaRatio, cardWidth, cardHeight);
+  const mediaFit   = pickContentFit(mediaRatio, cardWidth, cardHeight, isMobileLayout && canPlayVideo);
   // Video ka box: ratio pata ho aur 'contain' ho to card ke andar usi ratio ka box (letterbox khud banate hain)
   const videoBox = (() => {
     if (mediaFit !== 'contain' || !mediaRatio) return { w: cardWidth, h: cardHeight, boxed: false };
@@ -2490,7 +2517,7 @@ function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, on
       onAdPress?.(safePost);
       return;
     }
-    if (!canPlayVideo || !player || !activeSource || !playerReady) return;
+    if (!isActive || !canPlayVideo || !player || !activeSource) return;
 
     if (paused) {
       const webVideo = videoViewRef.current?.nativeRef?.current;
@@ -2506,7 +2533,7 @@ function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, on
       setPaused(true);
       // poster wapas mat lagao — warna ▶ icon chhup jaata hai aur frame hat jaata hai
     }
-  }, [canPlayVideo, activeSource, isAd, onAdPress, paused, player, playerReady, safePost, flashAnim]);
+  }, [canPlayVideo, activeSource, isActive, isAd, onAdPress, paused, player, safePost, flashAnim]);
 
   const handleLikePress = () => {
     Animated.sequence([
@@ -2514,6 +2541,14 @@ function ReelCard({ post, onLike, onBookmark, onComment, onShare, onDownload, on
       Animated.timing(scaleAnim, { toValue: 1, duration: 110, useNativeDriver: USE_NATIVE_DRIVER }),
     ]).start();
     onLike(postId);
+  };
+
+  const handleMutePress = () => {
+    const nextMuted = !muted;
+    safeSetMuted(player, nextMuted || Boolean(safePost.localMuteOriginal));
+    setGlobalMuted(nextMuted);
+    const webVideo = videoViewRef.current?.nativeRef?.current;
+    if (!nextMuted && !paused && webVideo?.paused) webVideo.play().catch(() => {});
   };
 
   const navbarH = Platform.OS === 'ios' ? 60 : 56;
@@ -2525,7 +2560,17 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
   // const bottomRight = isMobileLayout ? 60 : 14;
   const bottomRight = 80; // icons ab video ke upar right me hain — caption unse na takraye
 
-  const showPlayOverlay = paused && playerReady;
+  const showPlayOverlay = isActive && paused;
+  const captionText = (
+    <>
+      {headline ? (
+        <Text style={styles.reelHeadline} numberOfLines={captionExpanded ? undefined : 2}>{headline}</Text>
+      ) : null}
+      {reelBody ? (
+        <Text style={styles.reelCaption} numberOfLines={captionExpanded ? undefined : 2}>{reelBody}</Text>
+      ) : null}
+    </>
+  );
 
   return (
     <View dataSet={Platform.OS === 'web' ? { reelCard: postId } : undefined} style={{
@@ -2550,6 +2595,8 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={handleVideoToggle}
+          accessibilityRole={canPlayVideo ? 'button' : undefined}
+          accessibilityLabel={canPlayVideo ? (isAd ? 'Open ad' : paused ? 'Play reel' : 'Pause reel') : undefined}
         >
           {isDocKind ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#111' }}>
@@ -2585,7 +2632,7 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
                   ref={videoViewRef}
                   player={player}
                   style={{ width: '100%', height: '100%', backgroundColor: '#000' }}
-                  contentFit={(videoBox.boxed || Platform.OS === 'web') ? 'contain' : 'cover'}
+                  contentFit={videoBox.boxed ? 'contain' : mediaFit}
                   nativeControls={false}
                   fullscreenOptions={{ enabled: false }}
                   playsInline
@@ -2596,7 +2643,7 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
                   <Image
                     source={{ uri: safeThumbnailUrl }}
                     style={StyleSheet.absoluteFill}
-                    resizeMode={(videoBox.boxed || Platform.OS === 'web') ? 'contain' : 'cover'}
+                    resizeMode={videoBox.boxed ? 'contain' : mediaFit}
                     onError={() => setThumbnailError(true)}
                   />
                 ) : null}
@@ -2630,7 +2677,21 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
           ) : null}
         </TouchableOpacity>
 
-        <View style={{ ...styles.reelOverlayBottom, pointerEvents: 'none' }} />
+        <LinearGradient
+          pointerEvents="none"
+          colors={['transparent', 'rgba(0,0,0,0.75)']}
+          style={styles.reelOverlayBottom}
+        />
+
+        {isActive && activeSource && !paused && playbackStatus === 'loading' ? (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.reelLoader]}>
+            <ActivityIndicator color="#fff" accessibilityLabel="Loading video" />
+          </View>
+        ) : null}
+
+        {isMobileLayout && isActive && activeSource && playerReady ? (
+          <ReelProgress key={mediaUri} player={player} bottom={bottomBottom - 12} />
+        ) : null}
 
         {showPlayOverlay && (
           <View pointerEvents="none" style={styles.pausedOverlay}>
@@ -2648,13 +2709,14 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
           </Animated.View>
         ) : null}
 
-        {canPlayVideo && paused ? (
-          <View pointerEvents="box-none" style={styles.reelMuteCenter}>
+        {canPlayVideo && isActive ? (
+          <View pointerEvents="box-none" style={styles.reelTopBar}>
             <TouchableOpacity
               style={styles.muteBtn}
-              onPress={toggleMuted}
+              onPress={handleMutePress}
               activeOpacity={0.7}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={muted ? 'Unmute reel' : 'Mute reel'}
             >
               <MuteIcon muted={muted} size={28} />
             </TouchableOpacity>
@@ -2667,7 +2729,7 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
           onDownload={onDownload}
           onBookmark={onBookmark} onDescription={onDescription}
           onMore={() => setInfoVisible(true)}
-          scaleAnim={scaleAnim} isMobileLayout={true} bottomInset={bottomInset}
+          scaleAnim={scaleAnim} isMobileLayout={true} bottom={bottomBottom} compact={cardHeight < 650}
         />
 
         <ReelInfoModal
@@ -2722,19 +2784,15 @@ const safeBot = Platform.OS === 'ios' ? 34 : 0;
               zyada lamba ho to andar scroll hota hai. */}
           {(headline || reelBody) ? (
             <View style={captionExpanded ? { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 12, padding: 10, marginTop: 4 } : null}>
-              <ScrollView
-                scrollEnabled={captionExpanded}
-                nestedScrollEnabled
-                showsVerticalScrollIndicator={false}
-                style={captionExpanded ? { maxHeight: Math.round((cardHeight || 600) * 0.4) } : null}
-              >
-                {headline ? (
-                  <Text style={styles.reelHeadline} numberOfLines={captionExpanded ? undefined : 2}>{headline}</Text>
-                ) : null}
-                {reelBody ? (
-                  <Text style={styles.reelCaption} numberOfLines={captionExpanded ? undefined : 2}>{reelBody}</Text>
-                ) : null}
-              </ScrollView>
+              {captionExpanded ? (
+                <ScrollView
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator={false}
+                  style={{ maxHeight: Math.round((cardHeight || 600) * 0.4) }}
+                >
+                  {captionText}
+                </ScrollView>
+              ) : captionText}
               {reelNeedsMore ? (
                 <TouchableOpacity activeOpacity={0.8} onPress={() => setCaptionExpanded((v) => !v)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 10 }}>
                   <Text style={styles.reelCaptionMore}>{captionExpanded ? 'See less' : 'See more'}</Text>
@@ -2812,6 +2870,7 @@ export default function FeedScreen({ navigation, route }) {
   const { showToast, showPopup } = useToast();
   const targetReelId = route?.params?.id ? String(route.params.id) : null;
   const [posts, setPosts]               = useState([]);
+  const [isFeedLoading, setIsFeedLoading] = useState(true);
   const pinnedPostRef = useRef(null);
   const profileReelsParam = Array.isArray(route?.params?.reels) && route.params.reels.length ? route.params.reels : null;
   const profileModeRef = useRef(false);
@@ -2827,18 +2886,11 @@ export default function FeedScreen({ navigation, route }) {
   const [currentUserEmail, setCurrentUserEmail] = useState(null);
   const [commentProfilesByEmail, setCommentProfilesByEmail] = useState({});
   const [feedViewportHeight, setFeedViewportHeight] = useState(0);
+  const [feedViewportWidth, setFeedViewportWidth] = useState(0);
   const [navBarH, setNavBarH] = useState(0); // neeche wale curved navbar ki real height
   const isScreenFocused = useIsFocused();
 
-  // ✅ Feed kholte hi video UNMUTED (awaaz ke saath) shuru hoga.
-  // User chahe to top-right speaker button se mute kar sakta hai (mute sab reels par lagega).
-  useFocusEffect(
-    useCallback(() => {
-      setGlobalMuted(false);
-    }, [])
-  );
   const feedCursorRef = useRef(null);
-  const feedHasMoreRef = useRef(false);
   const feedLoadingRef = useRef(false);
   const feedRequestIdRef = useRef(0);
   const loadMoreFeedRef = useRef(() => {});
@@ -2846,13 +2898,7 @@ export default function FeedScreen({ navigation, route }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
   const responsiveWidth = getResponsiveWindowWidth(windowWidth);
-  const isMobileLayout = Platform.OS !== 'web' || (() => {
-  if (typeof window === 'undefined') return false;
-  const ua = window.navigator?.userAgent || '';
-  const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  const isNarrow = window.innerWidth <= 900;
-  return isMobileUA || isNarrow;
-})();
+  const isMobileLayout = Platform.OS !== 'web' || isMobileWebDevice() || responsiveWidth <= 900;
   const isWebPlatform   = Platform.OS === 'web';
 
  const WEB_TOPNAV_H = 0;
@@ -2864,16 +2910,36 @@ const MOBILE_CHROME_BAR = (Platform.OS === 'web' && isMobileLayout) ? 0 : 0;
 const browserHeight = typeof window !== 'undefined' ? window.innerHeight : windowHeight;
 const cardHeight = feedViewportHeight > 0 ? feedViewportHeight : browserHeight;
 const lastActiveIndexRef = useRef(0);
-const syncActiveIndex = useCallback((offsetY) => {
-  if (!posts.length || !(cardHeight > 0) || !Number.isFinite(offsetY)) return;
-  const index = Math.max(0, Math.min(posts.length - 1, Math.round(offsetY / cardHeight)));
+const showLoadingPage = isFeedLoading && posts.length > 0;
+const scrollPageCount = posts.length + (showLoadingPage ? 1 : 0);
+const scrollPageCountRef = useRef(scrollPageCount);
+const activateReel = useCallback((index) => {
+  if (lastActiveIndexRef.current === index) return;
   lastActiveIndexRef.current = index;
   setActiveIndex(index);
-}, [cardHeight, posts.length]);
+}, []);
+useLayoutEffect(() => {
+  scrollPageCountRef.current = scrollPageCount;
+  if (lastActiveIndexRef.current >= scrollPageCount) {
+    activateReel(Math.max(0, scrollPageCount - 1));
+  }
+}, [activateReel, scrollPageCount]);
+const syncActiveIndex = useCallback((offsetY) => {
+  if (!scrollPageCountRef.current || !(cardHeight > 0) || !Number.isFinite(offsetY)) return;
+  activateReel(Math.max(0, Math.min(scrollPageCountRef.current - 1, Math.round(offsetY / cardHeight))));
+}, [activateReel, cardHeight]);
 const syncActiveIndexFromScroll = useCallback((event) => {
   syncActiveIndex(Number(event?.nativeEvent?.contentOffset?.y));
 }, [syncActiveIndex]);
   const feedListRef = useRef(null);
+  const scrollToReelIndex = useCallback((index) => {
+    const offset = index * cardHeight;
+    if (Platform.OS === 'web') {
+      feedListRef.current?.scrollTo({ y: offset, animated: false });
+    } else {
+      feedListRef.current?.scrollToOffset({ offset, animated: false });
+    }
+  }, [cardHeight]);
 
   // Profile ke Reels / Ads tab se tap -> yahin (Feed) khulta hai, usi reel / ad par.
   // route.params: { id, post }. Target pehle loaded list me dhundhte hain; na mile (purani reel / ad)
@@ -2901,13 +2967,13 @@ const syncActiveIndexFromScroll = useCallback((event) => {
       return;
     }
     handledTargetRef.current = wantedTargetId;
-    setActiveIndex(idx);
+    activateReel(idx);
     try {
-      feedListRef.current?.scrollToIndex?.({ index: idx, animated: false });
+      scrollToReelIndex(idx);
     } catch (_) {}
     // Params saaf karo, taaki dobara Feed tab kholne par ye purana target na khule
     try { navigation?.setParams?.({ id: undefined, post: undefined }); } catch (_) {}
-  }, [wantedTargetId, injectedTarget, posts]);
+  }, [wantedTargetId, injectedTarget, posts, activateReel, scrollToReelIndex]);
 
   // ── Profile mode ──────────────────────────────────────────────────────────
   // Profile ke Reels tab se aane par Feed me SIRF usi user ki reels dikhti hain
@@ -2927,9 +2993,9 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     pinnedPostRef.current = null;
     setPosts(list);
     const idx = Math.max(0, list.findIndex((p) => String(p.id) === String(targetReelId || '')));
-    setActiveIndex(idx);
+    activateReel(idx);
     const t = setTimeout(() => {
-      try { feedListRef.current?.scrollToIndex?.({ index: idx, animated: false }); } catch (_) {}
+      try { scrollToReelIndex(idx); } catch (_) {}
     }, 60);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2947,21 +3013,29 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     }, [navigation])
   );
   const snapOffsets = useMemo(
-    () => Array.from({ length: Math.max(posts.length, 1) }, (_, i) => i * cardHeight),
-    [posts.length, cardHeight]
+    () => Platform.OS === 'web' ? undefined : Array.from({ length: scrollPageCount }, (_, i) => i * cardHeight),
+    [scrollPageCount, cardHeight]
   );
+
+  const previousCardHeightRef = useRef(cardHeight);
+  useLayoutEffect(() => {
+    if (previousCardHeightRef.current === cardHeight) return;
+    previousCardHeightRef.current = cardHeight;
+    if (lastActiveIndexRef.current > 0) {
+      scrollToReelIndex(lastActiveIndexRef.current);
+    }
+  }, [cardHeight, scrollToReelIndex]);
 
   // ✅ WEB: Instagram jaisa snap scroll — ek scroll / swipe / arrow key = ek poora reel (agla reel poori screen par).
   // react-native-web `snapToOffsets` support nahi karta, isliye DOM level par wheel + keyboard + scroll-settle handle karte hain.
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined' || !(cardHeight > 0)) return undefined;
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !isScreenFocused || !(cardHeight > 0)) return undefined;
 
     let detach = null;
     let pollTimer = null;
 
     const attach = (node) => {
-      const maxIdx = Math.max(posts.length - 1, 0);
-      const clampIdx = (i) => Math.max(0, Math.min(maxIdx, i));
+      const clampIdx = (i) => Math.max(0, Math.min(scrollPageCountRef.current - 1, i));
       const currentIdx = () => Math.round(node.scrollTop / cardHeight);
       // ✅ ROOT CAUSE FIX: react-native-web list ke DOM node par apna `scrollTo({x, y, animated})` laga deta hai
       // (version ke hisaab se). Usme `top/behavior` samajh nahi aata, isliye `node.scrollTo({top})` kuch nahi
@@ -3023,10 +3097,11 @@ const syncActiveIndexFromScroll = useCallback((event) => {
         else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(currentIdx() - 1); }
       };
 
-      // Touch / scrollbar drag: scroll ruke to sabse paas ke reel par exact snap
+      const previousSnapType = node.style.scrollSnapType;
+      const previousOverscroll = node.style.overscrollBehaviorY;
+      const useNativeSnap = isMobileLayout && window.CSS?.supports('scroll-snap-type', 'y mandatory');
       let idleTimer = null;
       const onScroll = () => {
-        syncActiveIndex(node.scrollTop);
         if (idleTimer) clearTimeout(idleTimer);
         idleTimer = setTimeout(() => {
           const target = clampIdx(currentIdx()) * cardHeight;
@@ -3034,41 +3109,23 @@ const syncActiveIndexFromScroll = useCallback((event) => {
         }, 140);
       };
 
-      // ✅ Touch (phone browser): browser ka native scroll-snap — ungli se swipe karne par Instagram jaisa
-      // ek reel pe sidha ruk jaata hai (beech me atakta nahi). Desktop par wheel/keyboard wala upar ka logic hi chalta hai.
-      let snapObserver = null;
-      const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || (navigator && navigator.maxTouchPoints > 0));
-      if (isTouch) {
-        try {
-              node.style.scrollSnapType = 'y proximity';
-          node.style.overscrollBehaviorY = 'contain';
-          const applySnap = () => {
-            const holder = node.firstElementChild;
-            if (!holder) return;
-            Array.from(holder.children).filter((cell) => cell.matches('[data-reel-card]') || cell.querySelector('[data-reel-card]')).forEach((cell) => {
-              cell.style.scrollSnapAlign = 'start';
-              cell.style.scrollSnapStop = 'always';
-            });
-          };
-          applySnap();
-          if (typeof MutationObserver !== 'undefined' && node.firstElementChild) {
-            snapObserver = new MutationObserver(applySnap);
-            snapObserver.observe(node.firstElementChild, { childList: true });
-          }
-        } catch (_) { /* snap na lage to purana idle-snap chalega */ }
+      if (useNativeSnap) {
+        node.style.scrollSnapType = 'y mandatory';
+        node.style.overscrollBehaviorY = 'contain';
       }
 
       node.addEventListener('wheel', onWheel, { passive: false });
-      node.addEventListener('scroll', onScroll, { passive: true });
+      if (node.style.scrollSnapType !== 'y mandatory') node.addEventListener('scroll', onScroll, { passive: true });
       const previousOverflowAnchor = node.style.overflowAnchor;
       node.style.overflowAnchor = 'none';
       window.addEventListener('keydown', onKey);
       syncActiveIndex(node.scrollTop);
       return () => {
-        if (snapObserver) snapObserver.disconnect();
         node.removeEventListener('wheel', onWheel);
         node.removeEventListener('scroll', onScroll);
         node.style.overflowAnchor = previousOverflowAnchor;
+        node.style.scrollSnapType = previousSnapType;
+        node.style.overscrollBehaviorY = previousOverscroll;
         window.removeEventListener('keydown', onKey);
         if (idleTimer) clearTimeout(idleTimer);
       };
@@ -3094,13 +3151,10 @@ const syncActiveIndexFromScroll = useCallback((event) => {
       if (pollTimer) clearInterval(pollTimer);
       if (detach) detach();
     };
-  }, [cardHeight, posts.length, syncActiveIndex]);
+  }, [cardHeight, isMobileLayout, isScreenFocused, syncActiveIndex]);
 
   const cardWidth = isMobileLayout ? responsiveWidth : Math.min(responsiveWidth * 0.6, 580);
-  // ✅ YAHAN ADD KARO — cardWidth ke bilkul baad:
-  const effectiveCardWidth = isMobileLayout && Platform.OS === 'web' && typeof window !== 'undefined'
-    ? window.innerWidth
-    : cardWidth;
+  const effectiveCardWidth = isMobileLayout && feedViewportWidth > 0 ? feedViewportWidth : cardWidth;
 
   const syncPostComments = useCallback(async (id, opts = {}) => {
     try {
@@ -3691,16 +3745,6 @@ const syncActiveIndexFromScroll = useCallback((event) => {
   const activeShareData   = posts.find(p => p.id === sharePost);
   const activeDescData    = posts.find(p => p.id === descPost);
 
-  useEffect(() => {
-    if (!isScreenFocused) {
-      setActiveIndex(-1);
-    } else {
-      // ✅ FIX (auto-play): Feed par wapas aane par activeIndex -1 hi reh jaata tha (list ka viewable item
-      // badla nahi to callback dobara chalta nahi) — isliye video khud play nahi hota tha, tap karna padta tha.
-      setActiveIndex((cur) => (cur < 0 ? lastActiveIndexRef.current : cur));
-    }
-  }, [isScreenFocused]);
-
   // ✅ LIVE SYNC: kisi bhi jagah (Home card, Details, Profile, ya server se dusre user ka like/comment) count badle
   // to is feed ke reels par turant dikhe — refresh nahi karna padega.
   useEffect(() => subscribeEngagement((id, patch) => {
@@ -3763,54 +3807,57 @@ const syncActiveIndexFromScroll = useCallback((event) => {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const fetchFeed = async ({ loadMore = false } = {}) => {
-        if (feedLoadingRef.current || (loadMore && (!feedHasMoreRef.current || !feedCursorRef.current))) return;
-        feedLoadingRef.current = true;
-        const requestId = ++feedRequestIdRef.current;
-        try {
-          let nextProfileMap = {};
-          // GET /api/feeds — sirf feed/reel posts (type 2). Response key: `news`
+      let commentProfilesPromise;
+      const seenCursors = new Set();
+      const applyCurrentUser = (profileData) => {
+        if (!active || !profileData) return;
+        const email = String(profileData.email || '').trim().toLowerCase();
+        const avatar = profileData.avatar || profileData.profile_image;
+        setCurrentUser({
+          name: profileData.name || profileData.full_name || profileData.username || email.split('@')[0] || 'User',
+          email,
+          avatar: isValidImageUrl(avatar) ? avatar : null,
+          has_blue_tick: Boolean(UserStore.hasBlueTick(profileData)),
+        });
+        setCurrentUserEmail(email || null);
+      };
+      const loadCommentProfiles = () => {
+        if (!commentProfilesPromise) {
+          commentProfilesPromise = UserStore.getAllUsers().then((allUsers) => {
+            const profiles = (Array.isArray(allUsers) ? allUsers : []).reduce((acc, user) => {
+              const email = String(user?.email || '').trim().toLowerCase();
+              if (!email) return acc;
+              const avatar = String(user?.profile_image || user?.avatar || '').trim();
+              acc[email] = {
+                name: String(user?.name || user?.full_name || user?.username || '').trim(),
+                avatar,
+                profile_image: avatar,
+              };
+              return acc;
+            }, {});
+            if (active) setCommentProfilesByEmail(profiles);
+            return profiles;
+          }).catch(() => ({}));
+        }
+        return commentProfilesPromise;
+      };
+      const fetchPage = async (cursor, requestId) => {
+          const loadMore = Boolean(cursor);
           const summaryValue = await UserStore.getNewsFeedSummary({
             type: 2,
             feedType: 'feeds',
-            perPage: 10,
+            perPage: REEL_PAGE_SIZE,
             comments: 0,
-            ...(loadMore && feedCursorRef.current ? { cursor: feedCursorRef.current } : {}),
+            ...(cursor ? { cursor } : {}),
           });
-          const userProfileValue = summaryValue?.currentUser || await UserStore.getCurrentUser();
-          if (!active || requestId !== feedRequestIdRef.current) return;
+          if (!active || requestId !== feedRequestIdRef.current || profileModeRef.current) return false;
+          // Leave the cursor available for retry if the next feed request failed.
+          if (loadMore && !summaryValue?.pagination) return false;
 
-          const profileData = userProfileValue;
-          if (profileData) {
-            const realName   = profileData.name || profileData.full_name || profileData.username || profileData.email?.split('@')[0] || 'User';
-            const realAvatar = isValidImageUrl(profileData.avatar || profileData.profile_image) ? (profileData.avatar || profileData.profile_image) : null;
-            setCurrentUser({
-              name: realName,
-              email: String(profileData.email || '').trim().toLowerCase(),
-              avatar: realAvatar,
-              has_blue_tick: Boolean(UserStore.hasBlueTick(profileData)),
-            });
-            if (profileData.email) {
-              setCurrentUserEmail(String(profileData.email).trim().toLowerCase());
-            }
-          }
-
-          try {
-            const allUsers = await UserStore.getAllUsers();
-            if (active && Array.isArray(allUsers)) {
-              nextProfileMap = allUsers.reduce((acc, user) => {
-                const email = String(user?.email || '').trim().toLowerCase();
-                if (!email) return acc;
-                acc[email] = {
-                  name: String(user?.name || user?.full_name || user?.username || '').trim(),
-                  avatar: String(user?.profile_image || user?.avatar || '').trim(),
-                  profile_image: String(user?.profile_image || user?.avatar || '').trim(),
-                };
-                return acc;
-              }, {});
-              setCommentProfilesByEmail(nextProfileMap);
-            }
-          } catch {}
+          const profileData = summaryValue?.currentUser;
+          if (!loadMore) applyCurrentUser(profileData);
+          const nextProfileMap = await loadCommentProfiles();
+          if (!active || requestId !== feedRequestIdRef.current || profileModeRef.current) return false;
 
           if (summaryValue?.items) {
             const currentEmail = String(profileData?.email || '').trim().toLowerCase();
@@ -3914,7 +3961,13 @@ image: item.image || null,
               if (profileModeRef.current) return prevPosts;
               if (loadMore) {
                 const seen = new Set(prevPosts.map((post) => String(post.id)));
-                return [...prevPosts, ...cleanedPosts.filter((post) => !seen.has(String(post.id))).map(overlayFeedEngagement)];
+                const appended = [];
+                for (const post of cleanedPosts) {
+                  if (seen.has(post.id)) continue;
+                  seen.add(post.id);
+                  appended.push(overlayFeedEngagement(post));
+                }
+                return appended.length ? [...prevPosts, ...appended] : prevPosts;
               }
               const refreshed = cleanedPosts.map((np) => {
                 const old = prevPosts.find((op) => String(op.id) === String(np.id));
@@ -3931,25 +3984,124 @@ image: item.image || null,
               if (pinned && !refreshed.some((p) => String(p.id) === String(pinned.id))) return [pinned, ...refreshed];
               return refreshed;
             });
-          } else {
-            if (!loadMore) setPosts([]);
           }
-          const pagination = summaryValue?.pagination || {};
-          feedCursorRef.current = pagination.next_cursor || null;
-          feedHasMoreRef.current = Boolean(pagination.has_more && pagination.next_cursor);
+          if (cursor) seenCursors.add(cursor);
+          const pagination = summaryValue?.pagination;
+          const nextCursor = pagination?.has_more ? pagination.next_cursor : null;
+          feedCursorRef.current = nextCursor && !seenCursors.has(nextCursor) ? nextCursor : null;
+          return Boolean(pagination);
+      };
+
+      const fetchFeed = async ({ loadMore = false } = {}) => {
+        if (!active || profileModeRef.current || feedLoadingRef.current || (loadMore && !feedCursorRef.current)) return;
+        feedLoadingRef.current = true;
+        setIsFeedLoading(true);
+        const requestId = ++feedRequestIdRef.current;
+        try {
+          let cursor = loadMore ? feedCursorRef.current : null;
+          // Fill the list on focus even when a page contains no displayable reels.
+          while (active && !profileModeRef.current) {
+            const fetched = await fetchPage(cursor, requestId);
+            if (!active || profileModeRef.current) break;
+            if (!fetched && !(await fetchPage(cursor, requestId))) break;
+            cursor = feedCursorRef.current;
+            if (!cursor) break;
+          }
         } catch (e) { console.log('Feed fetch error:', e); }
         finally {
-          if (requestId === feedRequestIdRef.current) feedLoadingRef.current = false;
+          if (active && requestId === feedRequestIdRef.current) {
+            feedLoadingRef.current = false;
+            setIsFeedLoading(false);
+          }
         }
       };
       feedRequestIdRef.current += 1;
       feedLoadingRef.current = false;
       feedCursorRef.current = null;
-      feedHasMoreRef.current = false;
       loadMoreFeedRef.current = () => fetchFeed({ loadMore: true });
-      fetchFeed();
+      if (profileModeRef.current) {
+        setIsFeedLoading(false);
+        UserStore.getCurrentUser().then(applyCurrentUser).catch(() => {});
+        loadCommentProfiles();
+      } else {
+        fetchFeed();
+      }
       return () => { active = false; loadMoreFeedRef.current = () => {}; };
     }, [])
+  );
+
+  const feedLoader = (
+    <View
+      key={posts.length}
+      style={[
+        styles.reelLoader,
+        { height: cardHeight || 400 },
+        isWebPlatform && { scrollSnapAlign: 'start', scrollSnapStop: 'always' },
+      ]}
+    >
+      <ActivityIndicator color="#fff" accessibilityLabel="Loading reels" />
+    </View>
+  );
+
+  const renderReel = ({ item, index }) => (
+    <ReelCard
+      post={item}
+      onLike={handleLike}
+      onBookmark={handleBookmark}
+      onComment={handleComment}
+      onShare={handleShare}
+      onDownload={handleDownloadReel}
+      onDescription={handleDescription}
+      onVerifyComments={handleVerifyComments}
+      onProfilePress={(postData) =>
+        navigation.navigate('UserProfile', {
+          userId: postData.author_id || undefined,
+          email: String(postData.createdBy || postData.created_by || '').trim().toLowerCase(),
+          author: {
+            name: postData.user,
+            author_profile_image: isValidImageUrl(postData.avatar) ? postData.avatar : null,
+            author_role_label: postData.role,
+            author_seat_name: postData.location,
+            author_has_blue_tick: Boolean(postData.author_has_blue_tick || postData.verified),
+            has_blue_tick: Boolean(postData.author_has_blue_tick || postData.verified),
+            author_is_premium: Boolean(postData.author_is_premium),
+            author_is_subscriber: false,
+            createdBy: String(postData.createdBy || postData.created_by || '').trim().toLowerCase(),
+          },
+        })
+      }
+      onAdPress={(adPost) => openAdRedirect(adPost, navigation, {
+        onProfilePress: (targetAd) =>
+          navigation.navigate('UserProfile', {
+            email: String(targetAd.createdBy || targetAd.created_by || '').trim().toLowerCase(),
+            author: {
+              name: targetAd.user,
+              author_profile_image: isValidImageUrl(targetAd.avatar) ? targetAd.avatar : null,
+              author_role_label: targetAd.role,
+              author_seat_name: targetAd.location,
+              author_has_blue_tick: Boolean(targetAd.author_has_blue_tick || targetAd.verified),
+              has_blue_tick: Boolean(targetAd.author_has_blue_tick || targetAd.verified),
+              createdBy: String(targetAd.createdBy || targetAd.created_by || '').trim().toLowerCase(),
+            },
+          }),
+      })}
+      onFollow={true}
+      isActive={index === activeIndex && isScreenFocused}
+      isNear={index === activeIndex + 1 && isScreenFocused}
+      bottomInset={isWebPlatform ? 0 : navBarH}
+      cardWidth={effectiveCardWidth}
+      cardHeight={cardHeight}
+      isMobileLayout={isMobileLayout}
+    />
+  );
+  const emptyFeed = (
+    isFeedLoading ? feedLoader : <View style={{ flex: 1, minHeight: cardHeight || 400, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255, 255, 255, 0.08)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+        <Ionicons name="videocam-outline" size={32} color="#94a3b8" />
+      </View>
+      <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '700', marginBottom: 6 }}>No Feeds Available</Text>
+      <Text style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', maxWidth: 280 }}>Check back later or explore other sections</Text>
+    </View>
   );
 
   const page = (
@@ -3961,10 +4113,11 @@ image: item.image || null,
   onLayout={(event) => {
     // ✅ FIX: height ko round NAHI karte. Android par real height fractional hoti hai (e.g. 764.57);
     // round karne se card height aur list ki asli height me farq aa jaata tha aur reverse swipe snap-back hota tha.
-    const nextHeight = event?.nativeEvent?.layout?.height || 0;
+    const { height: nextHeight, width: nextWidth } = event.nativeEvent.layout;
     if (nextHeight > 0 && Math.abs(nextHeight - feedViewportHeight) > 0.5) {
       setFeedViewportHeight(nextHeight);
     }
+    if (isMobileLayout && nextWidth > 0) setFeedViewportWidth(nextWidth);
   }}
 >
         <View style={{
@@ -4004,60 +4157,31 @@ image: item.image || null,
             <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700', letterSpacing: 0.3 }}>Home</Text>
           </TouchableOpacity>
 
-          <FlatList
+          {isWebPlatform ? (
+            <ScrollView
+              ref={feedListRef}
+              style={styles.webReelScroll}
+              showsVerticalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onScroll={(event) => {
+                syncActiveIndexFromScroll(event);
+                const { contentSize, layoutMeasurement, contentOffset } = event.nativeEvent;
+                if (contentSize.height - layoutMeasurement.height - contentOffset.y <= cardHeight / 2) {
+                  loadMoreFeedRef.current?.();
+                }
+              }}
+            >
+              {posts.map((item, index) => (
+                <View key={item.id} style={[styles.webReelPage, { height: cardHeight }]} dataSet={{ reelPage: item.id }}>
+                  {Math.abs(index - activeIndex) <= 2 ? renderReel({ item, index }) : null}
+                </View>
+              ))}
+              {!posts.length ? emptyFeed : showLoadingPage ? feedLoader : null}
+            </ScrollView>
+          ) : <FlatList
             data={posts}
             keyExtractor={item => item.id}
-            renderItem={({ item, index }) => (
-              <ReelCard
-                post={item}
-                onLike={handleLike}
-                onBookmark={handleBookmark}
-                onComment={handleComment}
-                onShare={handleShare}
-                onDownload={handleDownloadReel}
-                onDescription={handleDescription}
-                onVerifyComments={handleVerifyComments}
-                          onProfilePress={(postData) =>
-                  navigation.navigate('UserProfile', {
-                    userId: postData.author_id || undefined,
-                    email: String(postData.createdBy || postData.created_by || '').trim().toLowerCase(),
-                    author: {
-                      name: postData.user,
-                      author_profile_image: isValidImageUrl(postData.avatar) ? postData.avatar : null,
-                      author_role_label: postData.role,
-                      author_seat_name: postData.location,
-                      author_has_blue_tick: Boolean(postData.author_has_blue_tick || postData.verified),
-                      has_blue_tick: Boolean(postData.author_has_blue_tick || postData.verified),
-                      author_is_premium: Boolean(postData.author_is_premium),
-                      author_is_subscriber: false,
-                      createdBy: String(postData.createdBy || postData.created_by || '').trim().toLowerCase(),
-                    },
-                  })
-                }
-                onAdPress={(adPost) => openAdRedirect(adPost, navigation, {
-                  onProfilePress: (targetAd) =>
-                    navigation.navigate('UserProfile', {
-                      email: String(targetAd.createdBy || targetAd.created_by || '').trim().toLowerCase(),
-                      author: {
-                        name: targetAd.user,
-                        author_profile_image: isValidImageUrl(targetAd.avatar) ? targetAd.avatar : null,
-                        author_role_label: targetAd.role,
-                        author_seat_name: targetAd.location,
-                        author_has_blue_tick: Boolean(targetAd.author_has_blue_tick || targetAd.verified),
-                        has_blue_tick: Boolean(targetAd.author_has_blue_tick || targetAd.verified),
-                        createdBy: String(targetAd.createdBy || targetAd.created_by || '').trim().toLowerCase(),
-                      },
-                    }),
-                })}
-                onFollow={true}
-                isActive={index === activeIndex && isScreenFocused}
-                isNear={activeIndex >= 0 && Math.abs(index - activeIndex) <= 1 && isScreenFocused}
-                bottomInset={isWebPlatform ? 0 : navBarH}
-                cardWidth={effectiveCardWidth}
-                cardHeight={cardHeight}
-                isMobileLayout={isMobileLayout}
-              />
-            )}
+            renderItem={renderReel}
             ref={feedListRef}
             onScroll={syncActiveIndexFromScroll}
             onScrollEndDrag={syncActiveIndexFromScroll}
@@ -4072,9 +4196,6 @@ image: item.image || null,
             overScrollMode="never"
             nestedScrollEnabled
             scrollEventThrottle={16}
-            onScrollToIndexFailed={(info) => {
-              setTimeout(() => feedListRef.current?.scrollToOffset?.({ offset: info.averageItemLength * info.index, animated: false }), 60);
-            }}
             getItemLayout={(_, index) => ({ length: cardHeight, offset: cardHeight * index, index })}
             initialNumToRender={3}
             maxToRenderPerBatch={3}
@@ -4084,18 +4205,11 @@ image: item.image || null,
             removeClippedSubviews={false}
             onEndReached={() => loadMoreFeedRef.current?.()}
             onEndReachedThreshold={0.5}
-            ListEmptyComponent={
-              <View style={{ flex: 1, minHeight: cardHeight || 400, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255, 255, 255, 0.08)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-                  <Ionicons name="videocam-outline" size={32} color="#94a3b8" />
-                </View>
-                <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '700', marginBottom: 6 }}>No Feeds Available</Text>
-                <Text style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', maxWidth: 280 }}>Check back later or explore other sections</Text>
-              </View>
-            }
+            ListFooterComponent={showLoadingPage ? feedLoader : null}
+            ListEmptyComponent={emptyFeed}
             style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1 }}
-          />
+          />}
         </View>
       </View>
 
