@@ -71,7 +71,10 @@ export default function AutoIdCardPreview({ profile, viewOnly = false, fallbackM
   const validUpto = formatCardDate(idCard?.valid_until) || planExpiry || fmtValidUpto(issueDate);
 
   return (
-    <View style={IdCardStyles.idCardShadowWrap}>
+    <View
+      style={IdCardStyles.idCardShadowWrap}
+      dataSet={Platform.OS === 'web' ? { colorScheme: 'light' } : undefined}
+    >
     <View style={IdCardStyles.idCardPreview}>
 
       {/* ── HEADER ── */}

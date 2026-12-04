@@ -18,6 +18,8 @@ import ModuleMobileHeader from '../components/ModuleMobileHeader';
 import AppNavbar from '../components/AppNavbar';
 
 const PAGE_SIZE = 10;
+const MIN_WITHDRAWAL_AMOUNT = 500;
+const MIN_WITHDRAWAL_MESSAGE = `Minimum withdrawal amount is ₹${MIN_WITHDRAWAL_AMOUNT}.`;
 
 // === Shuru theme accent (was ORANGE '#e8603c') ===
 const ORANGE = '#dc2626';
@@ -162,8 +164,10 @@ function validateForm(form) {
   const errors = {};
   if (!form.amount.trim()) {
     errors.amount = 'Amount is required.';
-  } else if (isNaN(form.amount) || Number(form.amount) <= 0) {
+  } else if (!Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0) {
     errors.amount = 'Enter a valid amount greater than 0.';
+  } else if (Number(form.amount) < MIN_WITHDRAWAL_AMOUNT) {
+    errors.amount = MIN_WITHDRAWAL_MESSAGE;
   }
   if (!form.pan_number.trim()) {
     errors.pan_number = 'PAN number is required.';
@@ -278,6 +282,17 @@ export default function WithdrawScreen({ navigation }) {
   });
 
   const moduleName = 'Withdraw';
+  const { wallet } = withdrawData;
+  const balance = Number(withdrawData.available_balance);
+  let withdrawalBlockReason = '';
+  if (wallet?.is_frozen) {
+    withdrawalBlockReason = wallet.freeze_reason || 'Your wallet is frozen. Withdrawals are disabled.';
+  } else if (wallet && balance < MIN_WITHDRAWAL_AMOUNT) {
+    withdrawalBlockReason = MIN_WITHDRAWAL_MESSAGE;
+  } else if (wallet?.can_withdraw === false) {
+    withdrawalBlockReason = wallet.withdraw_block_reason || 'Withdrawals are not available for your wallet right now.';
+  }
+  const submitDisabled = loading || submitting || !wallet || Boolean(withdrawalBlockReason);
   const pendingCommission = Number(withdrawData.wallet?.pending_commission);
   const pendingCommissionLabel = pendingCommission > 0
     ? `Pending commission: ₹${pendingCommission.toFixed(2)} (awaiting approval)`
@@ -322,17 +337,12 @@ export default function WithdrawScreen({ navigation }) {
   };
 
   const handleSubmit = async () => {
-    // Blocked states: tell the user WHY instead of a dead button
-    if (withdrawData.wallet?.is_frozen) {
-      showToast(withdrawData.wallet.freeze_reason || 'Your wallet is frozen. Withdrawals are disabled.', 'error');
+    if (withdrawalBlockReason) {
+      showToast(withdrawalBlockReason, 'error');
       return;
     }
-    if (withdrawData.wallet?.can_withdraw === false) {
-      showToast(withdrawData.wallet?.withdraw_block_reason || 'Withdrawals are not available for your wallet right now.', 'error');
-      return;
-    }
+    if (submitDisabled) return;
     const validationErrors = validateForm(form);
-    const balance = Number(withdrawData.available_balance);
     if (!validationErrors.amount && Number.isFinite(balance) && Number(form.amount) > balance) {
       validationErrors.amount = 'Amount cannot be more than your available balance.';
     }
@@ -517,7 +527,7 @@ export default function WithdrawScreen({ navigation }) {
             <View style={WithdrawStyles.webBalanceCard}>
               <Ionicons name="cash-outline" size={24} color="#ea580c" />
               <View style={WithdrawStyles.webBalanceInfo}>
-                <Text style={WithdrawStyles.webBalanceLabel}>Available Balance</Text>
+                <Text style={WithdrawStyles.webBalanceLabel}>Withdrawable Balance</Text>
                 <Text style={WithdrawStyles.webBalanceValue}>
                   ₹{withdrawData.available_balance}
                 </Text>
@@ -527,11 +537,11 @@ export default function WithdrawScreen({ navigation }) {
               </View>
             </View>
 
-            {withdrawData.wallet?.is_frozen ? (
+            {withdrawalBlockReason ? (
               <View style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FDECEC', borderWidth: 1, borderColor: '#F5B5B5', borderRadius: 10, padding: 12, marginTop: 14 }}>
                 <Feather name="alert-triangle" size={16} color="#7F1D1D" />
                 <Text style={{ color: '#7F1D1D', fontSize: 13, fontWeight: '600', flex: 1 }}>
-                  {withdrawData.wallet.freeze_reason || 'Your wallet is frozen. Withdrawals are disabled.'}
+                  {withdrawalBlockReason}
                 </Text>
               </View>
             ) : withdrawData.wallet?.pending_withdrawal_count > 0 ? (
@@ -704,9 +714,9 @@ export default function WithdrawScreen({ navigation }) {
 
                        <TouchableOpacity
               onPress={handleSubmit}
-              disabled={submitting}
+              disabled={submitDisabled}
               activeOpacity={0.85}
-              style={(submitting || withdrawData.wallet?.is_frozen) ? { opacity: 0.6 } : undefined}
+              style={submitDisabled ? { opacity: 0.6 } : undefined}
             >
               <LinearGradient
                 colors={PN_GRADIENT_RED}
@@ -946,7 +956,7 @@ export default function WithdrawScreen({ navigation }) {
               <Ionicons name="cash-outline" size={24} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={WithdrawStyles.heroEyebrow}>Available Balance</Text>
+              <Text style={WithdrawStyles.heroEyebrow}>Withdrawable Balance</Text>
               <Text style={WithdrawStyles.heroBalance}>₹{withdrawData.available_balance}</Text>
               {pendingCommissionLabel && (
                 <Text style={WithdrawStyles.heroEyebrow}>{pendingCommissionLabel}</Text>
@@ -955,11 +965,11 @@ export default function WithdrawScreen({ navigation }) {
           </View>
         </ImageBackground>
 
-        {withdrawData.wallet?.is_frozen ? (
+        {withdrawalBlockReason ? (
           <View style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FDECEC', borderWidth: 1, borderColor: '#F5B5B5', borderRadius: 10, padding: 12, marginBottom: 10 }}>
             <Feather name="alert-triangle" size={15} color="#7F1D1D" />
             <Text style={{ color: '#7F1D1D', fontSize: 12, fontWeight: '600', flex: 1 }}>
-              {withdrawData.wallet.freeze_reason || 'Your wallet is frozen. Withdrawals are disabled.'}
+              {withdrawalBlockReason}
             </Text>
           </View>
         ) : withdrawData.wallet?.pending_withdrawal_count > 0 ? (
@@ -1135,9 +1145,9 @@ export default function WithdrawScreen({ navigation }) {
 
             <TouchableOpacity
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={submitDisabled}
             activeOpacity={0.85}
-            style={(submitting || withdrawData.wallet?.is_frozen) ? FS.submitBtnDisabled : undefined}
+            style={submitDisabled ? FS.submitBtnDisabled : undefined}
           >
             <LinearGradient
               colors={PN_GRADIENT_RED}

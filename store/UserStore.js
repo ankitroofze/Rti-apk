@@ -1188,6 +1188,9 @@ const normalizeNewsFeed = (items = []) => {
   return src.map((item, i) => ({
     id: item.id || `news-${i + 1}`,
     type: Number(item.type) === 2 ? 2 : 1,
+    status: item.status,
+    is_expired: item.is_expired,
+    expires_at: item.expires_at || item.end_date,
     createdBy: String(item.createdBy || item.created_by || '').trim().toLowerCase(),
     // ✅ FIX: author_id (mapApiNewsToFeedItem se aata hai) pehle yahan drop ho
     // jaata tha — isliye NewsFeedCard se profile pe navigate karte waqt userId
@@ -1393,6 +1396,9 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
   return {
     id: apiItem.id ?? apiItem._id,
     type: Number(apiItem.type) === 2 ? 2 : 1, // 1 = News, 2 = Feed (Reel); purani posts = 1
+    status: apiItem.status,
+    is_expired: apiItem.is_expired,
+    expires_at: apiItem.expires_at || apiItem.end_date,
     author_id: author.id ?? apiItem.user_id ?? null,
     createdBy: String(author.email || apiItem.created_by || '').trim().toLowerCase(),
     author_email: String(author.email || apiItem.created_by || '').trim().toLowerCase(),
@@ -1621,6 +1627,8 @@ const normalizeUserNewsItems = (items = []) => {
       file: item.file || null,
       date: item.date, createdAt: item.createdAt || item.date,
       status: item.status || 'approved',
+      is_expired: item.is_expired,
+      expires_at: item.expires_at || item.end_date,
       views: Number(item.views || 0), shares: Number(item.shares || 0),
       likes: Number(item.likes || 0),
       comments: Number(item.comments ?? (Array.isArray(item.comments_list) ? item.comments_list.length : 0)),
@@ -7411,9 +7419,7 @@ export const UserStore = {
       });
 
       try {
-        const adsList = UserStore._adsCache?.data?.length
-          ? UserStore._adsCache.data
-          : (await AuthAPI.getAdsDetails())?.ads;
+        const adsList = (await AuthAPI.getAdsDetails())?.ads;
         if (Array.isArray(adsList)) {
           adsList.forEach((ad) => {
             if (ad?.id == null) return;
@@ -7422,9 +7428,9 @@ export const UserStore = {
             const m = String(ad.redirection_url || '').match(/profile\/([^/?]+)/);
             let deepEmail = '';
             if (m?.[1]) { try { deepEmail = decodeURIComponent(m[1]).trim().toLowerCase(); } catch { deepEmail = m[1].trim().toLowerCase(); } }
-            const isMine = (ownerId && myId && ownerId === myId)
-              || (ownerEmail && ownerEmail === myEmail)
-              || (deepEmail && deepEmail === myEmail);
+            const isMine = ownerId && myId
+              ? ownerId === myId
+              : (ownerEmail || deepEmail) === myEmail && Boolean(myEmail);
             if (isMine) byId.set(String(ad.id), { ...(byId.get(String(ad.id)) || {}), ...ad });
           });
         }
@@ -7433,6 +7439,16 @@ export const UserStore = {
       return Array.from(byId.values()).map((ad) => {
         const created = ad.created_at || ad.createdAt || ad.start_date || '';
         const img = ad.image || ad.photo || '';
+        const redirect = ad.redirect || ({ 1: 'profile', 2: 'website', 3: 'shop', 4: 'lead_form', 5: 'whatsapp' })[ad.redirection] || 'profile';
+        const url = ad.redirection_url || ad.url || '';
+        const redirectField = ({ website: 'website_url', shop: 'shop_url', whatsapp: 'whatsapp_number' })[redirect];
+        const redirectValue = redirect === 'whatsapp' ? url.match(/wa\.me\/(?:\+?91)?(\d{10})(?!\d)/)?.[1] : url;
+        const editableAd = {
+          ...ad,
+          photo: img,
+          redirect,
+          extraValues: { ...(redirectField && redirectValue ? { [redirectField]: redirectValue } : {}), ...ad.extraValues },
+        };
         return {
           id: `ad-${ad.id}`,
           ad_id: ad.id,
@@ -7446,6 +7462,9 @@ export const UserStore = {
           createdAt: created,
           created_at: created,
           end_date: ad.end_date || '',
+          status: ad.status,
+          video: ad.video || ad.video_url || '',
+          editableAd,
           views: Number(ad.views ?? 0),
           likes: 0,
           comments: 0,
@@ -7459,14 +7478,20 @@ export const UserStore = {
   getMyEcomPosts: async (target = {}) => {
     try {
       const me = await UserStore.getCurrentUser();
-      const email = String(target.email || me?.email || '').trim().toLowerCase();
-      const uid = String(target.id ?? me?.id ?? '').trim();
+      const hasTarget = Boolean(target.email || target.id != null);
+      const email = String((hasTarget ? target.email : me?.email) || '').trim().toLowerCase();
+      const uid = String((hasTarget ? target.id : me?.id) ?? '').trim();
       if (!email && !uid) return [];
+      const isOwnProfile = Boolean(
+        (email && email === String(me?.email || '').trim().toLowerCase()) ||
+        (uid && uid === String(me?.id ?? ''))
+      );
       const summary = await UserStore.getEcomeMarketplaceSummary({ includeEnquiries: false });
       const allListings = Array.isArray(summary?.listings) ? summary.listings : [];
       return allListings
         .filter((item) => {
-          if (email && String(me?.email || '').trim().toLowerCase() === email && item.is_mine === true) return true;
+          if (isOwnProfile && item.is_mine === true) return true;
+          if ([0, 2].includes(Number(item.status))) return false;
           const ownerEmail = String(item.owner_email || item.createdBy || '').trim().toLowerCase();
           const ownerId = String(item.user_id || item.owner_id || '').trim();
           return Boolean((uid && ownerId && ownerId === uid) || (email && ownerEmail && ownerEmail === email));
@@ -7483,6 +7508,9 @@ export const UserStore = {
             description: item.description,
             price: item.price,
             in_stock: item.in_stock,
+            status: item.status,
+            end_date: item.end_date,
+            editableListing: item,
             image: img,
             images: (item.mediaItems || []).map((m) => m?.uri || m).filter(Boolean),
             createdAt: item.createdAt,
@@ -7519,6 +7547,28 @@ export const UserStore = {
     } catch {
       return { ok: false, message: 'Unable to delete.' };
     }
+  },
+
+  archiveMyListing: async (post) => {
+    const kind = getPostKind(post);
+    if (kind === 'ecom' && post.ecom_id != null) {
+      return UserStore.updateEcomeListingStatus(post.ecom_id, 2);
+    }
+    if (kind === 'ad' && post.ad_id != null) {
+      const user = await UserStore.getCurrentUser();
+      if (!user) return { ok: false, message: 'Please login again.' };
+      const result = await AuthAPI.updateAdsDetails(post.ad_id, { status: 0 });
+      if (result.ok) {
+        UserStore._adsCache = null;
+        const ads = Array.isArray(user.ads) ? user.ads : [];
+        const archivedAd = { ...post.editableAd, ...result.ad, id: post.ad_id, status: 0 };
+        await UserStore.updateUser(user.email, {
+          ads: [...ads.filter((ad) => String(ad.id) !== String(post.ad_id)), archivedAd],
+        }).catch(() => {});
+      }
+      return result;
+    }
+    return { ok: false, message: 'Archive is unavailable for this item.' };
   },
 
   getActiveAdsFeed: async (options = {}) => {
@@ -8215,7 +8265,7 @@ export const UserStore = {
             .map(applyRecentEcomUpdate)
             .map((item) => ({ ...item, is_mine: isOwnedByMe(item) }))
             .filter((item) => !item.is_deleted)
-            .filter((item) => item.is_mine || item.status === undefined || item.status === null || Number(item.status) !== 0 || item.in_stock === false)
+            .filter((item) => item.is_mine || ![0, 2].includes(Number(item.status)))
             .filter((item) => !isBlockedEcomOwner(item));
 
           // 2. Local user listings (guarantees local additions always appear immediately!)
@@ -8656,6 +8706,7 @@ export const UserStore = {
       if (!user) return { ok: false, message: 'Please login again.' };
       const apiRes = await AuthAPI.updateEcomDetailsStatus(id, statusValue);
       if (!apiRes.ok) return { ok: false, message: apiRes.message || 'Unable to update status.' };
+      rememberEcomUpdate(id, { status: Number(statusValue) });
       bumpEcomVersion();
       return { ok: true, listing: normalizeEcomDetail(apiRes.detail || {}) };
     } catch {

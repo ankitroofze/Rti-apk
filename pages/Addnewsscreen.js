@@ -44,6 +44,7 @@ if (Platform.OS !== 'web') {
 }
 import VideoPreview from '../components/VideoPreview';
 import NewsFrameOverlay from '../components/NewsFrameOverlay';
+import { MediaLogo } from '../components/MediaBrandOverlay';
 import NewsCameraModal from '../components/NewsCameraModal';
 import { downloadMedia } from '../utils/downloadMedia';
 import { compressImage, compressVideo } from '../utils/mediaCompressor';
@@ -1282,6 +1283,7 @@ console.log("Platform:", Platform.OS);
                 description={descriptionText || ''}
                 templateId={frameTemplate}
               />
+              <MediaLogo />
             </View>
           ) : null}
           <TouchableOpacity style={T.videoRemoveBtn} onPress={() => { setVideo(null); setAudioMix(null); }}>

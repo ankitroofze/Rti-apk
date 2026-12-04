@@ -42,7 +42,7 @@ import ScaledCard from '../components/ScaledCard';
 import PostGridThumb from '../components/PostGridThumb';
 import DocumentThumb, { getPostFile, isImageFile } from '../components/DocumentThumb';
 import ProfileContentTabs from '../components/ProfileContentTabs';
-import { CONTENT_TABS, getPostKind as getContentKind } from '../components/profileContent';
+import { CONTENT_TABS, countPostsByKind, getPostKind as getContentKind, isProfileItemExpired } from '../components/profileContent';
 import { PageLoader, useAppFontsReady } from '../components/WebReadyGate';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { useToast } from '../components/ui/ToastProvider';
@@ -190,6 +190,11 @@ const w = {
   // Post card styles
   postCard: { backgroundColor: '#ffffff', borderRadius: 6, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 12 },
   postHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  postMenuButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  postGridMenuButton: { position: 'absolute', top: 4, right: 4, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.65)' },
+  expiredBadge: { alignSelf: 'flex-start', borderRadius: 4, backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 2 },
+  expiredBadgeText: { color: '#991b1b', fontSize: 10, fontWeight: '700' },
+  postMenuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   postAvatar: { width: 40, height: 40, borderRadius: 6, backgroundColor: '#f1f5f9' },
   postAuthor: { fontWeight: '700', color: '#0f172a', fontSize: 14, fontFamily: 'Roboto, sans-serif' },
   postTime: { fontSize: 12, color: '#64748b', marginTop: 2, fontFamily: 'Roboto, sans-serif' },
@@ -473,13 +478,19 @@ function ProfileScreenInner({ navigation, route }) {
   const [documentPreviewType, setDocumentPreviewType] = useState('');
   const [idCardSide, setIdCardSide] = useState('front');
   const [userPosts, setUserPosts] = useState([]);
+  const contentCounts = countPostsByKind(userPosts);
+  const [managedPost, setManagedPost] = useState(null);
+  const [postMenuAction, setPostMenuAction] = useState('');
+  const postMutationRef = useRef(false);
+  const removedPostIds = useRef(new Set());
   const [postsLoaded, setPostsLoaded] = useState(false); // posts aane se pehle "No posts yet" na dikhe
    // Mobile (Android/iOS): profile kholte hi "My Posts" highlighted rehta hai, isliye posts seedha dikhein (click ki zarurat nahi).
    // Web par purana behaviour (Profile Details) hi default rehta hai.
    const [showSavedProfile, setShowSavedProfile] = useState(Platform.OS === 'web');
   const [activeMenu, setActiveMenu] = useState('posts'); // profile menu: jis item pe click kiya wo Edit Profile button ke color me dikhega
   const [postViewMode, setPostViewMode] = useState('grid');
-  const [contentTab, setContentTab] = useState('post'); // 'post' | 'reel' | 'ad' | 'ecom' — Posts · Reels · Ads · Ecom icon tabs
+  const [selectedContentTab, setContentTab] = useState(null);
+  const contentTab = selectedContentTab || CONTENT_TABS.find(({ key }) => contentCounts[key] > 0)?.key || 'post';
   const [approvalNoticeDismissed, setApprovalNoticeDismissed] = useState(false); // NEW: approved/rejected banner ka cross button
     const loadCurrentUser = useCallback(async () => {
     const revisionAtStart = followRevisionRef.current;
@@ -525,7 +536,7 @@ function ProfileScreenInner({ navigation, route }) {
     const ownLocalPosts = [
       ...(Array.isArray(user.news) ? user.news : []),
       ...(Array.isArray(user.news_feed) ? user.news_feed : []),
-    ];
+    ].filter((item) => !removedPostIds.current.has(String(item.id)));
     if (ownLocalPosts.length > 0) {
       setUserPosts(ownLocalPosts);
       setPostsLoaded(true);
@@ -544,6 +555,7 @@ function ProfileScreenInner({ navigation, route }) {
       const merged = allPosts.filter((item) => {
         const key = item?.id ? String(item.id) : null;
         if (!key) return true;
+        if (removedPostIds.current.has(key)) return false;
         if (seenIds.has(key)) return false;
         seenIds.add(key);
         return true;
@@ -1737,6 +1749,150 @@ const handlePickImage = async () => {
   };
 
   // Render user posts with grid/list toggle
+  const closePostMenu = () => {
+    if (postMutationRef.current) return;
+    setManagedPost(null);
+    setPostMenuAction('');
+  };
+
+  const shareProfilePost = async (post) => {
+    const message = post.title || post.content || 'RTI News';
+    try {
+      if (Platform.OS === 'web' && !globalThis.navigator?.share) {
+        await globalThis.navigator.clipboard.writeText(message);
+        showToast('Copied to clipboard.', 'success');
+      } else if (Platform.OS === 'web') {
+        await globalThis.navigator.share({ title: 'RTI News', text: message });
+      } else {
+        await Share.share({ title: 'RTI News', message });
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') showToast('Unable to share this item.', 'error');
+    }
+  };
+
+  const editProfilePost = (post) => {
+    closePostMenu();
+    const kind = getContentKind(post);
+    if (kind === 'ad') {
+      showToast('Editing an ad uses 1 credit when submitted.', 'info');
+      navigation.navigate('Advertise', { editAd: post.editableAd, useCredit: true });
+    } else if (kind === 'ecom') {
+      navigation.navigate('Sell', { editListing: post.editableListing });
+    } else {
+      navigation.navigate('Add News', { editItem: { ...post, type: kind === 'reel' ? 2 : 1 } });
+    }
+  };
+
+  const mutateProfilePost = async () => {
+    if (!managedPost || postMutationRef.current) return;
+    postMutationRef.current = true;
+    const post = managedPost;
+    const deleting = postMenuAction === 'Delete';
+    setPostMenuAction(deleting ? 'Deleting…' : 'Archiving…');
+    try {
+      const result = deleting
+        ? await UserStore.deleteMyPost(post)
+        : await UserStore.archiveMyListing(post);
+      if (!result?.ok) {
+        showToast(result?.message || 'Unable to update this item.', 'error');
+        return;
+      }
+      const id = String(post.id);
+      if (deleting) {
+        removedPostIds.current.add(id);
+        setUserPosts((prev) => prev.filter((item) => String(item.id) !== id));
+        setProfileStats((prev) => ({ ...prev, posts: Math.max(0, prev.posts - 1) }));
+      } else {
+        const status = getContentKind(post) === 'ad' ? 0 : 2;
+        setUserPosts((prev) => prev.map((item) => String(item.id) === id ? { ...item, status } : item));
+      }
+      showToast(deleting ? 'Item deleted.' : 'Item archived.', 'success');
+    } catch {
+      showToast('Unable to update this item.', 'error');
+    } finally {
+      postMutationRef.current = false;
+      closePostMenu();
+    }
+  };
+
+  const renderPostMenuButton = (post, grid = false) => {
+    if (!isLoggedIn || post.id == null) return null;
+    return (
+      <TouchableOpacity
+        style={[w.postMenuButton, grid ? w.postGridMenuButton : { marginLeft: 'auto' }]}
+        accessibilityRole="button"
+        accessibilityLabel="Manage item"
+        onPress={(event) => {
+          event.stopPropagation();
+          setManagedPost(post);
+        }}
+      >
+        <Feather name="more-horizontal" size={20} color={grid ? '#fff' : '#475569'} />
+      </TouchableOpacity>
+    );
+  };
+
+  const managedKind = managedPost ? getContentKind(managedPost) : null;
+  const canArchivePost = managedKind === 'ad'
+    ? managedPost.ad_id != null && String(managedPost.status) !== '0' && managedPost.status !== 'inactive'
+    : managedKind === 'ecom' && managedPost.ecom_id != null && ![0, 2].includes(Number(managedPost.status));
+  const postMenu = managedPost && (
+    <Modal visible transparent animationType="fade" onRequestClose={closePostMenu}>
+      <View style={[ProfileStyles.followModalOverlay, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Pressable accessibilityLabel="Close item menu" onPress={closePostMenu} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+        <View style={[ProfileStyles.followModalCard, { width: 340, maxWidth: '92%', borderRadius: 12 }]}>
+          <View style={ProfileStyles.followModalHeader}>
+            <Text style={ProfileStyles.followModalTitle}>{postMenuAction || 'Manage item'}</Text>
+            <TouchableOpacity accessibilityLabel="Close item menu" onPress={closePostMenu}>
+              <Feather name="x" size={22} color="#475569" />
+            </TouchableOpacity>
+          </View>
+          {postMutationRef.current ? <ActivityIndicator style={{ margin: 20 }} /> : postMenuAction ? (
+            <>
+              <Text style={{ padding: 16, color: '#334155' }}>
+                {postMenuAction === 'Delete' ? 'Permanently delete this item?' : 'Hide this item from public listings?'}
+              </Text>
+              <TouchableOpacity style={w.postMenuRow} onPress={mutateProfilePost}>
+                <Text style={{ color: '#b91c1c', fontWeight: '700' }}>{postMenuAction}</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity style={w.postMenuRow} onPress={() => editProfilePost(managedPost)}>
+                <Feather name="edit-2" size={18} color="#475569" />
+                <Text style={{ color: '#334155' }}>Edit</Text>
+              </TouchableOpacity>
+              {canArchivePost && (
+                <TouchableOpacity style={w.postMenuRow} onPress={() => setPostMenuAction('Archive')}>
+                  <Feather name="archive" size={18} color="#475569" />
+                  <Text style={{ color: '#334155' }}>Archive</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity style={w.postMenuRow} onPress={() => {
+                closePostMenu();
+                shareProfilePost(managedPost);
+              }}>
+                <Feather name="share-2" size={18} color="#475569" />
+                <Text style={{ color: '#334155' }}>Share</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={w.postMenuRow} onPress={() => setPostMenuAction('Delete')}>
+                <Feather name="trash-2" size={18} color="#b91c1c" />
+                <Text style={{ color: '#b91c1c' }}>Delete</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const renderExpiredBadge = (post, grid = false) => isProfileItemExpired(post) && (
+    <View style={[w.expiredBadge, grid && { position: 'absolute', left: 6, bottom: 6 }]}>
+      <Text style={w.expiredBadgeText}>Expired</Text>
+    </View>
+  );
+
   const renderUserPosts = () => {
     const isGrid = postViewMode === 'grid';
     const isNativeApp = Platform.OS !== 'web';
@@ -1858,7 +2014,7 @@ const handlePickImage = async () => {
           </TouchableOpacity>
         </View>
 
-        <ProfileContentTabs active={contentTab} onChange={setContentTab} accent={profileTier?.accent || ORANGE} />
+        <ProfileContentTabs active={contentTab} onChange={setContentTab} accent={profileTier?.accent || ORANGE} counts={contentCounts} />
 
         {shownPosts.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 32 }}>
@@ -1915,16 +2071,16 @@ const handlePickImage = async () => {
                     )}
                   />
                   {(postVideo || postKind.includes('video')) && (postImage || postVideo) ? (
-                    <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                    <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                       <Feather name="play" size={12} color="#ffffff" />
                     </View>
                   ) : null}
                   {Array.isArray(post.images) && post.images.length > 1 && !postVideo ? (
-                    <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                    <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                       <Feather name="copy" size={12} color="#ffffff" />
                     </View>
                   ) : null}
-                  {post.is_ecom && post.in_stock === false ? (
+                  {post.is_ecom && post.in_stock === false && !isProfileItemExpired(post) ? (
                     <View pointerEvents="none" style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: '#dc2626', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
                       <Text style={{ fontSize: 9, fontWeight: '800', color: '#ffffff' }}>Out of Stock</Text>
                     </View>
@@ -1934,6 +2090,8 @@ const handlePickImage = async () => {
                       <Text style={{ fontSize: 9, fontWeight: '800', color: '#ffffff' }}>AD</Text>
                     </View>
                   ) : null}
+                  {renderExpiredBadge(post, true)}
+                  {renderPostMenuButton(post, true)}
                 </TouchableOpacity>
               );
             })}
@@ -1949,7 +2107,9 @@ const handlePickImage = async () => {
                 <View>
                   <Text style={w.postAuthor}>{savedProfile.name || 'User'}</Text>
                   <Text style={w.postTime}>{new Date(post.createdAt || post.date || Date.now()).toLocaleDateString()}{post.is_ad ? '  •  Advertisement' : ''}</Text>
+                  {renderExpiredBadge(post)}
                 </View>
+                {renderPostMenuButton(post)}
               </View>
               <Text style={w.postContent}>{post.content || post.title || post.description || ''}</Text>
               {(getPostImage(post) || getPostVideo(post)) ? (
@@ -1989,12 +2149,7 @@ const handlePickImage = async () => {
   <TouchableOpacity
     style={w.postActionBtn}
     activeOpacity={0.75}
-    onPress={async () => {
-      try {
-        const title = post.title || post.content || 'RTI News';
-        await Share.share({ title: 'RTI News', message: title });
-      } catch {}
-    }}
+    onPress={() => shareProfilePost(post)}
   >
     <Feather name="share-2" size={18} color="#64748b" />
     <Text style={w.postActionText}>Share</Text>
@@ -2219,7 +2374,7 @@ const handlePickImage = async () => {
 
                   <View style={[w.statsBox, isWebNarrow && w.statsBoxNarrow]}>
                     <View style={w.statItem}>
-                      <Text style={w.statNum}>{userPosts.length}</Text>
+                      <Text style={w.statNum}>{contentCounts.post}</Text>
                       <Text style={w.statLabel}>Posts</Text>
                     </View>
                     <TouchableOpacity style={w.statItem} activeOpacity={0.7} onPress={() => openFollowList('followers')}>
@@ -2285,6 +2440,7 @@ const handlePickImage = async () => {
           </View>
         </ScrollView>
         {followModal}
+        {postMenu}
       </View>
     );
   };
@@ -2420,7 +2576,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
 
                   <View style={ProfileStyles.profileStatsExact}>
                     <View style={ProfileStyles.profileStatExact}>
-                      <Text style={ProfileStyles.profileStatNumberExact}>{userPosts.length}</Text>
+                      <Text style={ProfileStyles.profileStatNumberExact}>{contentCounts.post}</Text>
                       <Text style={ProfileStyles.profileStatLabelExact}>Posts</Text>
                     </View>
 
@@ -2474,7 +2630,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                       </View>
                       <View style={ProfileStyles.statsRow}>
                         <View style={ProfileStyles.statItem}>
-                          <Text style={ProfileStyles.statValue}>{userPosts.length}</Text>
+                          <Text style={ProfileStyles.statValue}>{contentCounts.post}</Text>
                           <Text style={ProfileStyles.statLabel}>posts</Text>
                         </View>
                         <View style={ProfileStyles.statItem}>
@@ -2568,6 +2724,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
 
       {followModal}
       {documentPreviewModal}
+      {postMenu}
 
            {Platform.OS !== 'web' ? (
         <View style={ProfileStyles.bottomShell}>

@@ -34,6 +34,7 @@ import { MODULE_HEADER_HEIGHT_WEB } from '../constants/subscriptionThemes';
 import ModuleWebHeader from '../components/Modulewebheader';
 import MediaGallery from '../components/MediaGallery';
 import NewsFrameOverlay from '../components/NewsFrameOverlay';
+import { MediaLogo } from '../components/MediaBrandOverlay';
 import { getFrameTemplate } from '../constants/frameTemplates';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
 import {
@@ -127,7 +128,7 @@ function FramedBox({ item, children }) {
   const tpl = getFrameTemplate(item.frameTemplate);
   return (
     <View
-      style={{ width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#0f172a', marginBottom: 10 }}
+      style={{ position: 'relative', width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#0f172a', marginBottom: 10 }}
       onLayout={(e) => {
         const nw = Math.round(e.nativeEvent.layout.width);
         if (nw && nw !== w) setW(nw);
@@ -143,6 +144,7 @@ function FramedBox({ item, children }) {
           templateId={tpl.id}
         />
       ) : null}
+      <MediaLogo />
     </View>
   );
 }
@@ -1797,7 +1799,7 @@ const handleLike = async (item) => {
                     if (item.useFrame) {
                       return (
                         <FramedBox item={item}>
-                          <VideoPreview uri={itemVideoUri} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} contentFit="contain" />
+                          <VideoPreview uri={itemVideoUri} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} contentFit="contain" hideWatermark />
                         </FramedBox>
                       );
                     }

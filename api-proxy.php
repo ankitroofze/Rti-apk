@@ -12,7 +12,7 @@ ini_set('post_max_size', '50M');
 ini_set('memory_limit', '256M');
 ini_set('max_execution_time', '300');
 
-$TARGET_BASE = 'https://189.72.144.238/api/api';
+$TARGET_BASE = 'https://demo.bhartiyamahitiadhikar.com/api/api';
 
 // CORS headers
 header("Access-Control-Allow-Origin: *");

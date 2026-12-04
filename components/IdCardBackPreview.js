@@ -1,12 +1,15 @@
 import React from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image, Platform, StyleSheet } from 'react-native';
 
 const ID_CARD_BACK = require('../assets/images/id-back.jpeg');
 
 // Front card (minHeight 590, width 360) ke barabar: 360 x 590
 export default function AutoIdCardBackPreview() {
   return (
-    <View style={styles.card}>
+    <View
+      style={styles.card}
+      dataSet={Platform.OS === 'web' ? { colorScheme: 'light' } : undefined}
+    >
       <Image source={ID_CARD_BACK} style={styles.image} resizeMode="stretch" />
     </View>
   );

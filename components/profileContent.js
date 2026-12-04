@@ -33,6 +33,20 @@ export function countPostsByKind(posts) {
   return counts;
 }
 
+export function isProfileItemExpired(item, now = new Date()) {
+  if (String(item.status).toLowerCase() === 'expired' ||
+      [true, 1, '1', 'true'].includes(item.is_expired)) return true;
+
+  const expiry = item.expires_at || item.end_date;
+  if (!expiry) return false;
+  if (typeof expiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+    const [year, month, day] = expiry.split('-').map(Number);
+    return now >= new Date(year, month - 1, day + 1);
+  }
+  const expiryTime = Date.parse(expiry);
+  return Number.isFinite(expiryTime) && now.getTime() >= expiryTime;
+}
+
 // Kya ye post current user ka hai? (delete ka 3-dot sirf owner ko dikhana hai)
 export function isOwnPost(post = {}, viewer = {}) {
   if (!post || !viewer) return false;

@@ -4162,7 +4162,7 @@ export const AuthAPI = {
       const json = await res.json().catch(() => null);
       if (res.status === 200 || res.status === 201) {
         clearApiGetCache('/ecom');
-        return { ok: true, detail: json?.data || json?.detail || json };
+        return { ok: true, detail: json?.ecom_detail || json?.data || json?.detail || json };
       }
       if (res.status === 401) return { ok: false, isAuth: true, message: 'Session expired.' };
       if (res.status === 404) return { ok: false, message: 'Product not found.' };

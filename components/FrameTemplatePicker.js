@@ -5,6 +5,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FRAME_TEMPLATES, getFrameTemplate } from '../constants/frameTemplates';
+import { MediaLogo } from './MediaBrandOverlay';
 import NewsFrameOverlay, { getFrameBoxAspect, getFrameWindow } from './NewsFrameOverlay';
 
 const THUMB_W = 132;
@@ -152,6 +153,7 @@ export default function FrameTemplatePicker({
                   description={previewDescription || 'Description will scroll here'}
                   templateId={selected.id}
                 />
+                <MediaLogo />
               </>
             ) : null}
           </View>

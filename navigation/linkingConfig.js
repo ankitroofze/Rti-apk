@@ -7,7 +7,7 @@ const getDomainPrefixes = () => {
     Linking.createURL('/'),
     'https://rtinews.in',
     'https://www.rtinews.in',
-    'http://localhost:8081',
+    'https://demo.bhartiyamahitiadhikar.com/',
     'http://localhost:8082',
     'http://localhost:19006',
     'http://localhost:3000',
