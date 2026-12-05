@@ -148,8 +148,8 @@ export function webThemeCss() {
       --rti-logo-background: #fff;
       ${darkVariables}
     }
-    html[data-theme="dark"] [data-color-scheme="light"] {
-      color-scheme: light;
+    [data-color-scheme="light"] {
+      color-scheme: only light;
       --rti-subtle-border: initial;
       ${resetVariables}
     }

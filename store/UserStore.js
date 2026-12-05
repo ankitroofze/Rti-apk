@@ -7169,6 +7169,7 @@ export const UserStore = {
 
       // Target ke followers — meri recent follow/unfollow action apply karo.
       let targetFollowers = (targetFollowersRes.ok ? targetFollowersRes.list : []).map(_normalizeFollowListItem);
+      const fetchedFollowersCount = targetFollowers.length;
       const isMe = (u) => {
         const uId = String(u?.id ?? u?.user_id ?? '').trim();
         const uEmail = String(u?.email || '').trim().toLowerCase();
@@ -7190,9 +7191,11 @@ export const UserStore = {
 
       const otherResult = {
         isFollowing,
-        followingCount: targetFollowingRes.ok ? targetFollowing.length : null,
+        followingCount: targetFollowingRes.ok ? targetFollowingRes.count ?? targetFollowing.length : null,
         following: targetFollowing,
-        followersCount: targetFollowersRes.ok ? targetFollowers.length : null,
+        followersCount: targetFollowersRes.ok
+          ? Math.max(0, (targetFollowersRes.count ?? fetchedFollowersCount) + targetFollowers.length - fetchedFollowersCount)
+          : null,
         followers: targetFollowers,
         resolvedId,
       };

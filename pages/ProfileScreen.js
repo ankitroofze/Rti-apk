@@ -1563,7 +1563,7 @@ const handlePickImage = async () => {
                         ) : isFollowed ? (
                           <Text style={ProfileStyles.modalFollowingBtnText}>Following</Text>
                         ) : (
-                          <Text style={ProfileStyles.modalFollowBtnText}>Follow</Text>
+                          <Text style={ProfileStyles.modalFollowBtnText}>Follow Back</Text>
                         )}
                       </TouchableOpacity>
                     ) : null}

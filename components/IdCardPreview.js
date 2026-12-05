@@ -1,5 +1,7 @@
 import { Image, Platform, Text, TouchableOpacity, View } from 'react-native';
 import IdCardQr from './IdCardQr';
+import ProfileAvatar from './ProfileAvatar';
+import { getProfilePhotoUri } from '../utils/storyHelpers';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import IdCardStyles from '../styles/IdCardStyles';
 import { useIdCardVerification, cardFromProfile, buildFallbackQrUrl, buildPageVerifyUrl, formatCardDate } from '../utils/idCardService';
@@ -9,7 +11,6 @@ import { UserStore } from '../store/UserStore';
 const CERT_LOGO = require('../assets/images/certificate_logo.jpg');
 const ID_LOGO = require('../assets/images/id-logo.png');
 const IDENTITY_IMAGE = require('../assets/images/id-identity.png');
-const DEFAULT_AVATAR = require('../assets/images/icon.png');
 const MIC_ICON = require('../assets/images/mic_icon.png');
 const GREEN_BANNER = require('../assets/images/green_banner.jpeg');
 
@@ -97,10 +98,7 @@ export default function AutoIdCardPreview({ profile, viewOnly = false, fallbackM
       <View style={IdCardStyles.idCardPhotoRow}>
         <Image source={ID_LOGO} style={IdCardStyles.idCardLogoImg} resizeMode="contain" />
         <View style={IdCardStyles.idCardPhotoBox}>
-          <Image
-            source={safeProfile.profile_image ? { uri: safeProfile.profile_image } : DEFAULT_AVATAR}
-            style={IdCardStyles.idCardPhoto}
-          />
+          <ProfileAvatar uri={getProfilePhotoUri(safeProfile)} style={IdCardStyles.idCardPhoto} />
         </View>
         <View style={IdCardStyles.idCardQRBox}>
                 <IdCardQr

@@ -108,6 +108,7 @@ backgroundColor: '#ffffff',
   idCardPhoto: {
     width: '100%',
     height: '100%',
+    borderRadius: 0,
   },
               idCardQRBox: {
     width: 76,

@@ -451,6 +451,69 @@ const getJSON = async (endpoint, token = null, timeoutMs = null, extraOptions = 
   return { status: response.status, data: response.data };
 };
 
+const getFollowList = async (type, userId, { skipCache = false } = {}) => {
+  const targetId = String(userId ?? '').trim();
+  const hasTarget = Boolean(targetId && targetId !== 'null' && targetId !== 'undefined');
+  const signIn = (token) => ({
+    ok: false,
+    isAuth: true,
+    message: token ? `Sign in again to view ${type}.` : `Sign in to view ${type}.`,
+  });
+  try {
+    const token = await getAuthToken().catch(() => null);
+    if (!token && !hasTarget) return signIn(token);
+
+    const encodedId = encodeURIComponent(targetId);
+    const queryEndpoint = `/users/${type}?user_id=${encodedId}`;
+    const endpoints = hasTarget
+      ? [queryEndpoint, `/users/${encodedId}/${type}`, `/user/${encodedId}/${type}`]
+      : [`/users/${type}`];
+    let lastResponse;
+    let requiresSignIn = false;
+
+    for (const endpoint of endpoints) {
+      lastResponse = await getJSON(endpoint, token, null, { skipCache, noStore: type === 'following' });
+      const { status, data } = lastResponse;
+      if (status === 401) {
+        if (!hasTarget || token) return signIn(token);
+        requiresSignIn = true;
+      }
+      if (status !== 200 && status !== 201) continue;
+
+      const ownerId = data?.user_id ?? data?.data?.user_id;
+      if (hasTarget && ownerId != null && String(ownerId).trim() !== targetId) continue;
+      // The unscoped endpoint can return the signed-in user's list when it ignores the query.
+      if (hasTarget && token && endpoint === queryEndpoint && ownerId == null) continue;
+
+      const containers = [data, data?.[type], data?.data, data?.data?.[type]];
+      const list = containers.flatMap((container) => [
+        container, container?.[type], container?.[`${type}_users`],
+        container?.data, container?.users, container?.items, container?.list,
+      ]).find(Array.isArray);
+      if (!list) continue;
+
+      const total = containers.flatMap((container) => [
+        container?.total, container?.meta?.total, container?.[`${type}_count`], container?.count,
+      ]).find((value) => value != null && value !== '' && Number.isFinite(Number(value)));
+      const users = list.map((entry) => {
+        const relatedUser = type === 'followers' ? entry?.follower : entry?.following_user || entry?.following;
+        return [relatedUser, entry?.user].find((user) => user && typeof user === 'object') || entry;
+      }).filter((user) => user && typeof user === 'object');
+      return { ok: true, list: users, count: total == null ? users.length : Number(total) };
+    }
+
+    if (requiresSignIn) return signIn(token);
+    return {
+      ok: false,
+      message: hasTarget ? `This profile’s ${type} list is currently unavailable.`
+        : lastResponse?.data?.message || `Server error (${lastResponse?.status}).`,
+    };
+  } catch (err) {
+    console.error('[AuthAPI.getFollowList] Error:', err);
+    return { ok: false, isNetwork: true, message: 'Network error.' };
+  }
+};
+
 // ✅ NEW: token-required JSON call (POST / PUT / DELETE) — Comment Interaction APIs ke liye
 const authedJSON = async (method, endpoint, body = null) => {
   const token = await getAuthToken();
@@ -4431,84 +4494,9 @@ export const AuthAPI = {
     }
   },
 
-  getFollowersApi: async (userId, { skipCache = false } = {}) => {
-    try {
-      const token = await getAuthToken().catch(() => null);
-      const cleanUid = (userId != null && String(userId) !== '' && String(userId) !== 'null' && String(userId) !== 'undefined') ? String(userId).trim() : null;
-      if (!token) return { ok: false, isAuth: true, message: 'Sign in to view followers.' };
-      const endpoints = cleanUid
-        ? [`/users/followers?user_id=${cleanUid}`, `/users/${cleanUid}/followers`, `/user/${cleanUid}/followers`]
-        : ['/users/followers'];
+  getFollowersApi: (userId, options) => getFollowList('followers', userId, options),
 
-      let lastRes = null;
-      for (const endpoint of endpoints) {
-        const { status, data } = await getJSON(endpoint, token, null, { skipCache });
-        if (status === 401) return { ok: false, isAuth: true, message: 'Sign in again to view followers.' };
-        lastRes = { status, data };
-        if (status === 200 || status === 201) {
-          if (cleanUid && endpoint.includes('?user_id=') && String(data?.user_id) !== cleanUid) continue;
-          const list = Array.isArray(data) ? data
-            : Array.isArray(data?.followers) ? data.followers
-              : Array.isArray(data?.data) ? data.data
-                : Array.isArray(data?.users) ? data.users
-                  : Array.isArray(data?.items) ? data.items
-                    : Array.isArray(data?.list) ? data.list
-                      : Array.isArray(data?.data?.followers) ? data.data.followers
-                        : Array.isArray(data?.data?.users) ? data.data.users
-                          : [];
-          const count = typeof data?.count === 'number' ? data.count
-            : typeof data?.total === 'number' ? data.total
-              : typeof data?.followers_count === 'number' ? data.followers_count
-                : list.length;
-          return { ok: true, list, count };
-        }
-      }
-      return { ok: false, message: cleanUid ? 'This profile’s followers list is currently unavailable.' : lastRes?.data?.message || `Server error (${lastRes?.status}).` };
-    } catch (err) {
-      console.error('[AuthAPI.getFollowersApi] Error:', err);
-      return { ok: false, isNetwork: true, message: 'Network error.' };
-    }
-  },
-
-  getFollowingApi: async (userId, { skipCache = false } = {}) => {
-    try {
-      const token = await getAuthToken().catch(() => null);
-      const cleanUid = (userId != null && String(userId) !== '' && String(userId) !== 'null' && String(userId) !== 'undefined') ? String(userId).trim() : null;
-      if (!token) return { ok: false, isAuth: true, message: 'Sign in to view following.' };
-      const endpoints = cleanUid
-        ? [`/users/following?user_id=${cleanUid}`, `/users/${cleanUid}/following`, `/user/${cleanUid}/following`]
-        : ['/users/following'];
-
-      let lastRes = null;
-      for (const endpoint of endpoints) {
-        const { status, data } = await getJSON(endpoint, token, null, { noStore: true, skipCache });
-        if (status === 401) return { ok: false, isAuth: true, message: 'Sign in again to view following.' };
-        lastRes = { status, data };
-        if (status === 200 || status === 201) {
-          if (cleanUid && endpoint.includes('?user_id=') && String(data?.user_id) !== cleanUid) continue;
-          const list = Array.isArray(data) ? data
-            : Array.isArray(data?.following) ? data.following
-              : Array.isArray(data?.data) ? data.data
-                : Array.isArray(data?.users) ? data.users
-                  : Array.isArray(data?.following_users) ? data.following_users
-                    : Array.isArray(data?.items) ? data.items
-                      : Array.isArray(data?.list) ? data.list
-                        : Array.isArray(data?.data?.following) ? data.data.following
-                          : Array.isArray(data?.data?.users) ? data.data.users
-                            : [];
-          const count = typeof data?.count === 'number' ? data.count
-            : typeof data?.total === 'number' ? data.total
-              : typeof data?.following_count === 'number' ? data.following_count
-                : list.length;
-          return { ok: true, list, count };
-        }
-      }
-      return { ok: false, message: cleanUid ? 'This profile’s following list is currently unavailable.' : lastRes?.data?.message || `Server error (${lastRes?.status}).` };
-    } catch (err) {
-      console.error('[AuthAPI.getFollowingApi] Error:', err);
-      return { ok: false, isNetwork: true, message: 'Network error.' };
-    }
-  },
+  getFollowingApi: (userId, options) => getFollowList('following', userId, options),
 
   blockUserApi: async (userId) => {
     try {

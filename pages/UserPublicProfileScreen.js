@@ -32,7 +32,7 @@ import ProfileContentTabs from '../components/ProfileContentTabs';
 import PostMenuButton from '../components/PostMenuButton';
 import DocumentThumb, { getPostFile, isImageFile } from '../components/DocumentThumb';
 import { CONTENT_TABS, getPostKind } from '../components/profileContent';
-import { isValidImageUrl } from '../utils/storyHelpers';
+import { getProfilePhotoUri, resolveMediaUrl } from '../utils/storyHelpers';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from '../utils/webMediaStore';
 import styles from '../styles/UserPublicProfileStyles';
 import ProfileStyles from '../styles/ProfileStyles';
@@ -449,6 +449,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   const [followModalType, setFollowModalType] = useState('');
   const [followModalLoading, setFollowModalLoading] = useState(false);
   const [followModalError, setFollowModalError] = useState('');
+  const followListRequestRef = useRef(0);
   const [followOverrides, setFollowOverrides] = useState({});
   const [followActionInFlightId, setFollowActionInFlightId] = useState(null);
 
@@ -468,10 +469,11 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   }, []);
 
   const openFollowListModal = useCallback(async (type) => {
+    const requestId = ++followListRequestRef.current;
     setFollowModalType(type);
     setFollowModalError('');
     setFollowModalLoading(true);
-    UserStore.prefetchMyFollowing().catch(() => {});
+    if (viewerEmailRef.current || viewerId) UserStore.prefetchMyFollowing().catch(() => {});
     let targetId = cleanUserId || cleanId(profile?.id) || cleanId(safeAuthor?.id) || cleanId(safeAuthor?.author_id) || cleanId(safeAuthor?.user_id) || null;
     if (!targetId && resolvedEmail) {
       targetId = await UserStore.resolveUserIdByEmail(resolvedEmail).catch(() => null);
@@ -481,6 +483,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
     }
 
     try {
+      if (requestId !== followListRequestRef.current) return;
       if (!targetId && !isOwnProfile) {
         setFollowModalError('Unable to identify this profile.');
         return;
@@ -488,31 +491,36 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       const res = type === 'followers'
         ? await AuthAPI.getFollowersApi(isOwnProfile ? undefined : targetId, { skipCache: true })
         : await AuthAPI.getFollowingApi(isOwnProfile ? undefined : targetId, { skipCache: true });
-      if (res?.ok && Array.isArray(res.list)) {
-        const normList = res.list.map((u) => {
-          const rawUser = u?.user || u;
+      if (requestId !== followListRequestRef.current) return;
+
+      const embeddedList = Array.isArray(profile?.[type]) ? profile[type] : null;
+      const list = res?.ok ? res.list : embeddedList;
+      if (Array.isArray(list)) {
+        const normList = list.filter((user) => user && typeof user === 'object').map((u) => {
+          const rawUser = u.user || u;
           const fn = [rawUser.firstname, rawUser.lastname].filter(Boolean).join(' ').trim();
           return {
             ...rawUser,
-            id: rawUser.id ?? rawUser.user_id ?? u.id ?? null,
+            id: rawUser.id ?? rawUser.user_id ?? null,
             name: fn || rawUser.name || rawUser.username || 'User',
             email: String(rawUser.email || rawUser.user_email || '').trim().toLowerCase(),
-            profile_image: rawUser.profile_image || rawUser.avatar || '',
+            profile_image: getProfilePhotoUri(rawUser),
           };
         });
         setFollowLists((prev) => ({
           ...prev,
           [type]: normList,
         }));
-        setFollowStats((prev) => ({ ...prev, [type]: normList.length }));
+        const count = res?.ok ? res.count : profile?.[`${type}_count`];
+        setFollowStats((prev) => ({ ...prev, [type]: count == null ? Math.max(prev[type] || 0, normList.length) : getNumericCount(count) }));
       } else {
         setFollowModalError(res?.message || 'Unable to load this list.');
       }
     } catch (err) {
       console.error('Error fetching follow list:', err);
-      setFollowModalError('Unable to load this list.');
+      if (requestId === followListRequestRef.current) setFollowModalError('Unable to load this list.');
     } finally {
-      setFollowModalLoading(false);
+      if (requestId === followListRequestRef.current) setFollowModalLoading(false);
     }
   }, [cleanUserId, profile, safeAuthor, resolvedEmail, isOwnProfile, viewerId]);
 
@@ -1059,8 +1067,9 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   const locationLine = [taluka, district, state].filter(Boolean).join(', ');
   const accountAge = formatAccountAge(joinDate);
 
-  const photoUri = display?.profile_image || display?.profile_image_url || display?.avatar || display?.author_profile_image || '';
-  const safePhotoUri = isValidImageUrl(photoUri) ? photoUri : '';
+  const safePhotoUri = getProfilePhotoUri(display) || getProfilePhotoUri(author);
+  const resolvedProfilePhoto = useResolvedUri(safePhotoUri || null);
+  const documentProfile = { ...display, profile_image: safePhotoUri };
   const isSubscribedProfile = Boolean(
     display?.is_subscribed || display?.author_is_subscribed || ['basic', 'pro', 'premium'].includes(roleId)
   );
@@ -1120,9 +1129,13 @@ export default function UserPublicProfileScreen({ route, navigation }) {
         } catch (_) {}
       }
       const opts = { webPreview: isWeb && Boolean(printWindow) };
+      const downloadProfile = {
+        ...documentProfile,
+        profile_image: resolveMediaUrl(isIdbMediaUri(safePhotoUri) ? resolvedProfilePhoto : safePhotoUri),
+      };
       const html = type === 'id-card'
-        ? await buildIdCardFrontAndBackHtml(display, opts)
-        : await buildAppointmentLetterHtml(display, opts);
+        ? await buildIdCardFrontAndBackHtml(downloadProfile, opts)
+        : await buildAppointmentLetterHtml(downloadProfile, opts);
 
       if (isWeb) {
         const filename = `${type === 'id-card' ? 'ID-Card' : 'Appointment-Letter'}-${safeName(display?.name || 'document')}.html`;
@@ -1214,10 +1227,13 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       <Text style={{ fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 12 }}>Documents</Text>
 
       {/* ID Card (front + back) */}
-      <View style={[docCardStyle, { alignItems: 'center' }]}>
+      <View
+        style={[docCardStyle, { alignItems: 'center' }]}
+        dataSet={Platform.OS === 'web' ? { colorScheme: 'light' } : undefined}
+      >
         <View style={{ width: '100%', alignSelf: 'center', alignItems: 'center', paddingVertical: 8, flexDirection: stacked ? 'column' : 'row', ...(stacked ? {} : { flexWrap: 'wrap' }), justifyContent: 'center', gap: stacked ? 12 : 10 }}>
           <ScaledCard width={220} naturalWidth={360} style={{ alignSelf: 'center' }}>
-            <AutoIdCardPreview profile={display} viewOnly fallbackMobile={fallbackMobile} />
+            <AutoIdCardPreview profile={documentProfile} viewOnly fallbackMobile={fallbackMobile} />
           </ScaledCard>
           <ScaledCard width={220} naturalWidth={360} style={{ alignSelf: 'center' }}>
             <AutoIdCardBackPreview />
@@ -1227,10 +1243,13 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       </View>
 
       {/* Appointment Letter */}
-      <View style={docCardStyle}>
+      <View
+        style={docCardStyle}
+        dataSet={Platform.OS === 'web' ? { colorScheme: 'light' } : undefined}
+      >
         <View style={{ width: '100%', alignItems: 'center', paddingVertical: 8 }}>
           <ScaledCard width={194} naturalWidth={560}>
-            <AutoAppointmentLetterPreview profile={display} />
+            <AutoAppointmentLetterPreview profile={documentProfile} />
           </ScaledCard>
         </View>
         {renderDownloadBtn('appointment-letter', 'Download Appointment Letter (PDF)')}
@@ -1305,7 +1324,6 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       {renderDetailRows(1)}
     </View>
   ) : null);
-  const resolvedProfilePhoto = useResolvedUri(safePhotoUri || null);
 
   // ── Sorted posts ────────────────────────────────────────────────────────────
 
@@ -2102,7 +2120,9 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                           </View>
                           <View style={styles.followUserInfo}>
                             <NameWithTick name={item.name || 'User'} user={item} style={styles.followUserName} />
-                            <Text style={styles.followUserEmail} numberOfLines={1}>{item.email || ''}</Text>
+                            {item.email && (viewerId || viewerEmail) ? (
+                              <Text style={styles.followUserEmail} numberOfLines={1}>{item.email}</Text>
+                            ) : null}
                           </View>
                         </TouchableOpacity>
                         {!isMe ? (

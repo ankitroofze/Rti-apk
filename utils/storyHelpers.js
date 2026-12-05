@@ -7,6 +7,7 @@ export function resolveMediaUrl(path) {
   const value = String(path || '').trim();
   if (!value) return '';
   if (/^(https?:|blob:|data:|file:|content:|ph:|asset:)/i.test(value)) return value;
+  if (value.startsWith('//')) return `https:${value}`;
   const clean = value.replace(/^\/+/, '');
   if (clean.startsWith('storage/')) {
     return `${MEDIA_ORIGIN}/${clean}`;
@@ -35,6 +36,19 @@ export function isValidImageUrl(url) {
 
   // `data:` URIs are fine (useful for web persistence).
   return true;
+}
+
+export function getProfilePhotoUri(profile) {
+  const uri = [
+    profile?.profile_image,
+    profile?.profile_image_url,
+    profile?.profile_photo,
+    profile?.profile_photo_url,
+    profile?.avatar,
+    profile?.avatar_url,
+    profile?.author_profile_image,
+  ].find(isValidImageUrl);
+  return uri?.trim() || '';
 }
 
 export function buildPlaceholderImage(seedKey) {

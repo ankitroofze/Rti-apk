@@ -61,7 +61,7 @@ const AppointmentLetterStyles = StyleSheet.create({
   apptBody:         { fontFamily:F_REG, fontSize:11, color:'#4b5563', lineHeight:17 },
   apptBodyBold:     { fontFamily:F_BOLD, fontWeight:W(700) },
   apptPhotoBox:     { width:80, height:96, borderWidth:2, borderColor:'#d1d5db', borderRadius:8, overflow:'hidden', backgroundColor:'#e9edf0' },
-  apptPhoto:        { width:'100%', height:'100%' },
+  apptPhoto:        { width:'100%', height:'100%', borderRadius:0 },
   apptSignRow:      { flexDirection:'row', justifyContent:'space-between', alignItems:'flex-end', padding:12, backgroundColor:'#e9edf0' },
   apptSignRight:    { alignItems:'flex-end' },
   apptContact:      { fontFamily:F_BLACK, fontSize:11, fontWeight:W(900), color:'#15803d' },

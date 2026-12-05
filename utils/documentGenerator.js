@@ -3,6 +3,7 @@ import QRCodeGen from 'qrcode';
 import { esc, fmt, fmtValidUpto, generateMemberId, getRank, getIssueDate } from './profileHelpers';
 import { getIdCardVerification, buildFallbackQrUrl, buildPageVerifyUrl, formatCardDate } from './idCardService';
 import { resolveModuleImageSrc, resolvePdfImageSrc } from './imageHandling';
+import { getProfilePhotoUri, resolveMediaUrl } from './storyHelpers';
 import {
   RTI_VOICE_LOGO,
   RTI_VOICE_LOGO_B64,
@@ -346,6 +347,7 @@ ${responsiveScript}
 }
 
 export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platform.OS === 'web' } = {}) {
+  const responsivePreview = Platform.OS === 'web' || webPreview;
   // ── shared / front data ──
   const idCardData = (profile?.idCardData || profile?.id_card) ? (profile.idCardData || profile.id_card) : await getIdCardVerification().catch(() => null);
   const memberId = idCardData?.id_number || generateMemberId(profile.email);
@@ -392,24 +394,20 @@ export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platfo
   </div>
   `.trim() : '';
 
-  const responsiveScript = webPreview ? `
+  const responsiveScript = responsivePreview ? `
 <script>
   (function () {
+    var viewports = document.querySelectorAll('.id-card-viewport');
     function apply() {
-      var cards = Array.prototype.slice.call(document.querySelectorAll('.id-card-preview'));
-      if (!cards.length) return;
-      var tb = document.querySelector('.web-toolbar');
-      var tbH = tb ? tb.offsetHeight : 0;
-      var padding = 28;
-      var w = Math.max(1, (window.innerWidth || 1) - padding);
-      var scale = Math.min(1, w / cards[0].offsetWidth);
-      document.documentElement.style.setProperty('--scale', String(scale));
-      var totalH = 0;
-      cards.forEach(function (el) { totalH += el.offsetHeight * scale; });
-      totalH += (cards.length - 1) * 24 + padding + tbH + (cards.length * 40);
-      document.body.style.height = String(Math.round(totalH)) + 'px';
+      viewports.forEach(function (viewport) {
+        var card = viewport.querySelector('.id-card-preview');
+        var scale = viewport.clientWidth / card.offsetWidth;
+        viewport.style.setProperty('--card-scale', String(scale));
+        viewport.style.setProperty('--card-height', Math.ceil(card.offsetHeight * scale) + 'px');
+      });
     }
     window.addEventListener('resize', apply);
+    window.addEventListener('load', apply);
     apply();
   })();
 </script>`.trim() : '';
@@ -439,16 +437,11 @@ export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platfo
   <style>
    @page { size: A4 portrait; margin: 0; }
    *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    :root{--scale:1;--print-scale:1;}
+    :root{color-scheme:only light;}
     body{background:rgba(245, 243, 243, 0.4);display:flex;justify-content:center;align-items:center;flex-direction:column;padding:14px;font-family:'Roboto',Arial,sans-serif;-webkit-text-size-adjust:100%;}
     body.preview{justify-content:flex-start;}
-    .scale{transform-origin:top center;}
-    body.preview .scale{transform:scale(var(--scale));}
        @media print{
        body{padding:0 !important;background:#fff;display:block !important;}
-       body.preview{padding:0 !important;}
-       body.preview .scale{transform:scale(var(--print-scale)) !important;transform-origin:top center;}
-       body:not(.preview) .scale{transform:none !important;}
              .id-card-preview{box-shadow:none !important;width:480px;max-width:96%;margin:0 auto;zoom:1.50 !important;}
        .document-wrapper{display:block !important;}
      .pdf-page{display:block !important;page-break-after:always;page-break-inside:avoid;break-inside:avoid;width:100%;height:297mm;overflow:hidden;padding-top:18mm;}
@@ -461,12 +454,20 @@ export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platfo
    .web-toolbar-actions{display:flex;gap:8px;flex-shrink:0;}
    .web-toolbar-btn{appearance:none;border:none;border-radius:12px;padding:9px 12px;background:#22c55e;color:#052e16;font-weight:800;font-size:12px;cursor:pointer;}
    .web-toolbar-btn.secondary{background:rgba(255,255,255,0.12);color:#fff;}
+   @media screen and (max-width:480px){.web-toolbar{flex-wrap:wrap;}}
    @media print{.web-toolbar{display:none !important;}}
    ` : ''}
    .document-wrapper{display:flex;flex-direction:column;align-items:center;width:100%;gap:24px;}
    .pdf-page-label{font-size:11px;font-weight:800;color:#6b7280;text-align:center;margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase;}
    @media print{.pdf-page-label{display:none !important;}}
      .id-card-preview{width:400px;max-width:100%;border-radius:16px;overflow:hidden;background-color:#fff;box-shadow:0 10px 28px rgba(0,0,0,0.22);zoom:1.50;}
+   ${responsivePreview ? `
+   @media screen{
+     .pdf-page{width:100%;max-width:600px;}
+     .id-card-viewport{height:var(--card-height, auto);}
+     .id-card-viewport .id-card-preview{max-width:none;zoom:1;transform:scale(var(--card-scale, 1));transform-origin:top left;}
+   }
+   ` : ''}
    .green-banner{width:100%;height:22px;object-fit:fill;display:block;}
    /* SVG backgrounds can render incorrectly in PDF generation; use CSS backgrounds instead. */
    .svg-fill{display:none !important;}
@@ -520,9 +521,9 @@ export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platfo
   <div class="document-wrapper">
 
     <div class="pdf-page">
-      <div>
-        <div class="pdf-page-label">Front</div>
-        <div class="id-card-preview scale">
+      <div class="pdf-page-label">Front</div>
+      <div class="id-card-viewport">
+        <div class="id-card-preview">
           <div class="id-card-header">
             <svg class="svg-fill" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="100" height="100" fill="#EB8C28"></rect></svg>
             <div class="id-card-header-content">
@@ -562,9 +563,9 @@ export async function buildIdCardFrontAndBackHtml(profile, { webPreview = Platfo
     </div>
 
     <div class="pdf-page">
-      <div>
-        <div class="pdf-page-label">Back</div>
-        <div class="id-card-preview scale">
+      <div class="pdf-page-label">Back</div>
+      <div class="id-card-viewport">
+        <div class="id-card-preview">
           ${backIdSrc ? `<img class="back-id-image" src="${esc(backIdSrc)}" alt="ID Card Back"/>` : ''}
         </div>
       </div>
@@ -577,6 +578,7 @@ ${autoPrintScript}
 }
 
 export async function buildAppointmentLetterHtml(profile, { webPreview = Platform.OS === 'web' } = {}) {
+  const responsivePreview = Platform.OS === 'web' || webPreview;
   const location = [profile.village, profile.state].filter(Boolean).join(', ') || 'Not provided';
   const issued = fmt();
   const validUpto = fmtValidUpto(getIssueDate(profile));
@@ -584,7 +586,7 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
   const mobileNumber = profile.mobile_number || profile.mobile || profile.contact_number || '';
   const docTitle = profile?.name?.trim() ? `Appointment Letter - ${profile.name.trim()}` : 'Appointment Letter';
 
-  const resolvedPhoto = await resolvePdfImageSrc(profile.profile_image);
+  const resolvedPhoto = await resolvePdfImageSrc(resolveMediaUrl(getProfilePhotoUri(profile)));
   const ribbonSrc = await resolveModuleImageSrc(RIBBON_IMAGE, 'image/png') || '';
   const voiceLogoSrc = await resolveModuleImageSrc(RTI_VOICE_LOGO, 'image/jpeg') || RTI_VOICE_LOGO_B64;
   const certLogoSrc = await resolveModuleImageSrc(CERT_LOGO, 'image/jpeg') || RTI_LOGO_B64;
@@ -592,7 +594,7 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
   const greenBannerHtml = greenBannerSrc ? `<div class="green-wrap"><img src="${esc(greenBannerSrc)}" alt=""/></div>` : '';
 
   const isValidPhoto = resolvedPhoto &&
-    (resolvedPhoto.startsWith('data:image') || resolvedPhoto.startsWith('http'));
+    /^(data:image\/|https?:\/\/|blob:)/i.test(resolvedPhoto);
 
   const photoHtml = isValidPhoto
     ? `<img src="${esc(resolvedPhoto)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;"/>`
@@ -612,21 +614,18 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
   </div>
   `.trim() : '';
 
-  const responsiveScript = webPreview ? `
+  const responsiveScript = responsivePreview ? `
 <script>
   (function () {
+    var viewport = document.querySelector('.letter-viewport');
+    var letter = viewport.querySelector('.letter');
     function apply() {
-      var el = document.querySelector('.letter');
-      if (!el) return;
-      var tb = document.querySelector('.web-toolbar');
-      var tbH = tb ? tb.offsetHeight : 0;
-      var padding = 24;
-      var w = Math.max(1, (window.innerWidth || 1) - padding);
-      var scale = Math.min(1, w / el.offsetWidth);
-      document.documentElement.style.setProperty('--scale', String(scale));
-      document.body.style.height = String(Math.round(el.offsetHeight * scale + padding + tbH)) + 'px';
+      var scale = Math.min(1, viewport.clientWidth / letter.offsetWidth);
+      viewport.style.setProperty('--letter-scale', String(scale));
+      viewport.style.setProperty('--letter-height', Math.ceil(letter.offsetHeight * scale) + 'px');
     }
     window.addEventListener('resize', apply);
+    window.addEventListener('load', apply);
     apply();
   })();
  </script>`.trim() : '';
@@ -656,17 +655,19 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
  <style>
   @page { size: A4 portrait; margin: 0; }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  :root{--scale:1;--print-scale:1;}
+  :root{color-scheme:only light;}
    html,body{margin:0;padding:0;background:#e9edf0;font-family:'Roboto', Arial, sans-serif;-webkit-text-size-adjust:100%;}
   body{background:rgba(245, 245, 245, 0.76);display:flex;justify-content:center;align-items:center;flex-direction:column;padding:14px;}
   body.preview{justify-content:flex-start;}
-  .scale{transform-origin:top center;}
-  body.preview .scale{transform:scale(var(--scale));}
-    @media print{
+  .letter-viewport{width:100%;}
+  ${responsivePreview ? `
+  @media screen and (max-width:821px){
+    .letter-viewport{height:var(--letter-height, auto);overflow:hidden;}
+    .letter-viewport .letter{width:794px;transform:scale(var(--letter-scale, 1));transform-origin:top left;}
+  }
+  ` : ''}
+  @media print{
     body{padding:0 !important;background:#fff;display:block !important;}
-    body.preview{padding:0 !important;}
-    body.preview .scale{transform:scale(var(--print-scale)) !important;transform-origin:top center;}
-    body:not(.preview) .scale{transform:none !important;}
   }
   ${webPreview ? `
   .web-toolbar{position:sticky;top:0;z-index:10;width:100%;max-width:820px;margin:0 auto 12px auto;background:#111827;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 10px 28px rgba(0,0,0,0.18);}
@@ -675,6 +676,7 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
   .web-toolbar-actions{display:flex;gap:8px;flex-shrink:0;}
   .web-toolbar-btn{appearance:none;border:none;border-radius:12px;padding:9px 12px;background:#22c55e;color:#052e16;font-weight:800;font-size:12px;cursor:pointer;}
   .web-toolbar-btn.secondary{background:rgba(255,255,255,0.12);color:#fff;}
+  @media screen and (max-width:480px){.web-toolbar{flex-wrap:wrap;}}
   @media print{.web-toolbar{display:none !important;}}
   ` : ''}
 .letter{width:100%;min-height:1040px;background:#e9edf0;display:flex;flex-direction:column;justify-content:space-between;break-inside:avoid-page;page-break-inside:avoid;page-break-after:avoid;break-after:avoid-page;overflow:visible;border:3px solid #15803d;box-sizing:border-box;}
@@ -724,7 +726,8 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
  </style>
  </head><body class="${bodyClass}">
  ${webToolbar}
- <div class="letter scale">
+ <div class="letter-viewport">
+ <div class="letter">
   <div class="press-badge">
     <div class="press-pill">
       <span>PRESS</span>
@@ -765,6 +768,7 @@ export async function buildAppointmentLetterHtml(profile, { webPreview = Platfor
     <div class="sign-right"><div class="faithfully">Your Faithfully</div><div class="sign-name">Owner/Publisher/All India President</div><div class="sign-name">Chief Editor Bhartiya Mahiti Adhikar</div><div class="sign-sub">(All India RTI News Network)</div></div>
   </div>
    <div class="footer"><div>E-mail: rticheck@gmail.com | Web: www.bhartiyamahitladhikar.com</div></div>
+ </div>
  </div>
 ${responsiveScript}
 ${autoPrintScript}

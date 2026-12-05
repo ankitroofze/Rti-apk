@@ -1,7 +1,9 @@
-import { Image, Text, View } from 'react-native';
+import { Image, Platform, Text, View } from 'react-native';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import ProfileStyles from '../styles/AppointmentLetterStyles';
 import { getIssueDate, generateMemberId } from '../utils/profileHelpers';
+import { getProfilePhotoUri } from '../utils/storyHelpers';
+import ProfileAvatar from './ProfileAvatar';
 const AP_H = require('../assets/images/AP-H.png');
 const HP_TEXT = require('../assets/images/HP-TEXT.png');
 const HP_R = require('../assets/images/HP-R.png');
@@ -10,7 +12,6 @@ const HP_TEXT2 = require('../assets/images/HP-TEXT2.png');
 const HP_TEXT3 = require('../assets/images/HP-TEXT3.png');
 const RTI_VOICE_LOGO = require('../assets/images/logo.jpg');
 const CERT_LOGO = require('../assets/images/certificate_logo.jpg');
-const DEFAULT_AVATAR = require('../assets/images/icon.png');
 const RIBBON_IMAGE = require('../assets/images/ribon.png');
 const GREEN_BANNER = require('../assets/images/green_banner.jpeg');
 function fmt(d = new Date()) { return new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); }
@@ -28,7 +29,10 @@ export default function AutoAppointmentLetterPreview({ profile }) {
   const location = [profile.village, profile.state].filter(Boolean).join(', ') || 'Not provided';
 
   return (
-    <View style={ProfileStyles.apptCard}>
+    <View
+      style={ProfileStyles.apptCard}
+      dataSet={Platform.OS === 'web' ? { colorScheme: 'light' } : undefined}
+    >
       <View style={ProfileStyles.apptPressBadge}>
         <Text style={ProfileStyles.apptPressBadgeText}>PRESS</Text>
       </View>
@@ -111,10 +115,7 @@ export default function AutoAppointmentLetterPreview({ profile }) {
           </Text>
         </View>
         <View style={ProfileStyles.apptPhotoBox}>
-          <Image
-            source={profile.profile_image ? { uri: profile.profile_image } : DEFAULT_AVATAR}
-            style={ProfileStyles.apptPhoto}
-          />
+          <ProfileAvatar uri={getProfilePhotoUri(profile)} style={ProfileStyles.apptPhoto} />
         </View>
       </View>
 
