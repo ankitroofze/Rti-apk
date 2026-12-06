@@ -3,7 +3,7 @@
   "installCommand": "npm ci",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api-proxy/:path*", "destination": "https://189.72.144.238/api/api/:path*" },
+    { "source": "/api-proxy/:path*", "destination": "https://uatapi.bhartiyamahitiadhikar.com/api/:path*" },
     { "source": "/storage-proxy/:path*", "destination": "https://189.72.144.238/storage/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],

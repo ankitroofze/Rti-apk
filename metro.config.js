@@ -28,10 +28,10 @@ config.server = {
     return (req, res, next) => {
       if (req.url.startsWith('/api-proxy')) {
         return createProxyMiddleware({
-          target: process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238',
+          target: process.env.EXPO_PUBLIC_API_URL || 'https://189.72.144.238/api/api',
           changeOrigin: true,
           secure: false,
-          pathRewrite: { '^/api-proxy': '/api/api' },
+          pathRewrite: { '^/api-proxy': '' },
           onProxyReq: (proxyReq) => {
             proxyReq.removeHeader('transfer-encoding');
           },

@@ -380,15 +380,15 @@ header('Expires: 0');
 
 echo $bodyContent;
 `;
-fs.writeFileSync(path.join(outDir, 'api-proxy.php'), apiProxyContent, 'utf8');
+fs.copyFileSync(path.join(rootDir, 'api-proxy.php'), path.join(outDir, 'api-proxy.php'));
 
 // 4b. Write storage-proxy.php
 const storageProxyContent = apiProxyContent.replace(
-  "\\$TARGET_BASE = 'https://189.72.144.238/api/api';",
-  "\\$TARGET_BASE = 'https://189.72.144.238/storage';"
+  "$TARGET_BASE = 'https://189.72.144.238/api/api';",
+  "$TARGET_BASE = 'https://189.72.144.238/storage';"
 ).replace(
-  "preg_match('#^/api-proxy(?:/(.*))?\\$#i'",
-  "preg_match('#^/storage-proxy(?:/(.*))?\\$#i'"
+  "preg_match('#^/api-proxy(?:/(.*))?$#i'",
+  "preg_match('#^/storage-proxy(?:/(.*))?$#i'"
 );
 fs.writeFileSync(path.join(outDir, 'storage-proxy.php'), storageProxyContent, 'utf8');
 
