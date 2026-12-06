@@ -11,11 +11,10 @@ import { UserStore } from '../store/UserStore';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import QRCode from 'react-native-qrcode-svg';
 import { Image } from 'react-native';
-import { normalizeReferral } from '../utils/Referralservice';
+import { normalizeReferral, resolveReferralShare } from '../utils/Referralservice';
 import ModuleWebHeader from '../components/Modulewebheader';
 
 const APP_NAME = 'RTI App';
-// ✅ Referral link frontend par generate NAHI hota — backend (GET /referral) se aata hai.
 const buildReferMessage = (code = '', link = '') => (
   `Join ${APP_NAME} using my referral code: ${code || 'RTI'}\n\n` +
   `Sign up, verify your mobile number and take a subscription.\n\n` +
@@ -54,17 +53,12 @@ function ReferScreen__Inner({ navigation }) {
       const localSummary = await UserStore.getReferralSummary();
       if (mounted) setSummary(localSummary);
 
-      // CORS issue pe silently fail karo, local data use karo
-let apiResult = { ok: false };
-try {
-  apiResult = await AuthAPI.getReferrals();
-} catch {}
-      console.log('[ReferScreen] getReferrals result:', JSON.stringify(apiResult));
+      const apiResult = await AuthAPI.getReferrals().catch(() => ({ ok: false }));
 
       if (mounted && apiResult.ok) {
-        const root = apiResult.data?.data || apiResult.data || {};
-        const referralCode = String(root.referral_code || root.my_referral_code || '').trim();
-        setApiReferral(normalizeReferral(apiResult.data));
+        const referral = normalizeReferral(apiResult.data);
+        const root = referral.raw;
+        setApiReferral(referral);
         const referralCount = Number(root.total_referrals ?? root.referral_count ?? 0);
         const totalCommission = Number(root.total_commission ?? root.commission ?? 0);
         const currentTier = UserStore.getReferralTier(referralCount);
@@ -72,7 +66,7 @@ try {
 
         setSummary((prev) => ({
           ...prev,
-          my_referral_code: referralCode,
+          my_referral_code: referral.code || prev?.my_referral_code || '',
           referral_count: referralCount,
           total_commission: totalCommission,
           referred_users: Array.isArray(root.referred_users) ? root.referred_users : [],
@@ -104,9 +98,8 @@ useEffect(() => {
   }
 }, [summary?.my_referral_code]);
 
-  const referralCode = summary?.my_referral_code || '';
-  const personalLink = apiReferral?.link || '';   // sirf backend ka link
-  const qrValue = apiReferral?.qr || '';           // backend ka qr payload (ya wahi link)
+  const { code: referralCode, link: personalLink, qr: qrValue, qrIsImage } =
+    resolveReferralShare(apiReferral, summary?.my_referral_code);
   const referMessage = useMemo(() => buildReferMessage(referralCode, personalLink), [referralCode, personalLink]);
   const nextRank = summary?.next_rank;
   const validCount = Number(summary?.referral_count || 0);
@@ -250,7 +243,7 @@ useEffect(() => {
           <View style={{ alignItems: 'center', paddingVertical: 10 }}>
             {qrValue ? (
               <View style={{ backgroundColor: '#fff', padding: 10, borderRadius: 10 }}>
-                {apiReferral?.qrIsImage ? (
+                {qrIsImage ? (
                   <Image source={{ uri: qrValue }} style={{ width: 160, height: 160 }} resizeMode="contain" />
                 ) : (
                   <QRCode value={qrValue} size={160} backgroundColor="#ffffff" color="#000000" />

@@ -1,11 +1,6 @@
 // utils/referralService.js
 // ─────────────────────────────────────────────────────────
-// Referral code / link / QR — SIRF backend se.
-//
-//  • GET /referral (login token ke saath) -> referral_code, referral_link, QR payload
-//  • Frontend referral link ya code KABHI khud generate nahi karta.
-//  • Link na aaye to UI "not available" dikhata hai (galat link banane se behtar).
-//  • Register link (?ref=CODE) khulne par code sirf prefill hota hai.
+// Use the account's referral code to share the registration link.
 // ─────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useState } from 'react';
@@ -14,6 +9,12 @@ import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const firstStr = (...vals) => { for (const v of vals) { const s = str(v); if (s) return s; } return ''; };
+const PUBLIC_WEB_ORIGIN = (process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238').replace(/\/+$/, '');
+const WEB_BASE_PATH = (process.env.EXPO_PUBLIC_WEB_BASE_PATH || '').replace(/\/+$/, '');
+const cleanCode = (value) => {
+  const code = str(value);
+  return /^[A-Za-z0-9_-]{3,40}$/.test(code) ? code : '';
+};
 
 // Backend response ko ek fixed shape me badalta hai. Field ke naam alag-alag ho sakte hain,
 // isliye common names check kiye hain. Value ko modify NAHI karte.
@@ -29,6 +30,21 @@ export function normalizeReferral(payload) {
     qr,
     qrIsImage: /^data:image\//i.test(qr) || /\.(png|jpe?g|svg)(\?|$)/i.test(qr),
     raw: root,
+  };
+}
+
+export function resolveReferralShare(info, accountCode) {
+  const code = cleanCode(info?.code) || cleanCode(accountCode);
+  const browserOrigin = Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.protocol === 'https:'
+    ? window.location.origin
+    : '';
+  const registrationUrl = `${browserOrigin || PUBLIC_WEB_ORIGIN}${WEB_BASE_PATH}/register`;
+  const link = info?.link || (code ? `${registrationUrl}?ref=${encodeURIComponent(code)}` : '');
+  return {
+    code,
+    link,
+    qr: info?.qr || link,
+    qrIsImage: Boolean(info?.qr && info.qrIsImage),
   };
 }
 
@@ -70,10 +86,6 @@ export function useReferralInfo() {
 }
 
 // ── Register link se ?ref=CODE padhna (sirf prefill, code banana nahi) ──
-const cleanCode = (v) => {
-  const s = String(v || '').trim();
-  return /^[A-Za-z0-9_-]{3,40}$/.test(s) ? s : '';
-};
 const refFromUrl = (url = '') => {
   const m = String(url).match(/[?&]ref=([^&#]+)/i);
   if (!m) return '';
