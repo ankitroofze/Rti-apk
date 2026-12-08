@@ -12,7 +12,8 @@ ini_set('post_max_size', '50M');
 ini_set('memory_limit', '256M');
 ini_set('max_execution_time', '300');
 
-$TARGET_BASE = 'https://uatapi.bhartiyamahitiadhikar.com/api';
+$TARGET_BASE = 'http://127.0.0.1:8001/api';
+#$TARGET_BASE = 'https://apiuat.bhartiyamahitiadhikar.com/api';
 
 // CORS headers
 header("Access-Control-Allow-Origin: *");
