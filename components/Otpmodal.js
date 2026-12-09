@@ -17,7 +17,7 @@ const RESEND_SECONDS = 30;
 const OTP_VALID_MINUTES = 5;
 const emptyDigits = () => Array(OTP_LENGTH).fill('');
 
-export default function OtpModal({ visible, email, onClose, onVerified, purpose = 'forgot' }) {
+export default function OtpModal({ visible, email, onClose, onVerified, onError, purpose = 'forgot' }) {
   const isRegister = purpose === 'register';
   const verifyOtp = isRegister ? AuthAPI.verifyRegisterOTP : AuthAPI.verifyForgotOTP;
   const requestOtp = isRegister ? AuthAPI.requestRegisterOTP : AuthAPI.requestForgotOTP;
@@ -176,7 +176,9 @@ export default function OtpModal({ visible, email, onClose, onVerified, purpose 
     const result = await verifyOtp({ email, otp });
     setLoading(false);
     if (!result.ok) {
-      setError(result.message || 'Invalid or expired OTP.');
+      const message = result.message || 'Invalid or expired OTP.';
+      setError(message);
+      onError?.(message);
       return;
     }
     onVerified?.(otp);
@@ -190,7 +192,9 @@ export default function OtpModal({ visible, email, onClose, onVerified, purpose 
     const result = await requestOtp({ email });
     setResending(false);
     if (!result.ok) {
-      setError(result.message || 'Could not resend OTP. Please try again.');
+      const message = result.message || 'Could not resend OTP. Please try again.';
+      setError(message);
+      onError?.(message);
       return;
     }
     setDigits(emptyDigits());

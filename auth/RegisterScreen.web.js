@@ -21,6 +21,7 @@ import { UserStore } from '../store/UserStore';
 import { compressImageToBase64 } from '../utils/imageHandling';
 import { MAX_IMAGE_SIZE } from '../constants/profileConstants';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../components/ui/ToastProvider';
 import { INDIAN_STATES, getDistricts, getTalukas, getVillages, getLocationIds } from '../pages/locationData';
 import styles, { toastStyles, localStyles } from '../styles/RegisterStyles';
 import webStyles from '../styles/RegisterWebStyles';
@@ -131,6 +132,7 @@ function LocationField({ label, value, placeholder, icon, disabled, error, onPre
 // ─────────────────────────────────────────────────────────────
 export default function RegisterScreen({ navigation, route }) {
   const { login } = useAuth();
+  const { showPopup } = useToast();
   useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold });
   const { width } = useWindowDimensions();
   const showImagePanel = width >= 900;
@@ -261,6 +263,10 @@ export default function RegisterScreen({ navigation, route }) {
   };
 
   const showToast = (message, type = 'success') => {
+    if (type === 'error') {
+      showPopup(message, 'error', { title: 'Registration' });
+      return;
+    }
     if (timerRef.current) clearTimeout(timerRef.current);
     setToast({ message, type });
     opacity.setValue(0);
@@ -321,6 +327,8 @@ export default function RegisterScreen({ navigation, route }) {
       const result = await AuthAPI.requestRegisterOTP({ email: normalizedEmail });
       if (!result.ok) { showToast(result.message || 'Could not send OTP. Please try again.', 'error'); return; }
       setOtpModalVisible(true);
+    } catch {
+      showToast('Could not send OTP. Please try again.', 'error');
     } finally {
       setOtpSending(false);
     }
@@ -387,8 +395,9 @@ export default function RegisterScreen({ navigation, route }) {
       if (!commit.ok) {
         const mapped = applyBackendErrors(commit.errors, commit.otpError);
         if (commit.otpError) { setEmailVerified(false); setVerifiedEmail(''); setVerifiedOtp(''); }
-        if (!Object.keys(mapped).length) showToast(commit.message || 'Registration failed. Please try again.', 'error');
-        else if (mapped.firstname || mapped.lastname || mapped.phone) setFormStep(1);
+        if (mapped.firstname || mapped.lastname || mapped.phone) setFormStep(1);
+        const messages = [...new Set([commit.message, ...Object.values(mapped)].filter(Boolean))];
+        showToast(messages.join('\n\n') || 'Registration failed. Please try again.', 'error');
         return;
       }
       const pending = commit.pending;
@@ -784,6 +793,7 @@ export default function RegisterScreen({ navigation, route }) {
           purpose="register"
           email={normalizedEmail}
           onClose={() => setOtpModalVisible(false)}
+          onError={(message) => showToast(message, 'error')}
           onVerified={handleOtpVerified}
         />
       </View>

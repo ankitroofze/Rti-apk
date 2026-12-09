@@ -3822,9 +3822,9 @@ export const UserStore = {
         errors: result.errors || {},
         otpError: Boolean(result.otpError),
         isNetwork: Boolean(result.isNetwork),
-        message: result.otpError
+        message: result.message || (result.otpError
           ? 'OTP expired or invalid. Please verify your email again.'
-          : (result.message || 'Registration failed. Please try again.'),
+          : 'Registration failed. Please try again.'),
       };
     }
     // 🔒 OTP use ho chuka — turant memory se hata do; password sirf local save (saveUser) tak chahiye
@@ -6136,13 +6136,6 @@ export const UserStore = {
           clearEditedComment(commentId);
           removeReplyParent(commentId);
           return { ok: true, isReply: true, repliesCount: res.repliesCount ?? null };
-        }
-        // Fallback: If DELETE /comment-replies/{id} fails (404/405), try deleting via comment endpoint
-        const fallbackRes = await AuthAPI.deleteComment(ref.id, { newsId: itemId });
-        if (fallbackRes?.ok || fallbackRes?.notFound) {
-          clearEditedComment(commentId);
-          removeReplyParent(commentId);
-          return { ok: true, isReply: true, repliesCount: fallbackRes.commentsCount ?? null };
         }
         return { ok: false, isAuth: Boolean(res.isAuth), notFound: Boolean(res.notFound), message: res.message || 'Unable to delete reply.' };
       }

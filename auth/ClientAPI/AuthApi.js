@@ -528,7 +528,7 @@ const authedJSON = async (method, endpoint, body = null) => {
   if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data || {} };
   if (res.status === 401) return { ok: false, status: res.status, isAuth: true, message: 'Session expired.' };
   if (res.status === 404) return { ok: false, status: res.status, notFound: true, message: apiErrorMessage(404, res.data) };
-  return { ok: false, status: res.status, message: apiErrorMessage(res.status, res.data), errors: res.data?.errors };
+  return { ok: false, status: res.status, contentType: res.contentType, message: apiErrorMessage(res.status, res.data), errors: res.data?.errors };
 };
 
 // ─────────────────────────────────────────────────────────
@@ -563,6 +563,7 @@ const adMediaSizeMessage = (status, data, hasVideo) => {
 const toBinaryFlag = (value) => ([true, 1, '1', 'true'].includes(value) ? '1' : '0');
 
 const NEWS_VIDEO_MAX_MB = 10;
+const NEWS_VIDEO_MISSING_MSG = 'Video upload failed. Please select the video and try again.';
 const NEWS_UPLOAD_TIMEOUT_MS = 120000; // 2 min
 const NEWS_VIDEO_TOO_LARGE_MSG = `Video size is too large. Please post a video of ${NEWS_VIDEO_MAX_MB}MB or less.`;
 
@@ -2138,6 +2139,8 @@ export const AuthAPI = {
       console.log("Received mediaUri:", mediaUri);
       const token = await getAuthToken();
       if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
+      const isVideo = Number(mediaType) === 2;
+      if (isVideo && !mediaUri) return { ok: false, message: NEWS_VIDEO_MISSING_MSG };
 
       const formData = new FormData();
       formData.append('type', String(Number(type) === 2 ? 2 : 1));
@@ -2162,7 +2165,14 @@ export const AuthAPI = {
 
       if (Platform.OS === 'web') {
         const parallelWebTasks = [];
-        if (mediaUri) {
+        if (isVideo) {
+          const blob = await (isIdbMediaUri(mediaUri)
+            ? getIdbMediaBlob(mediaUri)
+            : fetch(mediaUri).then((response) => response.ok ? response.blob() : null)
+          ).catch(() => null);
+          if (!blob?.size) return { ok: false, message: NEWS_VIDEO_MISSING_MSG };
+          formData.append('media', blob, mediaName);
+        } else if (mediaUri) {
           parallelWebTasks.push(
             fetch(mediaUri)
               .then((r) => r.blob())
@@ -2849,13 +2859,18 @@ export const AuthAPI = {
   /** DELETE /comment-replies/{replyId} */
   deleteReply: async (replyId) => {
     try {
-      let r = await authedJSON('DELETE', `/comment-replies/${replyId}`);
-      if (!r.ok && !r.isAuth && r.status !== 403 && (r.status === 405 || r.status === 404 || r.notFound)) {
-        const overrideR = await authedJSON('POST', `/comment-replies/${replyId}`, { _method: 'DELETE', action: 'delete' });
-        if (overrideR.ok) r = overrideR;
-        else {
-          const altR = await authedJSON('POST', `/comment-replies/${replyId}/delete`, { _method: 'DELETE' });
-          if (altR.ok) r = altR;
+      const endpoint = `/comment-replies/${replyId}`;
+      let r = await authedJSON('DELETE', endpoint);
+      const htmlForbidden = r.status === 403 && /^text\/html\b/i.test(r.contentType || '');
+      if (htmlForbidden) {
+        r = await authedJSON('POST', `${endpoint}/delete`);
+      } else if (r.status === 405 || r.status === 404) {
+        const override = await authedJSON('POST', endpoint, { _method: 'DELETE', action: 'delete' });
+        if (override.ok) {
+          r = override;
+        } else {
+          const fallback = await authedJSON('POST', `${endpoint}/delete`);
+          if (fallback.ok) r = fallback;
         }
       }
       if (r.ok) {
