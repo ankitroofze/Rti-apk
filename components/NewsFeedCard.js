@@ -1280,11 +1280,15 @@ const handleLike = async () => {
     const trimmed = editingCommentText.trim();
     if (!trimmed || !editingCommentId) return;
     try {
+      // sub-comment (reply) hai to uska parent comment id — reload sirf uske replies ka hoga
+      const editHit = findCommentNodeInTree(localComments, editingCommentId);
+      const editRootId = editHit?.parentNode ? editHit.rootNode?.id : null;
       const result = await UserStore.editNewsComment(story.id, editingCommentId, trimmed, { isAd: isAdStory });
       if (!result?.ok) {
-        if (result?.isAuth) goToLogin();
+        if (result?.isAuth) { goToLogin(); return; }
+        if (editRootId) { await loadReplies(editRootId); }   // poora comments state replace nahi hoga
         else if (result?.notFound) await loadComments({ reset: true });
-        else showToast(result?.message || 'Unable to edit comment.', 'error');
+        if (!result?.notFound) showToast(result?.message || 'Unable to edit comment.', 'error');
         return;
       }
       setLocalComments((prev) => updateCommentTextInTree(prev, editingCommentId, trimmed));
@@ -1299,6 +1303,7 @@ const handleLike = async () => {
       );
       setEditingCommentId(null);
       setEditingCommentText('');
+      if (editRootId) await loadReplies(editRootId);   // GET /comments/{commentId}/replies — sirf replies refresh
     } catch {}
   };
 
@@ -1306,10 +1311,12 @@ const handleLike = async () => {
 
    const handleDeleteComment = async (commentId) => {
     try {
+      const delHit = findCommentNodeInTree(localComments, commentId);
+      const delRootId = delHit?.parentNode ? delHit.rootNode?.id : null;
       const result = await UserStore.deleteNewsComment(story.id, commentId, { isAd: isAdStory });
       if (result?.notFound) {
-        // already deleted / available nahi — list ko backend se reconcile karo
-        await loadComments({ reset: true });
+        // already deleted / available nahi — reply ho to sirf uske replies, warna list reconcile karo
+        if (delRootId) await loadReplies(delRootId); else await loadComments({ reset: true });
         return;
       }
       if (!result?.ok) {
@@ -1329,6 +1336,7 @@ const handleLike = async () => {
       publishEngagement(story.id, { comments: nextComments }, engId);
       if (editingCommentId === commentId) { setEditingCommentId(null); setEditingCommentText(''); }
       if (replyingToCommentId === commentId) { setReplyingToCommentId(null); setReplyText(''); }
+      if (delRootId) await loadReplies(delRootId);   // GET /comments/{commentId}/replies — sirf us comment ke replies refresh
     } catch {}
   };
   const handleReplyComment = useCallback((commentId) => {
@@ -1599,7 +1607,10 @@ const handleLike = async () => {
     if (!currentEmail) { showLoginToast(loginMessage('block'), 'info'); return; }
     if (!hasFollowTarget || isOwnStory) return;
     try {
-      const result = await UserStore.blockUser(storyAuthorEmail, storyAuthorId);
+      const result = await UserStore.blockUser(storyAuthorEmail, storyAuthorId, {
+        name: story.author_name || '',
+        profile_image: story.author_profile_image || story.author_image || story.profile_image || '',
+      });
       if (result?.ok === false) {
         showActionResult('Block', result?.message || 'Unable to block user.');
         return;

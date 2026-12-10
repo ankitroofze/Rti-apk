@@ -522,10 +522,14 @@ const authedJSON = async (method, endpoint, body = null) => {
   const token = await getAuthToken();
   if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
   const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
-  if (body) headers['Content-Type'] = 'application/json';
+  // Server/proxy bina body wale POST/PUT/PATCH ko "411 Length Required" se reject karta hai (comment like fail hoke unlike ho jata tha).
+  // Isliye body na ho to bhi khali JSON object bhejo taaki Content-Length aaye.
+  const needsBody = !body && ['POST', 'PUT', 'PATCH'].includes(String(method).toUpperCase());
+  const effectiveBody = body || (needsBody ? {} : null);
+  if (effectiveBody) headers['Content-Type'] = 'application/json';
   const res = await fetchWithDebug(
     endpoint,
-    { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) },
+    { method, headers, ...(effectiveBody ? { body: JSON.stringify(effectiveBody) } : {}) },
     body
   );
   if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data || {} };
@@ -2604,84 +2608,17 @@ export const AuthAPI = {
       const token = await getAuthToken();
       if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
 
-      const resolvedNewsId = newsId ? Number(newsId) : null;
-      const resolvedAdsId = adsId ? Number(adsId) : null;
-
-      const baseBody = {
-        _method: 'DELETE',
-        action: 'delete',
-      };
-      if (resolvedAdsId) {
-        baseBody.ads_id = resolvedAdsId;
-      } else if (resolvedNewsId) {
-        baseBody.news_id = resolvedNewsId;
-      }
-
-      // Step 1: POST to /comments/{commentId} with JSON (_method: 'DELETE', action: 'delete')
-      let response = await fetch(`${BASE_URL}/comments/${commentId}`, {
+      // POST /comments/{commentId}  — payload khali {} (delete). Koi extra fallback nahi:
+      // is route par text ke saath POST karna comment EDIT kar deta hai, isliye galti se bhi text mat bhejo.
+      const response = await fetch(`${BASE_URL}/comments/${commentId}`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          'X-HTTP-Method-Override': 'DELETE',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(baseBody),
+        body: JSON.stringify({}),
       });
-
-      // Step 2: Agar backend validation error (422) de ("comment field is required"),
-      // to server ke buggy CommentRequest ko satisfy karne ke liye comment + news_id ke saath bhejte hain
-      if (response.status === 422) {
-        const checkJson = await response.clone().json().catch(() => null);
-        const errStr = JSON.stringify(checkJson || '');
-        if (errStr.includes('comment') || errStr.includes('sub_comment')) {
-          response = await fetch(`${BASE_URL}/comments/${commentId}`, {
-            method: 'POST',
-            headers: {
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-              'X-HTTP-Method-Override': 'DELETE',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              ...baseBody,
-              comment: 'delete',
-              ...(resolvedNewsId ? { news_id: resolvedNewsId } : {}),
-              ...(resolvedAdsId ? { ads_id: resolvedAdsId } : {}),
-            }),
-          });
-        }
-      }
-
-      // Step 3: Agar 405 Method Not Allowed ya 404 aaye to direct DELETE try karo
-      if (response.status === 405 || response.status === 404) {
-        const delRes = await fetch(`${BASE_URL}/comments/${commentId}`, {
-          method: 'DELETE',
-          headers: {
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-        }).catch(() => null);
-        if (delRes && (delRes.status === 200 || delRes.status === 201 || delRes.status === 204)) {
-          response = delRes;
-        }
-      }
-
-      // Step 4: Agar abhi bhi fail ho raha hai to /comments/{commentId}/delete try karo
-      if (response.status === 405 || response.status === 404) {
-        const altRes = await fetch(`${BASE_URL}/comments/${commentId}/delete`, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(baseBody),
-        }).catch(() => null);
-        if (altRes && altRes.status < 400) {
-          response = altRes;
-        }
-      }
 
       const json = await response.json().catch(() => null);
 
@@ -2858,63 +2795,40 @@ export const AuthAPI = {
     } catch (err) { return { ok: false, isNetwork: true, message: 'Network error.' }; }
   },
 
-  /** POST /comment-replies/{replyId} — edit */
-  editReply: async (replyId, text, { newsId = null, commentId = null } = {}) => {
+  /**
+   * Edit sub-comment (reply)
+   * POST /comment-replies/{replyId}   payload: { reply: "Updated text", _method: "PUT" }  (direct PUT 403 deta hai)
+   * Sirf yahi endpoint — koi fallback nahi (fallback se galti se delete / comment edit ho jata tha).
+   */
+  editReply: async (replyId, text) => {
     try {
-      const numericNewsId = newsId != null && Number.isFinite(Number(newsId)) && Number(newsId) > 0 ? Number(newsId) : null;
-      const numericCommentId = commentId != null && Number.isFinite(Number(commentId)) && Number(commentId) > 0 ? Number(commentId) : null;
-      const payload = {
-        text,
-        reply: text,
-        comment: text,
-        sub_comment: text,
-        ...(numericNewsId ? { news_id: numericNewsId } : {}),
-        ...(numericCommentId ? { comment_id: numericCommentId } : {}),
-      };
-      let r = await authedJSON('POST', `/comment-replies/${replyId}`, payload);
-      if (!r.ok && (r?.status === 405 || r?.status === 404)) {
-        const putR = await authedJSON('PUT', `/comment-replies/${replyId}`, payload);
-        if (putR.ok) r = putR;
-        else {
-          const overrideR = await authedJSON('POST', `/comment-replies/${replyId}`, { ...payload, _method: 'PUT', action: 'edit' });
-          if (overrideR.ok) r = overrideR;
-          else {
-            const altR = await authedJSON('POST', `/comment-replies/${replyId}/edit`, payload);
-            if (altR.ok) r = altR;
-          }
-        }
-      }
-      if (!r.ok && !r.isAuth && r.status !== 403) {
-        const fallbackR = await authedJSON('POST', `/comments/${replyId}`, payload);
-        if (fallbackR.ok) r = fallbackR;
-      }
+      // PUT request server par 403 Forbidden ho rahi thi => POST bhejo.
+      // _method: 'PUT' se Laravel isse apne PUT /comment-replies/{id} route par hi chalata hai.
+      const r = await authedJSON('POST', `/comment-replies/${replyId}`, { reply: String(text ?? ''), _method: 'PUT' });
       if (r.ok) {
         clearApiGetCache('/comments');
         clearApiGetCache('/news');
         clearApiGetCache('/my-news');
         clearApiGetCache('/feeds');
       }
-      return r.ok ? { ok: true, reply: r.data?.reply || r.data?.data || null } : r;
+      return r.ok
+        ? {
+            ok: true,
+            reply: r.data?.reply || r.data?.comment || r.data?.sub_comment || r.data?.data || null,
+            repliesCount: r.data?.replies_count != null ? Number(r.data.replies_count) : null,
+          }
+        : r;
     } catch (err) { return { ok: false, isNetwork: true, message: 'Network error.' }; }
   },
 
-  /** DELETE /comment-replies/{replyId} */
+  /**
+   * Delete sub-comment (reply)
+   * POST /comment-replies/{replyId}/delete   payload: {}
+   * Sirf yahi endpoint — edit endpoint kabhi call nahi hota.
+   */
   deleteReply: async (replyId) => {
     try {
-      const endpoint = `/comment-replies/${replyId}`;
-      let r = await authedJSON('DELETE', endpoint);
-      const htmlForbidden = r.status === 403 && /^text\/html\b/i.test(r.contentType || '');
-      if (htmlForbidden) {
-        r = await authedJSON('POST', `${endpoint}/delete`);
-      } else if (r.status === 405 || r.status === 404) {
-        const override = await authedJSON('POST', endpoint, { _method: 'DELETE', action: 'delete' });
-        if (override.ok) {
-          r = override;
-        } else {
-          const fallback = await authedJSON('POST', `${endpoint}/delete`);
-          if (fallback.ok) r = fallback;
-        }
-      }
+      const r = await authedJSON('POST', `/comment-replies/${replyId}/delete`, {});
       if (r.ok) {
         clearApiGetCache('/comments');
         clearApiGetCache('/news');

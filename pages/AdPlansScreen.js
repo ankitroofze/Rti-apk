@@ -126,7 +126,11 @@ const doBuy = useCallback(async (plan) => {
           showPopup(verifyResult?.message || 'Payment verification failed.', 'error');
         }
       },
-      onFailed: async (errorInfo) => {
+      onVerifyError: async () => {
+          setLoading(false);
+          showPopup('Payment received but verification is pending. Please check My Subscriptions or contact support.', 'error');
+        },
+        onFailed: async (errorInfo) => {
         setLoading(false);
         await UserStore.markPaymentFailed(
           errorInfo.razorpay_order_id,

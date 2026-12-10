@@ -136,6 +136,10 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
             navigation.goBack();
           }
         },
+        onVerifyError: async () => {
+          setLoading(false);
+          showPopup('Payment received but verification is pending. Please check My Subscriptions or contact support.', 'error');
+        },
         onFailed: async (errorInfo) => {
           setLoading(false);
           await UserStore.markPaymentFailed(

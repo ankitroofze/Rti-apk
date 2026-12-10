@@ -42,6 +42,7 @@ import {
   clearEditedComment,
   deleteCommentFromTree,
   findCommentNodeInTree,
+  refreshRepliesOnly,
   insertReplyInTree,
   toggleCommentLikeInTree,
   recordEditedComment,
@@ -1184,14 +1185,18 @@ const handleLike = async (item) => {
     if (!activeCommentItem || !editingCommentId) return;
     const trimmed = editingCommentText.trim();
     if (!trimmed) return;
+    const editHit = findCommentNodeInTree(localComments, editingCommentId);
+    const editRootId = editHit?.parentNode ? editHit.rootNode?.id : null;   // sub-comment (reply) hai to parent comment ka id
     setLocalComments((prev) => updateCommentTextInTree(prev, editingCommentId, trimmed));
     const result = await UserStore.editNewsComment(activeCommentItem.id, editingCommentId, trimmed);
     if (!result.ok) {
       showToast(result.message, 'error');
-      await loadCommentsFor(activeCommentItem.id);
+      if (editRootId) await refreshRepliesOnly(setLocalComments, editRootId, UserStore.getCommentReplies);   // sirf replies reload
+      else await loadCommentsFor(activeCommentItem.id);
       return;
     }
     recordEditedComment(editingCommentId, trimmed, activeCommentItem.id);
+    if (editRootId) await refreshRepliesOnly(setLocalComments, editRootId, UserStore.getCommentReplies);   // GET /comments/{id}/replies
     setActiveCommentItem((prev) => prev ? { ...prev, comments: Math.max(0, Number(prev.comments || 0)) } : prev);
     publishEngagement(activeCommentItem.id, { comments: Math.max(0, Number(activeCommentItem.comments || 0)) }, 'newsfeed-list');
     handleCancelEdit();
@@ -1200,6 +1205,8 @@ const handleLike = async (item) => {
 
   const handleDeleteComment = async (commentId) => {
     if (!activeCommentItem) return;
+    const delHit = findCommentNodeInTree(localComments, commentId);
+    const delRootId = delHit?.parentNode ? delHit.rootNode?.id : null;
     const result = await UserStore.deleteNewsComment(activeCommentItem.id, commentId);
     if (!result.ok) { showToast(result.message, 'error'); return; }
     clearEditedComment(commentId);
@@ -1220,6 +1227,7 @@ const handleLike = async (item) => {
       setReplyingToCommentId(null);
       setReplyText('');
     }
+    if (delRootId) await refreshRepliesOnly(setLocalComments, delRootId, UserStore.getCommentReplies);   // GET /comments/{commentId}/replies
   };
 
   const handleToggleReplies = useCallback((commentId) => {
@@ -1313,6 +1321,13 @@ const handleLike = async (item) => {
             onChangeText={setCommentText}
             multiline
             maxLength={300}
+            blurOnSubmit={false}
+            onKeyPress={(e) => {
+              if (e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+                e?.preventDefault?.();
+                if (commentText.trim()) handleAddComment();
+              }
+            }}
           />
           <TouchableOpacity
             style={[styles.commentSendBtn, !canSend && { opacity: 0.45 }]}

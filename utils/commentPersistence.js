@@ -449,3 +449,18 @@ export function buildNestedReplies(repliesList = [], rootCommentId = null) {
 
   return applyEditedCommentsToTree(syncCounts(roots));
 }
+
+// Reply edit/delete ke baad: SIRF us comment ke replies GET /comments/{id}/replies se dobara laao.
+// Poora comments state kabhi replace nahi hota (baaki comments aur unke replies safe rehte hain).
+// fetchReplies(rootId) => { ok, replies } (UserStore.getCommentReplies)
+export async function refreshRepliesOnly(setComments, rootId, fetchReplies) {
+  try {
+    if (!rootId || typeof setComments !== 'function' || typeof fetchReplies !== 'function') return false;
+    const res = await fetchReplies(rootId);
+    if (!res?.ok || !Array.isArray(res.replies)) return false;
+    setComments((prev) => (Array.isArray(prev)
+      ? prev.map((c) => (isSameCommentNodeId(c.id, rootId) ? { ...c, replies: res.replies, repliesCount: res.replies.length } : c))
+      : prev));
+    return true;
+  } catch (_) { return false; }
+}

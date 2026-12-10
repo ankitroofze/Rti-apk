@@ -1672,6 +1672,22 @@ function CommentsModal({ visible, onClose, post, comments, onAddComment, onEditC
     }
   };
 
+  // Send button aur Enter key dono yahi chalate hain
+  const submitComment = () => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const targetReplyId = replyTo?.id || replyingToCommentId || null;
+    if (onAddComment) {
+      onAddComment(trimmed, targetReplyId);
+    }
+    if (targetReplyId) {
+      setExpandedReplyThreads((prev) => ({ ...prev, [targetReplyId]: true }));
+    }
+    setText('');
+    setReplyTo(null);
+    setReplyingToCommentId(null);
+  };
+
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <KeyboardAvoidingView
@@ -1758,24 +1774,20 @@ function CommentsModal({ visible, onClose, post, comments, onAddComment, onEditC
                 placeholderTextColor="#475569"
                 value={text}
                 onChangeText={setText}
+                returnKeyType="send"
+                blurOnSubmit={false}
+                onSubmitEditing={submitComment}
+                onKeyPress={(e) => {
+                  if (e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+                    e?.preventDefault?.();
+                    submitComment();
+                  }
+                }}
               />
             </View>
             <TouchableOpacity
               style={styles.sendBtn}
-              onPress={() => {
-                const trimmed = text.trim();
-                if (!trimmed) return;
-                const targetReplyId = replyTo?.id || replyingToCommentId || null;
-                if (onAddComment) {
-                  onAddComment(trimmed, targetReplyId);
-                }
-                if (targetReplyId) {
-                  setExpandedReplyThreads((prev) => ({ ...prev, [targetReplyId]: true }));
-                }
-                setText('');
-                setReplyTo(null);
-                setReplyingToCommentId(null);
-              }}
+              onPress={submitComment}
             >
               <Text style={styles.sendBtnText}>➤</Text>
             </TouchableOpacity>
@@ -2869,6 +2881,14 @@ function LoginRequiredModal({ visible, onClose, onLogin }) {
 export default function FeedScreen({ navigation, route }) {
   const { showToast, showPopup } = useToast();
   const targetReelId = route?.params?.id ? String(route.params.id) : null;
+
+  // Reels khulte hi awaaz ON rahe (user speaker button se mute kar sakta hai).
+  // Browser awaaz ke saath autoplay roke to purana fallback (muted) apne aap lag jata hai.
+  // Reels se bahar jate hi global default wapas muted, taaki Home ke videos bina awaaz ke chalein.
+  useEffect(() => {
+    setGlobalMuted(false);
+    return () => { setGlobalMuted(true); };
+  }, []);
   const [posts, setPosts]               = useState([]);
   const [isFeedLoading, setIsFeedLoading] = useState(true);
   const pinnedPostRef = useRef(null);
@@ -3546,6 +3566,7 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     }
   }, [commentPost, currentUser.avatar, currentUser.name, currentUser.profile_image, currentUserEmail, descPost, posts, syncPostComments, commentProfilesByEmail, requireLogin]);
 
+  const loadRepliesRef = useRef(null);   // handleLoadReplies (neeche define hai) — edit/delete ke baad replies reload ke liye
   const handleEditComment = useCallback(async (commentId, newText) => {
     let targetPostId = commentPost || descPost;
     if (!targetPostId) {
@@ -3553,6 +3574,12 @@ const syncActiveIndexFromScroll = useCallback((event) => {
         Array.isArray(p.comments) && Boolean(findCommentNodeInTree(p.comments, commentId))
       );
       if (foundPost) targetPostId = foundPost.id;
+    }
+    // sub-comment (reply) hai to parent comment id nikalo
+    let editRootId = null;
+    for (const p of posts) {
+      const hit = Array.isArray(p.comments) ? findCommentNodeInTree(p.comments, commentId) : null;
+      if (hit) { editRootId = hit.parentNode ? hit.rootNode?.id : null; break; }
     }
     updateCommentTextLocally(targetPostId, commentId, newText);
     setPosts(prev => prev.map(p =>
@@ -3569,7 +3596,13 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     try {
       if (targetPostId) {
         const res = await UserStore.editNewsComment(targetPostId, commentId, newText);
-        if (res && res.ok === false && (res.isAuth || res.notFound)) {
+        if (res && res.ok === false && editRootId) {
+          // reply edit fail: poori comments list mat badlo, sirf us comment ke replies reload karo
+          clearEditedComment(commentId);
+          await loadRepliesRef.current?.(editRootId);
+        } else if (res?.ok && editRootId) {
+          await loadRepliesRef.current?.(editRootId);   // GET /comments/{commentId}/replies
+        } else if (res && res.ok === false && (res.isAuth || res.notFound)) {
           // server ne edit accept nahi kiya — local edit hatao aur server ki asli list wapas lao
           feedEditedComments.delete(String(commentId));
           persistEditedComments();
@@ -3582,6 +3615,11 @@ const syncActiveIndexFromScroll = useCallback((event) => {
 
   const handleDeleteComment = useCallback(async (commentId) => {
     const targetId = commentPost || descPost;
+    let delRootId = null;
+    for (const p of posts) {
+      const hit = Array.isArray(p.comments) ? findCommentNodeInTree(p.comments, commentId) : null;
+      if (hit) { delRootId = hit.parentNode ? hit.rootNode?.id : null; break; }
+    }
     removePendingComment(targetId, commentId);
     setPosts(prev =>
       prev.map(p => {
@@ -3593,12 +3631,19 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     );
     try {
       const res = await UserStore.deleteNewsComment(targetId, commentId);
-      if (res?.ok) clearEditedComment(commentId);
-      if (!res?.ok) await syncPostComments(targetId, { keepIfEmpty: false });
+      if (res?.ok) {
+        clearEditedComment(commentId);
+        if (delRootId) await loadRepliesRef.current?.(delRootId);   // GET /comments/{commentId}/replies
+      }
+      if (!res?.ok) {
+        if (delRootId) await loadRepliesRef.current?.(delRootId);   // reply delete fail: sirf replies reload
+        else await syncPostComments(targetId, { keepIfEmpty: false });
+      }
     } catch {
-      await syncPostComments(targetId, { keepIfEmpty: false });
+      if (delRootId) await loadRepliesRef.current?.(delRootId);
+      else await syncPostComments(targetId, { keepIfEmpty: false });
     }
-  }, [commentPost, descPost, syncPostComments]);
+  }, [commentPost, descPost, posts, syncPostComments]);
 
   const handleLoadReplies = useCallback(async (commentId) => {
     try {
@@ -3661,6 +3706,8 @@ const syncActiveIndexFromScroll = useCallback((event) => {
     }
   }, [commentPost, descPost, currentUserEmail, syncPostComments, requireLogin]);
 
+  loadRepliesRef.current = handleLoadReplies;
+
   const handleNewPost = useCallback(async ({ caption, headline, tag, mediaUri, mediaType, audioMix = null }) => {
   const isVideoPost = mediaType === 'Video';
   const currentEmail = String(currentUser.email || currentUserEmail || '').trim().toLowerCase();
@@ -3700,8 +3747,6 @@ const syncActiveIndexFromScroll = useCallback((event) => {
 
   // free_posts_remaining (number | null) — backend ki last-known value cache karo (null-safe)
   UserStore.setNewsFreePostsRemaining(apiResult.freePostsRemaining);
-  // ✅ subscriber ke bache credits local plan me save karo
-  UserStore.setRoleCreditsRemaining(apiResult.remainingCredits);
 
   const backendNewsId = apiResult?.news?.id ?? apiResult?.data?.id ?? apiResult?.data?.news?.id;
   if (!backendNewsId) {

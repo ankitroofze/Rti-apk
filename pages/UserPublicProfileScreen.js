@@ -41,6 +41,7 @@ import {
   clearEditedComment,
   deleteCommentFromTree,
   findCommentNodeInTree,
+  refreshRepliesOnly,
   insertReplyInTree,
   toggleCommentLikeInTree,
   recordEditedComment,
@@ -1570,16 +1571,20 @@ export default function UserPublicProfileScreen({ route, navigation }) {
     if (!textToSave) return;
 
     // Optimistic update (supports any nesting depth)
+    const editHit = findCommentNodeInTree(activeComments, commentId);
+    const editRootId = editHit?.parentNode ? editHit.rootNode?.id : null;   // sub-comment (reply) hai to parent comment ka id
     setActiveComments((prev) => updateCommentTextInTree(prev, commentId, textToSave));
     handleCancelEdit();
 
     const result = await UserStore.editNewsComment(activeCommentPostId, commentId, textToSave);
     if (!result?.ok) {
       showToast(result?.message || 'Unable to edit comment.', 'error');
-      await loadCommentsForPost(activeCommentPostId);
+      if (editRootId) await refreshRepliesOnly(setActiveComments, editRootId, UserStore.getCommentReplies);   // sirf replies reload
+      else await loadCommentsForPost(activeCommentPostId);
       return;
     }
     recordEditedComment(commentId, textToSave, activeCommentPostId);
+    if (editRootId) await refreshRepliesOnly(setActiveComments, editRootId, UserStore.getCommentReplies);   // GET /comments/{id}/replies
     patchPostById(activeCommentPostId, {
       comments: Math.max(
         0,
@@ -1592,15 +1597,19 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   const handleDeleteComment = async (commentId) => {
     if (!activeCommentPostId) return;
     // Optimistic delete (supports any nesting depth)
+    const delHit = findCommentNodeInTree(activeComments, commentId);
+    const delRootId = delHit?.parentNode ? delHit.rootNode?.id : null;
     setActiveComments((prev) => deleteCommentFromTree(prev, commentId).nextComments);
     if (editingCommentId === commentId) handleCancelEdit();
     const result = await UserStore.deleteNewsComment(activeCommentPostId, commentId);
     if (!result?.ok) {
       showToast(result?.message || 'Unable to delete comment.', 'error');
+      if (delRootId) { await refreshRepliesOnly(setActiveComments, delRootId, UserStore.getCommentReplies); return; }
       await loadCommentsForPost(activeCommentPostId);
       return;
     }
     clearEditedComment(commentId);
+    if (delRootId) await refreshRepliesOnly(setActiveComments, delRootId, UserStore.getCommentReplies);   // GET /comments/{commentId}/replies
   };
 
   const openImageModal = (imageUri, personName) => { setModalImage(imageUri || ''); setModalName(personName || ''); setModalVisible(true); };
@@ -2164,7 +2173,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
               {activeComments?.length ? activeComments.map((c) => renderCommentItem(c)) : <Text style={styles.commentEmptyText}>No comments yet.</Text>}
             </ScrollView>
             <View style={[styles.commentInputRow, { borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 10, paddingHorizontal: 16, paddingBottom: Platform.OS === 'ios' ? 24 : 12, backgroundColor: '#ffffff' }]}>
-              <TextInput style={styles.commentInput} placeholder="Write a comment..." placeholderTextColor="#94a3b8" value={commentText} onChangeText={setCommentText} multiline />
+              <TextInput style={styles.commentInput} placeholder="Write a comment..." placeholderTextColor="#94a3b8" value={commentText} onChangeText={setCommentText} multiline blurOnSubmit={false} onKeyPress={(e) => { if (e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) { e?.preventDefault?.(); if (commentText.trim()) handleAddComment(); } }} />
               <TouchableOpacity style={[styles.commentSendBtn, !commentText.trim() && { opacity: 0.6 }]} onPress={handleAddComment} disabled={!commentText.trim()}>
                 <Feather name="send" size={16} color="#ffffff" />
               </TouchableOpacity>

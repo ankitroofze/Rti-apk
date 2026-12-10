@@ -2339,6 +2339,9 @@ const getLevelFromCurrentUser = (user, currentUser, usersByEmail) => {
 };
 
 const recordQualifyingTransaction = async ({ buyerEmail, amount, packageType = 'subscription', transactionId, isRenewal = false }) => {
+  // ✅ FIX: commission ab sirf backend (role + ads + ecom) se banta hai. Local AsyncStorage
+  // commission band — warna UI me server se alag/fake commission dikhta tha.
+  return { ok: true, credited: false };
   // ✅ Commission sirf ROLE subscription purchase par — quiz / ecommerce / ads par nahi
   if (packageType !== 'subscription') return { ok: true, credited: false };
   const normalizedEmail = String(buyerEmail || '').trim().toLowerCase();
@@ -3218,7 +3221,6 @@ export const UserStore = {
   verifyQuizPayment: async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature, plan }) => {
     try {
       const user = await UserStore.getCurrentUser();
-      if (!user) return { ok: false, message: 'Please login again.' };
 
       const verifyRes = await AuthAPI.verifyQuizSubscriptionPayment({
         razorpay_order_id, razorpay_payment_id, razorpay_signature,
@@ -3227,6 +3229,7 @@ export const UserStore = {
         return { ok: false, message: verifyRes?.message || 'Payment verification failed.' };
       }
       refreshAdsVisibility().catch(() => { });   // plan badla — hide_ads dobara check
+      if (!user) return { ok: true }; // server par verify ho chuka hai
 
       const validityDays = Number(plan?.days) || (Number(plan?.duration || 1) * 30);
       const expiryDate = new Date();
@@ -4002,7 +4005,8 @@ export const UserStore = {
         linkedMembers: mergedRows.filter((r) => r.level !== '-' && !r.isCurrentUser).length,
         rows: mergedRows,
         // Total commission: server ka total (phone/web sync) aur is device ka local total — jo bada ho wo.
-        total_commission: Math.max(Number(backendCommission) || 0, localCommissionTotal),
+        // ✅ FIX: server total hi source of truth (local fake commission mix mat karo)
+        total_commission: backendCommission !== null ? backendCommission : localCommissionTotal,
       };
     } catch { return null; }
   },
@@ -4017,7 +4021,9 @@ export const UserStore = {
       if (!walletRes.ok || !walletRes.wallet) return null;
       const w = walletRes.wallet;
       const transactions = normalizeWalletTransactions(txnRes.ok ? txnRes.transactions : []);
-      const expectedCommission = Number(network?.total_commission) || 0;
+      // ✅ FIX: server ka total_commission pehle se withdrawable_balance me hai — dobara mat jodo.
+      // Expected = sirf pending commission.
+      const expectedCommission = Number(w.pending_commission) || 0;
       return {
         expected_commission: expectedCommission,
         // Total Balance = wallet ka paisa + network commission (dono ka total)
@@ -4940,9 +4946,9 @@ export const UserStore = {
   verifyPayment: async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature, plan_id, seat_state, seat_district = '', seat_taluka = '', seat_village = '', seat_role_id, plan: passedPlan }) => {
     try {
       const user = await UserStore.getCurrentUser();
-      if (!user) return { ok: false, message: 'Please login again.' };
 
       // ✅ Real verify — signature backend pe check hoti hai
+      // (local user na ho tab bhi verify call jayegi, taaki commission/subscription server par ban jaye)
       const verifyRes = await AuthAPI.verifyRoleSubscriptionPayment({
         razorpay_order_id, razorpay_payment_id, razorpay_signature,
       });
@@ -4959,6 +4965,8 @@ export const UserStore = {
           message: verifyRes?.message || 'Payment verification failed.',
         };
       }
+
+      if (!user) return { ok: true, role_label: '', user: null }; // server par verify ho chuka hai
 
       // ✅ FIX: pehle screen se passed asli plan use karo — cache lookup pe depend
       // mat karo (wo khaali ho sakta hai aur silently 'Basic Access' fallback deta
@@ -7881,14 +7889,16 @@ export const UserStore = {
 
   verifyAdPayment: async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature, plan }) => {
     try {
-      const user = await UserStore.getCurrentUser();
-      if (!user) return { ok: false, message: 'Please login again.' };
-
+      // ✅ FIX: pehle server verify (commission yahin se banta hai), local user baad me.
+      // Pehle local user na milne par verify API call hi nahi hoti thi.
       const verifyRes = await AuthAPI.verifySubscriptionPayment({
         razorpay_order_id, razorpay_payment_id, razorpay_signature,
       });
       if (!verifyRes?.ok) return { ok: false, message: verifyRes?.message || 'Payment verification failed.' };
       refreshAdsVisibility().catch(() => { });   // plan badla — hide_ads dobara check
+
+      const user = await UserStore.getCurrentUser();
+      if (!user) return { ok: true, credits: Number(plan?.credits || 0) }; // server par verify ho chuka hai
 
       // ✅ FIX: verify safal hone ke baad local user record me credits actually add karo
       const today = new Date().toISOString().slice(0, 10);
@@ -7953,14 +7963,16 @@ export const UserStore = {
   // karte hain — bilkul verifyAdPayment jaisa.
   verifyEcomPayment: async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature, plan }) => {
     try {
-      const user = await UserStore.getCurrentUser();
-      if (!user) return { ok: false, message: 'Please login again.' };
-
+      // ✅ FIX: pehle server verify (commission yahin se banta hai), local user baad me.
+      // Pehle local user na milne par verify API call hi nahi hoti thi.
       const verifyRes = await AuthAPI.verifySubscriptionPayment({
         razorpay_order_id, razorpay_payment_id, razorpay_signature,
       });
       if (!verifyRes?.ok) return { ok: false, message: verifyRes?.message || 'Payment verification failed.' };
       refreshAdsVisibility().catch(() => { });   // plan badla — hide_ads dobara check
+
+      const user = await UserStore.getCurrentUser();
+      if (!user) return { ok: true, credits: Number(plan?.credits || 0) }; // server par verify ho chuka hai
 
       const today = new Date().toISOString().slice(0, 10);
       const currentState = getCreditExpiryState(user.ecome_credits, user.ecome_subscription);

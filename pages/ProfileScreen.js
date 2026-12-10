@@ -524,7 +524,7 @@ function ProfileScreenInner({ navigation, route }) {
       ...user,
       profile_image: cachedSafeImage,
       profile_edit_count: initialEditCount,
-      referral_code: user.my_referral_code || generateReferralCode(user.email),
+      referral_code: user.my_referral_code || '',
     };
     setSavedProfile(initialProfileData);
     setForm(initialProfileData);
@@ -619,7 +619,7 @@ function ProfileScreenInner({ navigation, route }) {
       if (synced) user = synced;
       const rawImg = user.profile_image || '';
       const safeImg = rawImg.startsWith('blob:') ? '' : rawImg;
-      const rCode = user.my_referral_code || generateReferralCode(user.email);
+      const rCode = user.my_referral_code || '';
       const updatedProfile = { ...user, profile_image: safeImg, referral_code: rCode };
       setSavedProfile(updatedProfile);
       setForm(updatedProfile);
@@ -908,7 +908,7 @@ function ProfileScreenInner({ navigation, route }) {
   const handleShareProfile = useCallback(async () => {
     try {
       const name = (savedProfile?.name || 'RTI News Member').trim();
-      const code = savedProfile?.referral_code || generateReferralCode(savedProfile?.email || '');
+      const code = savedProfile?.referral_code || '';
       const message = code ? `${name}\nReferral Code: ${code}\n\nRTI News App` : `${name}\n\nRTI News App`;
       await Share.share({ title: 'RTI News', message });
     } catch {}
@@ -1041,7 +1041,7 @@ function ProfileScreenInner({ navigation, route }) {
   }, [navigation]);
 
   const handleCopyReferralCode = () => {
-    const code = savedProfile.referral_code || generateReferralCode(savedProfile.email);
+    const code = savedProfile.referral_code || '';
     if (!code) { showToast('You will get a referral code after taking a subscription.', 'info'); return; }
     if (Platform.OS === 'web' && navigator?.clipboard) { navigator.clipboard.writeText(code); }
     else { Clipboard.setString(code); }
@@ -1387,7 +1387,7 @@ const handlePickImage = async () => {
   const profileTierLabel = purchasedRoleLabel || (SEAT_ID_TO_TIER[profileSeatKeyLC]
     ? displayProfile?.state_seat?.seat_name
     : ((profileTier.key === 'premium' && !displayHasBlueTick && realPlanName(displayProfile?.subscription_plan?.plan_name)) || profileTier.label));
-  const referralCode = displayProfile.referral_code || generateReferralCode(displayProfile.email);
+  const referralCode = displayProfile.referral_code || '';
   const canSeeReferral = Boolean(isLoggedIn && UserStore.hasActiveSubscription(displayProfile));
   const rank = getRank(displayProfile.referral_count || 0);
   const completionPct = isLoggedIn

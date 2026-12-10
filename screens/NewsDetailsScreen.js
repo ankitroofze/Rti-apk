@@ -50,6 +50,7 @@ import {
   clearEditedComment,
   deleteCommentFromTree,
   findCommentNodeInTree,
+  refreshRepliesOnly,
   insertReplyInTree,
   toggleCommentLikeInTree,
   recordEditedComment,
@@ -1168,10 +1169,17 @@ export default function NewsDetailsScreen({ route, navigation }) {
     const trimmed = editingCommentText.trim();
     if (!editingCommentId || !trimmed) return;
     // 1. Optimistic update (supports any nesting depth)
+    const editHit = findCommentNodeInTree(comments, editingCommentId);
+    const editRootId = editHit?.parentNode ? editHit.rootNode?.id : null;   // sub-comment (reply) hai to parent comment ka id
     setComments((prev) => updateCommentTextInTree(prev, editingCommentId, trimmed));
     const result = await UserStore.editNewsComment(article.id, editingCommentId, trimmed);
     if (!result?.ok) {
       showToast(result?.message || 'Could not edit comment', 'error');
+      if (editRootId) {
+        // reply edit fail: poora comments state replace mat karo, sirf us comment ke replies reload karo
+        await refreshRepliesOnly(setComments, editRootId, UserStore.getCommentReplies);
+        return;
+      }
       if (article.id) {
         try {
           const res = await UserStore.getNewsCommentsPage(article.id);
@@ -1183,12 +1191,13 @@ export default function NewsDetailsScreen({ route, navigation }) {
       return;
     }
     recordEditedComment(editingCommentId, trimmed, article.id);
+    if (editRootId) await refreshRepliesOnly(setComments, editRootId, UserStore.getCommentReplies);   // GET /comments/{id}/replies
     setCommentCount((current) => Math.max(0, Number(current || 0)));
     publishEngagement(article.id, { comments: Math.max(0, Number(commentCount || 0)) }, engId);
     setEditingCommentId(null);
     setEditingCommentText('');
     showToast('Comment updated successfully.', 'success');
-  }, [article.id, editingCommentId, editingCommentText, showToast]);
+  }, [article.id, comments, editingCommentId, editingCommentText, showToast]);
 
   const handleStartReplyComment = useCallback((commentId, options = {}) => {
     if (options?.toggleOnly) {
@@ -1351,7 +1360,10 @@ export default function NewsDetailsScreen({ route, navigation }) {
     try {
       const aid = String(article?.author_id ?? '').trim();
       const aemail = String(article?.author_email || article?.createdBy || '').trim().toLowerCase();
-      const res = await UserStore.blockUser(aemail, aid);
+      const res = await UserStore.blockUser(aemail, aid, {
+        name: article?.author_name || '',
+        profile_image: article?.author_profile_image || article?.author_image || article?.profile_image || '',
+      });
       if (res?.ok === false) {
         showToast(res?.message || 'Unable to block user.', 'error');
         return;
@@ -1380,6 +1392,8 @@ export default function NewsDetailsScreen({ route, navigation }) {
       );
     });
     if (!confirmed) return;
+    const delHit = findCommentNodeInTree(comments, commentId);
+    const delRootId = delHit?.parentNode ? delHit.rootNode?.id : null;   // sub-comment hai to parent comment id
     const result = await UserStore.deleteNewsComment(article.id, commentId);
     if (!result?.ok) { showToast(result?.message || 'Could not delete comment', 'error'); return; }
     clearEditedComment(commentId);
@@ -1395,7 +1409,8 @@ export default function NewsDetailsScreen({ route, navigation }) {
     const nextComments = Math.max(0, Number(commentCount || 0) - removedCount);
     setCommentCount(nextComments);
     publishEngagement(article.id, { comments: nextComments }, engId);
-  }, [article.id, commentCount, editingCommentId, engId, replyingToCommentId, showPopup, showToast]);
+    if (delRootId) await refreshRepliesOnly(setComments, delRootId, UserStore.getCommentReplies);   // GET /comments/{commentId}/replies
+  }, [article.id, comments, commentCount, editingCommentId, engId, replyingToCommentId, showPopup, showToast]);
 
   const handleOpenAttachment = useCallback(async () => {
     const fileUri = article?.file?.uri;
