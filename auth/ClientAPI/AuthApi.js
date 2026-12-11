@@ -18,7 +18,7 @@ import { setAdsHidden, isAdsHidden, registerAdsRefresher, subscriptionsHideAds }
 const NATIVE_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://uatapi.bhartiyamahitiadhikar.com/api';
 // Web par: production me PHP proxy (/api-proxy), local dev (expo start --web) me Node dev proxy (proxy.js, port 8082).
 // Local dev me '/api-proxy' Expo ke 8081 par exist hi nahi karta (index.html lautata hai) — isliye alag URL.
-const WEB_DEV_PROXY_URL = (process.env.EXPO_PUBLIC_DEV_PROXY_URL || 'https://uatapi.bhartiyamahitiadhikar.com/api').replace(/\/+$/, '');
+const WEB_DEV_PROXY_URL = (process.env.EXPO_PUBLIC_DEV_PROXY_URL || 'http://localhost:8081/api').replace(/\/+$/, '');
 const BASE_URL = Platform.OS === 'web'
   ? (__DEV__ ? WEB_DEV_PROXY_URL : '/api-proxy')
   : NATIVE_BASE_URL;

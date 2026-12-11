@@ -866,7 +866,7 @@ const subStyles = StyleSheet.create({
 // ── Main HomeScreen ───────────────────────────────────────────────────────────
 export default function HomeScreen({ navigation, route }) {
   const { isDark, theme } = useTheme();
-  const darkPageStyle = Platform.OS === 'web' && isDark && { backgroundColor: theme.pageBg };
+  const darkPageStyle = isDark && { backgroundColor: theme.pageBg };
   const { language } = useLanguage();
   const { showToast, showPopup } = useToast();
   const copy = useMemo(() => getSiteCopy(language), [language]);

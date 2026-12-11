@@ -948,16 +948,27 @@ function NewsFeedCardInner({
   }, [currentUser?.profile_image]);
 
   const isVidExt = (u) => /\.(mp4|m4v|webm|mov|mkv|3gp|avi|flv)(\?.*)?(#.*)?$/i.test(String(u || ''));
+  const hasExplicitVideoType = story.mediaType === 'Video'
+    || Number(story.media_type) === 2;
   const baseVideoUri = String(
-    typeof story.video === 'string'
-      ? story.video
-      : (story.video?.uri
-          || (story.mediaType === 'Video' || isVidExt(story.media) ? story.media : '')
-          || '')
+    Platform.OS === 'web'
+      ? (typeof story.video === 'string'
+        ? story.video
+        : (story.video?.uri
+            || (story.mediaType === 'Video' || isVidExt(story.media) ? story.media : '')
+            || ''))
+      : (hasExplicitVideoType
+        ? (typeof story.video === 'string'
+          ? story.video
+          : (story.video?.uri || (isVidExt(story.media) ? story.media : '') || ''))
+        : '')
   ).trim();
   // ✅ FIX: /news list kabhi video ka URL nahi bhejta (My News me aata hai) — tab single news (GET /news/{id}) se video le aao
   const [fetchedVideoUri, setFetchedVideoUri] = useState('');
   useEffect(() => {
+    // Native app me image post ke liye detail endpoint se video fallback mat lao.
+    // Kuch server responses me image ke saath stale `video` field aa jaati hai.
+    if (Platform.OS !== 'web' && !hasExplicitVideoType) return undefined;
     if (isAdStory || baseVideoUri || story.file) return undefined;
     const idNum = Number(story.id);
     if (!Number.isFinite(idNum) || idNum <= 0) return undefined;
@@ -999,7 +1010,7 @@ function NewsFeedCardInner({
       }
     })();
     return () => { alive = false; };
-  }, [isAdStory, baseVideoUri, story.file, story.id, story.createdAt, story.date, story.mediaType, story.media_type, story.type]);
+  }, [isAdStory, baseVideoUri, hasExplicitVideoType, story.file, story.id, story.createdAt, story.date, story.mediaType, story.media_type, story.type]);
   const videoUri = baseVideoUri || fetchedVideoUri;
   const [resolvedVideoUri, setResolvedVideoUri] = useState(null);
 

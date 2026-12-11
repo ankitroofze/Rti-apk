@@ -19,7 +19,7 @@ try {
 
 const PORT = 8082;
 // ⚠️ API host (apiuat), website host (uat) nahi.
-const TARGET = (process.env.EXPO_PUBLIC_API_ORIGIN || 'https://apiuat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
+const TARGET = (process.env.EXPO_PUBLIC_API_ORIGIN || 'https://uatapi.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
 
 const proxy = httpProxy.createProxyServer({});
 

@@ -19,7 +19,9 @@ function getInitialThemeMode() {
       // The async storage path below also works when storage is unavailable.
     }
   }
-  return 'light';
+  // Native app ko pehli render se phone ke system dark/light mode ke saath
+  // align rakho. Saved preference AsyncStorage se iske baad override hogi.
+  return Platform.OS === 'web' ? 'light' : 'system';
 }
 
 export const lightTheme = {

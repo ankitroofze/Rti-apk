@@ -292,7 +292,9 @@ export default function AppNavigator() {
   return (
     <NavigationContainer
       ref={navigationRef}
-      theme={Platform.OS === 'web' && isDark ? DarkTheme : DefaultTheme}
+      // Native navigation surfaces bhi dark theme follow karein. Web ka
+      // existing light/dark behavior same condition ke through preserve hai.
+      theme={isDark ? DarkTheme : DefaultTheme}
       linking={linkingConfig}
       documentTitle={webDocumentTitle}
       onReady={enforceAuth}

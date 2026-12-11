@@ -107,16 +107,18 @@ function DropdownModal({ visible, title, items, selected, onSelect, onClose }) {
 
 // ── Settings Row Item ─────────────────────────────────────────────────────────
 function SettingsItem({ icon, label, onPress, isToggle, toggleValue, onToggleChange, isDestructive }) {
+  const { isDark } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <TouchableOpacity
-      style={[s.item, isDestructive && s.itemDestructive]}
+      style={[s.item, nativeDark && { backgroundColor: '#131c31', borderBottomColor: '#1e293b' }, isDestructive && s.itemDestructive]}
       onPress={onPress}
       activeOpacity={isToggle ? 1 : 0.6}
     >
       <View style={s.iconWrap}>
         <Ionicons name={icon} size={30} color={isDestructive ? '#e11d48' : '#94a3b8'} />
       </View>
-      <Text style={[s.itemLabel, isDestructive && s.itemLabelDestructive]}>{label}</Text>
+      <Text style={[s.itemLabel, nativeDark && { color: '#f8fafc' }, isDestructive && s.itemLabelDestructive]}>{label}</Text>
       {isToggle ? (
         <Switch
           value={toggleValue}
@@ -133,7 +135,8 @@ function SettingsItem({ icon, label, onPress, isToggle, toggleValue, onToggleCha
 
 // ── Section Header ────────────────────────────────────────────────────────────
 function SectionHeader({ title }) {
-  return <Text style={s.sectionHeader}>{title}</Text>;
+  const { isDark } = useTheme();
+  return <Text style={[s.sectionHeader, Platform.OS !== 'web' && isDark && { color: '#94a3b8' }]}>{title}</Text>;
 }
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
@@ -143,6 +146,7 @@ export default function SettingsScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const { isDark, theme, toggleTheme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const themeLabel = isDark ? 'Dark Mode' : 'Light Mode';
   const themeIcon = isDark ? 'moon-outline' : 'sunny-outline';
   const { language: appLanguage, changeLanguage } = useLanguage();
@@ -334,8 +338,8 @@ export default function SettingsScreen({ navigation }) {
 
    return (
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-    <View style={[s.root, Platform.OS === 'web' && isDark && { backgroundColor: theme.pageBg }]}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+    <View style={[s.root, isDark && { backgroundColor: theme.pageBg }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       {/* Web header — shared red image header, same design as Wallet/Withdraw */}
       <ModuleWebHeader title="Settings" navigation={navigation} />
 
@@ -360,7 +364,7 @@ export default function SettingsScreen({ navigation }) {
 
         {/* ── Account ── */}
         <SectionHeader title="Account" />
-        <View style={s.card}>
+        <View style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
              {/* Change Location — temporarily removed from all platforms */}
           {/* Reporter Registration — temporarily hidden
           <SettingsItem icon="person-add-outline" label="Reporter Registration"             onPress={() => nav('Register')} />
@@ -377,11 +381,11 @@ export default function SettingsScreen({ navigation }) {
 
         {/* Change Location Inline Card */}
         {locationCardVisible && (
-          <View style={s.inlineCard}>
+          <View style={[s.inlineCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             <Text style={s.inlineCardTitle}>Change Location</Text>
             <View style={s.inputGroup}>
               <Text style={s.inputLabel}>State</Text>
-              <TouchableOpacity style={s.dropdown} onPress={() => setStateModal(true)} activeOpacity={0.8}>
+              <TouchableOpacity style={[s.dropdown, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => setStateModal(true)} activeOpacity={0.8}>
                 <Ionicons name="location-outline" size={18} color="#2563eb" />
                 <Text style={[s.dropdownText, !locState && s.placeholder]}>{locState || 'Select state'}</Text>
                 <Ionicons name="chevron-down-outline" size={18} color="#94a3b8" />
@@ -390,7 +394,7 @@ export default function SettingsScreen({ navigation }) {
             {districtList.length > 0 && (
               <View style={s.inputGroup}>
                 <Text style={s.inputLabel}>District</Text>
-                <TouchableOpacity style={s.dropdown} onPress={() => setDistrictModal(true)} activeOpacity={0.8}>
+                <TouchableOpacity style={[s.dropdown, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => setDistrictModal(true)} activeOpacity={0.8}>
                   <Ionicons name="business-outline" size={18} color="#2563eb" />
                   <Text style={[s.dropdownText, !locDistrict && s.placeholder]}>{locDistrict || 'Select district'}</Text>
                   <Ionicons name="chevron-down-outline" size={18} color="#94a3b8" />
@@ -400,7 +404,7 @@ export default function SettingsScreen({ navigation }) {
             {locDistrict !== '' && talukaList.length > 0 && (
               <View style={s.inputGroup}>
                 <Text style={s.inputLabel}>Taluka</Text>
-                <TouchableOpacity style={s.dropdown} onPress={() => setTalukaModal(true)} activeOpacity={0.8}>
+                <TouchableOpacity style={[s.dropdown, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => setTalukaModal(true)} activeOpacity={0.8}>
                   <Ionicons name="map-outline" size={18} color="#2563eb" />
                   <Text style={[s.dropdownText, !locTaluka && s.placeholder]}>{locTaluka || 'Select taluka'}</Text>
                   <Ionicons name="chevron-down-outline" size={18} color="#94a3b8" />
@@ -410,7 +414,7 @@ export default function SettingsScreen({ navigation }) {
                        {locTaluka !== '' && villageList.length > 0 && (
               <View style={s.inputGroup}>
                 <Text style={s.inputLabel}>Village</Text>
-                <TouchableOpacity style={s.dropdown} onPress={() => setVillageModal(true)} activeOpacity={0.8}>
+              <TouchableOpacity style={[s.dropdown, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => setVillageModal(true)} activeOpacity={0.8}>
                   <Ionicons name="home-outline" size={18} color="#2563eb" />
                   <Text style={[s.dropdownText, !locVillage && s.placeholder]}>{locVillage || 'Select village'}</Text>
                   <Ionicons name="chevron-down-outline" size={18} color="#94a3b8" />
@@ -426,7 +430,7 @@ export default function SettingsScreen({ navigation }) {
 
         {/* ── Preferences ── */}
         <SectionHeader title="Preferences" />
-        <View style={s.card}>
+        <View style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {Platform.OS === 'web' ? (
             <View style={s.item}>
               <View style={s.iconWrap}>
@@ -452,7 +456,7 @@ export default function SettingsScreen({ navigation }) {
 
         {/* ── About & Support ── */}
         <SectionHeader title="About & Support" />
-        <View style={s.card}>
+        <View style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                   <SettingsItem icon="star-outline" label="Rate this app"                 onPress={handleRateApp} />
           <SettingsItem icon="call-outline" label="Contact our company"           onPress={handleContactCompany} />
           {UserStore.hasActiveSubscription(settingsData.currentUser) ? (
@@ -465,7 +469,7 @@ export default function SettingsScreen({ navigation }) {
 
         {/* ── Account Actions ── */}
         <SectionHeader title="Account Actions" />
-        <View style={s.card}>
+        <View style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                  <SettingsItem icon="trash-outline" label="Delete Account"         onPress={handleDeleteAccount} isDestructive />
           <SettingsItem icon="log-out-outline" label="Logout Account"          onPress={handleLogout} isDestructive />
         </View>
