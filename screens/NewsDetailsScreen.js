@@ -1104,7 +1104,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
 
   const handleShareMediaPackage = useCallback(async () => {
     try {
-      const articleLink = getBackendShareUrl(article) || `https://rtinews.in/news/${encodeURIComponent(article.id || article.title || 'story')}`;
+      const articleLink = `https://rtinews.in/news/${encodeURIComponent(article.id || article.title || 'story')}`;
       const brandedVideo = article.branded_video || article.brandedVideo;
       const kind = shareMediaKind || 'none';
       const mediaUrl = kind === 'video' ? (brandedVideo || effectiveVideoUri) : (kind === 'image' ? shareImageUrl : '');

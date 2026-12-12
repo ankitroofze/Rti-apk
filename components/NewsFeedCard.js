@@ -48,7 +48,7 @@ import FramedExportView from './FramedExportView';
 import SocialShareModal from './SocialShareModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { shareNewsLink, shareNewsPackage, getMyReferralCode, getBackendShareUrl } from '../utils/shareNews';
+import { shareNewsLink, shareNewsPackage, getMyReferralCode } from '../utils/shareNews';
 import { exportOptsFromStory, toCorsSafeMediaUrl } from '../utils/videoWithMusic';
 import {
   applyEditedComment,
@@ -1108,8 +1108,6 @@ function NewsFeedCardInner({
     if (story.file?.uri) Linking.openURL(story.file.uri).catch(() => {});
   };
   const postLink = useMemo(() => {
-    const backendUrl = getBackendShareUrl(story);
-    if (backendUrl) return backendUrl;
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(window.location.hostname)) {
       return `${window.location.origin}/news/${encodeURIComponent(story.id || 'story')}`;
     }

@@ -37,8 +37,9 @@ export function attachReferral(link, code) {
   return `${main}${main.includes('?') ? '&' : '?'}ref=${encodeURIComponent(c)}${hash}`;
 }
 
-// API ka storage URL hi share/copy link ka source of truth hai. Purana
-// rtinews.in/news/<id> fallback tabhi use hoga jab backend media URL na ho.
+// Keval legacy fallback ke liye. Share actions me isko use nahi karna hai:
+// media/storage API URL WhatsApp me khulne ke bajay hamesha public post link
+// (`rtinews.in/news/<id>`) jana chahiye.
 export function getBackendShareUrl(story) {
   const s = story || {};
   const raw = [
@@ -70,7 +71,7 @@ export function buildShareText({ title, link, language = 'mr' }) {
 
 export async function shareNewsLink({ story, postLink, language }) {
   const code = await getMyReferralCode();
-  const link = attachReferral(getBackendShareUrl(story) || postLink, code);
+  const link = attachReferral(postLink, code);
   const message = buildShareText({ title: story?.title, link, language });
   const result = await Share.share(
     Platform.OS === 'ios' ? { message, url: link } : { message },
@@ -298,7 +299,8 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  */
 export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, confirm }) {
   const code = await getMyReferralCode();
-  const link = attachReferral(getBackendShareUrl(story) || postLink, code);
+  // Caption/link is always the public news route, never the backend video URL.
+  const link = attachReferral(postLink, code);
   const message = buildShareText({ title: story?.title, link, language });
 
   if (kind !== 'none' && mediaUrl) {

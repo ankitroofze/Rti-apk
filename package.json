@@ -76,6 +76,7 @@
     "expo-updates": "~29.0.20",
     "expo-video": "~3.0.16",
     "expo-web-browser": "~15.0.10",
+    "ffmpeg-kit-react-native": "^6.0.2",
     "firebase": "^13.0.0",
     "http-proxy": "^1.18.1",
     "react": "19.1.0",

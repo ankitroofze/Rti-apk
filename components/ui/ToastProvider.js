@@ -1,5 +1,6 @@
 // components/ui/ToastProvider.js
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import VideoOverlayHost from '../VideoOverlayHost';
 import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import SystemBars from '../SystemBars'; // ✅ Android navigation bar ko brand red karta hai (neeche ki safed patti hatane ke liye)
 
@@ -189,6 +190,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={value}>
       <SystemBars />
       {children}
+      <VideoOverlayHost />
       {popup ? (
         <Modal
           visible

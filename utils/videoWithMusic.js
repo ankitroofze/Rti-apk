@@ -17,6 +17,7 @@ import { loadShareLogo, drawShareLogo } from './shareLogo';
 import { FRAME_DATA_URIS } from '../constants/frameBase64';
 import { mergeAudioOnDevice, getLastMergeError } from './mergeAudioOnDevice';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from './webMediaStore';
+import { burnBrandOnVideoNative, getLastBurnError, isNativeBurnAvailable } from './videoOverlayNative';
 
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(Number(n)) ? Number(n) : 0.6));
 const squash = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -867,8 +868,19 @@ export async function getVideoWithMusic(videoUri, opts = {}) {
       return { uri: out.uri, merged: true, ext: out.ext, error: null, owned: true, blob: out.blob };
     }
 
-    if (!music && !voiceUri) return base;
-    const merged = await mergeAudioOnDevice({ videoUri, voiceUri, musicUrl: music, musicVolume, muteOriginal });
+    // UI frame share ki hui file me nahi aata; native final MP4 par frame,
+    // RTI logo aur watermark burn karo.
+    let nativeSource = videoUri;
+    if (frame) {
+      if (!isNativeBurnAvailable()) {
+        return { ...base, error: 'Video frame export needs the native FFmpeg engine.' };
+      }
+      const branded = await burnBrandOnVideoNative(videoUri, frame);
+      if (!branded?.uri) return { ...base, error: getLastBurnError() || 'Could not add frame and watermark to the video.' };
+      nativeSource = branded.uri;
+    }
+    if (!music && !voiceUri) return { ...base, uri: nativeSource, merged: nativeSource !== videoUri, ext: 'mp4' };
+    const merged = await mergeAudioOnDevice({ videoUri: nativeSource, voiceUri, musicUrl: music, musicVolume, muteOriginal });
     if (!merged) return { ...base, error: getLastMergeError() || 'Failed to merge audio.' };
     return { uri: merged, merged: true, ext: 'mp4', error: null, owned: false, blob: null };
   } catch (e) {
