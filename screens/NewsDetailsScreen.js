@@ -1603,14 +1603,14 @@ export default function NewsDetailsScreen({ route, navigation }) {
                   ) : null}
                 </View>
 
-                <Text style={[styles.storyHeadlineText, isCompactLayout && styles.storyHeadlineTextCompact]}>
+                <Text style={[styles.storyHeadlineText, isCompactLayout && styles.storyHeadlineTextCompact, nativeDark && { color: '#ffffff' }]}>
                   {article.title}
                 </Text>
 
 
 
                 {article.excerpt ? (
-                  <Text style={styles.storyExcerptText}>{article.excerpt}</Text>
+                  <Text style={[styles.storyExcerptText, nativeDark && { color: '#ffffff' }]}>{article.excerpt}</Text>
                 ) : null}
 
                 <View style={styles.storyMetaRow}>

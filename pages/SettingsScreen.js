@@ -231,8 +231,8 @@ export default function SettingsScreen({ navigation }) {
   const handleLogout = async () => {
     // 🔒 logout() = AuthContext + UserStore.logoutCleanup (push token unregister, auth_token + current_user_email, account caches)
     try { await logout(); } catch {}
-    // Logout ke baad Login nahi, Home par hi raho
-    navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+    // Logout ke baad session khatam hai; agla access Login se hi hoga.
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
 
   // ── Delete Account (server API) ───────────────────────────────────────────

@@ -42,7 +42,7 @@ import MediaGallery from '../components/MediaGallery';
 import * as MediaDownloadButtonModule from '../components/MediaDownloadButton';
 const MediaDownloadButton = MediaDownloadButtonModule.MediaDownloadButton || MediaDownloadButtonModule.default;
 import { groupAdStories } from '../utils/adGrouping';
-import { useAdsHidden } from '../utils/adsVisibility';
+import { useAdsHidden, isAdsVisibilityLoaded, refreshAdsVisibility } from '../utils/adsVisibility';
 const PINK = '#FF2D78';
 const PINK_LIGHT = '#fff5f9';
 const PINK_BORDER = '#ffe0ed';
@@ -951,6 +951,15 @@ export default function HomeScreen({ navigation, route }) {
   const [activeAds, setActiveAds] = useState(() => _memoryHomeFeedAds || []);
   // ✅ ads_hidden (ad-free subscription) => SIRF POP-UP ad band. Right-side aur center feed ads phir bhi dikhte hain (2-2 sec me random).
   const adsHidden = useAdsHidden();
+  // Cold start par hide_ads status abhi tak API se nahi aaya ho to ek baar check kar lo
+  // (ads cache hit hone par getAdsDetails call nahi hota tha, to status load hi nahi hota tha
+  // aur popup dikh jata tha).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!isAdsVisibilityLoaded()) refreshAdsVisibility().catch(() => {});
+    }, 2500);
+    return () => clearTimeout(t);
+  }, []);
   const feedFreshRef = useRef(false); // fresh API data aa chuka ho to cache usko overwrite na kare
   useEffect(() => {
     let alive = true;

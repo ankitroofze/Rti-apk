@@ -29,6 +29,7 @@ import SubscriptionStatusCard from '../components/SubscriptionStatusCard';
 import { getCardTheme, HEADER_BG_IMAGE, getNativeThemeImage } from '../constants/subscriptionThemes';
 import ModuleWebHeader from '../components/Modulewebheader';
 import { INDIAN_STATES, getDistricts, getTalukas, getVillages } from './locationData';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ─────────────────────────────────────────────
 // LocationFilterDropdown — State/District/Taluka filter chip
@@ -128,6 +129,8 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
 // Main Screen — Platform.OS check here only
 // ─────────────────────────────────────────────
 export default function SubscriptionPlansScreen({ navigation, route }) {
+  const { isDark, theme: appTheme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page bina sidebar ke na khule — QuickMenu shell me redirect
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Subscription Plans', route?.params);
   if (redirectingToSidebar) return null;
@@ -559,8 +562,8 @@ const handleBuyPlan = (plan) => {
   const filterCellStyle = (isWeb && !isCompactWeb) ? { flex: 1 } : { width: '48.5%' };
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['left', 'right', 'bottom']}>
-    <View style={S.root}>
+    <SafeAreaView style={[{ flex: 1 }, nativeDark && { backgroundColor: appTheme.pageBg }]} edges={['left', 'right', 'bottom']}>
+    <View style={[S.root, nativeDark && { backgroundColor: appTheme.pageBg }]}>
 
       {/* Header — image background (screenshot jaisa) */}
       {Platform.OS === 'web' ? (
@@ -595,8 +598,8 @@ const handleBuyPlan = (plan) => {
       >
         {/* Hero */}
         <View style={S.heroPlain}>
-          <Text style={S.heroTitlePlain}>Choose Your Subscription Plan</Text>
-          <Text style={S.heroSubtitlePlain}>
+          <Text style={[S.heroTitlePlain, nativeDark && { color: appTheme.text }]}>Choose Your Subscription Plan</Text>
+          <Text style={[S.heroSubtitlePlain, nativeDark && { color: appTheme.textSecondary }]}>
             Unlock more benefits, greater visibility and a stronger presence.
           </Text>
         </View>
@@ -623,7 +626,7 @@ const handleBuyPlan = (plan) => {
              {/* Plans — 2x2 static grid (screenshot jaisa), no horizontal scroll */}
         {/* Title + Reset (sirf tab dikhta hai jab koi filter laga ho) */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <Text style={[S.sectionTitle, { marginBottom: 0 }]}>Our Premium Plans</Text>
+          <Text style={[S.sectionTitle, { marginBottom: 0 }, nativeDark && { color: appTheme.text }]}>Our Premium Plans</Text>
           {(filterState || filterDistrict || filterTaluka || filterVillage) ? (
             <TouchableOpacity
               onPress={() => { setFilterState(''); setFilterDistrict(''); setFilterTaluka(''); setFilterVillage(''); }}

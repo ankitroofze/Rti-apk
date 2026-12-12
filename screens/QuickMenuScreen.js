@@ -851,7 +851,7 @@ function QuickMenuWeb({ navigation, route }) {
     if (item.toggleOnly) return; // dropdown toggle render me hota hai
     if (item.screen === '__logout__') {
       await logout?.();
-      navigation.navigate('Home');
+      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
       return;
     }
     if (item.isNavigation) {
@@ -1073,7 +1073,7 @@ function QuickMenuMobile({ navigation }) {
   const handlePress = async (item) => {
     if (item.screen === '__logout__') {
       await logout?.();
-      navigation.navigate('Home');
+      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
       return;
     }
     // Wallet se back karne par wapas Quick Menu par aaye

@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { UserStore } from '../store/UserStore';
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
+import { useTheme } from '../contexts/ThemeContext';
 const PURCHASE_LINKS = [
   { label: 'Role / Membership Plans', screen: 'Subscription Plans', icon: 'award' },
   { label: 'Ads Subscription Plans',  screen: 'AdPlans', icon: 'trending-up' },
@@ -14,6 +15,8 @@ const PURCHASE_LINKS = [
 ];
 
 export default function MySubscriptionsScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
 
@@ -37,8 +40,8 @@ export default function MySubscriptionsScreen({ navigation }) {
   // }, [loading, items, activeItems.length, navigation]);
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F3F4F6" />
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+      <StatusBar barStyle={nativeDark ? 'light-content' : 'dark-content'} backgroundColor={nativeDark ? theme.pageBg : '#F3F4F6'} />
       {Platform.OS === 'web' ? (
         /* ✅ Web header — design ek hi jagah (components/ModuleWebHeader.js) se aata hai */
         <ModuleWebHeader title="My Subscription" navigation={navigation} onBack={() => navigation.goBack()} />
@@ -47,25 +50,25 @@ export default function MySubscriptionsScreen({ navigation }) {
       )}
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>My Subscriptions</Text>
+        <Text style={[styles.title, nativeDark && { color: theme.text }]}>My Subscriptions</Text>
 
         {loading ? (
           <ActivityIndicator color="#F97316" style={{ marginTop: 30 }} />
         ) : activeItems.length ? (
           activeItems.map((item) => (
-            <View key={item.id} style={styles.card}>
+            <View key={item.id} style={[styles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={styles.badge}>
                 <Feather name="check-circle" size={13} color="#16a34a" />
                 <Text style={styles.badgeText}>Active</Text>
               </View>
-              <Text style={styles.planName}>{item.planName}</Text>
-              {item.price !== null ? <Text style={styles.price}>₹{item.price}</Text> : null}
+              <Text style={[styles.planName, nativeDark && { color: theme.text }]}>{item.planName}</Text>
+              {item.price !== null ? <Text style={[styles.price, nativeDark && { color: theme.textSecondary }]}>₹{item.price}</Text> : null}
               <View style={styles.metaRow}>
                 {item.purchasedAt ? (
-                  <View><Text style={styles.metaLabel}>Purchased</Text><Text style={styles.metaValue}>{item.purchasedAt}</Text></View>
+                  <View><Text style={[styles.metaLabel, nativeDark && { color: theme.textMuted }]}>Purchased</Text><Text style={[styles.metaValue, nativeDark && { color: theme.text }]}>{item.purchasedAt}</Text></View>
                 ) : null}
                 {item.expiresAt ? (
-                  <View><Text style={styles.metaLabel}>Expires</Text><Text style={styles.metaValue}>{item.expiresAt}</Text></View>
+                  <View><Text style={[styles.metaLabel, nativeDark && { color: theme.textMuted }]}>Expires</Text><Text style={[styles.metaValue, nativeDark && { color: theme.text }]}>{item.expiresAt}</Text></View>
                 ) : null}
               </View>
             </View>
@@ -78,13 +81,13 @@ export default function MySubscriptionsScreen({ navigation }) {
         {PURCHASE_LINKS.map((link) => (
           <TouchableOpacity
             key={link.screen}
-            style={styles.purchaseRow}
+            style={[styles.purchaseRow, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
             onPress={() => navigation.navigate(link.screen)}
             activeOpacity={0.75}
           >
             <Feather name={link.icon} size={16} color="#F97316" />
-            <Text style={styles.purchaseRowText}>{link.label}</Text>
-            <Feather name="chevron-right" size={16} color="#9CA3AF" />
+            <Text style={[styles.purchaseRowText, nativeDark && { color: theme.text }]}>{link.label}</Text>
+            <Feather name="chevron-right" size={16} color={nativeDark ? theme.textMuted : '#9CA3AF'} />
           </TouchableOpacity>
         ))}
       </ScrollView>

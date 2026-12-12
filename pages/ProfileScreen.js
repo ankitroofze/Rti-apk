@@ -313,8 +313,8 @@ const w = {
   profileInfoCol: { flex: 1, gap: 4 },
   // Mobile-web: flex:1 column me extra khali jagah bana raha tha — isliye auto height + center
   profileInfoColNarrow: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', alignItems: 'center', gap: 3 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', width: '100%', minWidth: 0 },
-   nameText: { fontSize: 22, fontWeight: '700', color: '#111827', flexShrink: 1, maxWidth: '100%', textAlign: 'center', fontFamily: "'Roboto', sans-serif" },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6, flexWrap: 'wrap', width: '100%', minWidth: 0 },
+   nameText: { fontSize: 22, fontWeight: '700', color: '#111827', flexShrink: 1, maxWidth: '100%', textAlign: 'left', fontFamily: "'Roboto', sans-serif" },
   memberIdText: { fontSize: 13, color: '#6b7280', fontWeight: '400', fontFamily: "'Roboto', sans-serif" },
   profileBioText: { fontSize: 13, color: '#374151', marginTop: 4, lineHeight: 18, fontWeight: '400', fontFamily: "'Roboto', sans-serif" },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -2350,7 +2350,7 @@ const handlePickImage = async () => {
                   <View style={[w.profileInfoCol, isWebNarrow && w.profileInfoColNarrow]}>
                     <View style={[w.nameRow, isWebNarrow && { justifyContent: 'center' }]}>
                       <Text
-                        style={[w.nameText, { color: primaryProfileText }]}
+                        style={[w.nameText, { color: primaryProfileText }, isWebNarrow && { textAlign: 'center' }]}
                         numberOfLines={3}
                       >
                         {displayProfile.name || 'Your Name'}
@@ -2556,8 +2556,13 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                   </View>
 
                   <View style={ProfileStyles.profileCardBody}>
-                    <View style={ProfileStyles.profileCardNameRow}>
-                      <Text style={ProfileStyles.profileCardName} numberOfLines={3}>
+                    <View style={[ProfileStyles.profileCardNameRow, { flexWrap: 'nowrap', paddingHorizontal: 16 }]}>
+                      <Text
+                        style={[ProfileStyles.profileCardName, { flexShrink: 1, textAlign: 'center' }]}
+                        numberOfLines={2}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.5}
+                      >
                         {displayProfile.name || 'Your Name'}
                       </Text>
                       {displayHasBlueTick ? <VerifiedBadge size={20} /> : null}

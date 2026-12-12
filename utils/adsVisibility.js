@@ -15,11 +15,23 @@
 //   Subscription purchase / login / logout par  refreshAdsVisibility()  se latest status dobara aata hai.
 // ─────────────────────────────────────────────────────────
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Last known status phone me save hota hai: app khulte hi (API aane se pehle) ad-free user ko
+// popup ek pal ke liye bhi na khule. API aate hi sahi value se overwrite ho jata hai.
+const STORAGE_KEY = 'ads_hidden_last_v1';
 
 let _hidden = false;           // latest ads_hidden (API se)
 let _loaded = false;           // kam se kam ek baar API se aa chuka?
 const _listeners = new Set();
 let _refresher = null;         // AuthAPI.getAdsDetails wrapper (circular import se bachne ke liye register hota hai)
+
+// Cold start: pichli baar ka status turant apply karo (jab tak API se fresh status nahi aaya)
+AsyncStorage.getItem(STORAGE_KEY).then((v) => {
+  if (_loaded || v !== '1' || _hidden) return;
+  _hidden = true;
+  _listeners.forEach((fn) => { try { fn(_hidden); } catch (_) { /* ignore */ } });
+}).catch(() => {});
 
 const _truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
@@ -69,6 +81,7 @@ export const isAdsVisibilityLoaded = () => _loaded;
 export const setAdsHidden = (value) => {
   const next = value === true || value === 1 || value === '1' || value === 'true';
   _loaded = true;
+  AsyncStorage.setItem(STORAGE_KEY, next ? '1' : '0').catch(() => {});
   if (next === _hidden) return;
   _hidden = next;
   _listeners.forEach((fn) => { try { fn(_hidden); } catch (_) { /* ignore */ } });
@@ -77,6 +90,7 @@ export const setAdsHidden = (value) => {
 // Logout par reset — agle user ka status naye sire se API se aayega
 export const resetAdsVisibility = () => {
   _loaded = false;
+  AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
   if (_hidden) {
     _hidden = false;
     _listeners.forEach((fn) => { try { fn(_hidden); } catch (_) { /* ignore */ } });

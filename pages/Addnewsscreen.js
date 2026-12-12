@@ -55,6 +55,7 @@ import { useToast, useBusy } from '../components/ui/ToastProvider';
 import { UserStore } from '../store/UserStore';
 import { storeWebUriToIdbMedia } from '../utils/webMediaStore';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 
 
@@ -363,6 +364,8 @@ const MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024 * 1024;
 const VIDEO_TOO_LARGE_MSG = `Video size is too large. Please post a video of ${MAX_VIDEO_MB}MB or less.`;
 
 export default function AddNewsScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [fontsLoaded] = useFonts({
     Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black,
   });
@@ -1516,7 +1519,7 @@ console.log("Platform:", Platform.OS);
   // ─────────────────────────────────────────────────────────────────────────
   return (
       <View style={{ flex: 1 }}>
-    <View style={s.root}>
+    <View style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
           <ImageBackground
         source={require('../assets/images/profile-red.png')}

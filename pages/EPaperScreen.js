@@ -24,6 +24,7 @@ import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
 import { smartGoBack } from '../utils/smartBack';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 const RED = '#b91c1c';
@@ -162,6 +163,8 @@ const DetailModal = ({ visible, preview, detail, loading, error, onClose, onRetr
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function EPaperScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const { width: winW } = useWindowDimensions();
   const cols = winW >= 1100 ? 4 : winW >= 800 ? 3 : 2;
   const GAP = 12;
@@ -236,7 +239,7 @@ export default function EPaperScreen({ navigation }) {
   );
 
   const listHeader = (
-    <View style={s.filterWrap}>
+    <View style={[s.filterWrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={s.filterRow}>
         <Ionicons name="calendar-outline" size={16} color={RED} />
         {IS_WEB ? (
@@ -250,7 +253,7 @@ export default function EPaperScreen({ navigation }) {
           })
         ) : (
           <TextInput onSubmitEditing={applyDate}
-            style={s.dateInput}
+            style={[s.dateInput, nativeDark && { color: theme.text, borderColor: theme.border, backgroundColor: theme.inputBg }]}
             value={dateInput}
             onChangeText={setDateInput}
             placeholder="YYYY-MM-DD"
@@ -290,7 +293,7 @@ export default function EPaperScreen({ navigation }) {
   );
 
   return (
-    <SafeAreaView style={s.root}>
+    <SafeAreaView style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       {header}
       <FlatList
         key={`cols-${cols}`}

@@ -1,6 +1,6 @@
 // contexts/ThemeContext.js
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useColorScheme as useDeviceColorScheme, Platform, StatusBar } from 'react-native';
+import { useColorScheme as useDeviceColorScheme, Platform, StatusBar, Text, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { webThemeCss } from '../theme/webColors';
 
@@ -48,17 +48,18 @@ export const lightTheme = {
 export const darkTheme = {
   mode: 'dark',
   isDark: true,
-  background: '#000000',
-  pageBg: '#000000',
-  card: '#0b0b0b',
-  cardBorder: '#1e293b',
+  // Web ke dark mode jaisa softer navy palette; pure black cards avoid karein.
+  background: '#131c31',
+  pageBg: '#131c31',
+  card: '#1b273d',
+  cardBorder: '#394866',
   text: '#f8fafc',
-  textSecondary: '#f1f5f9',
-  textMuted: '#cbd5e1',
-  border: '#1e293b',
-  inputBg: '#111111',
-  navBg: '#000000',
-  navBorder: '#1e293b',
+  textSecondary: '#dbe7f7',
+  textMuted: '#b7c5d9',
+  border: '#394866',
+  inputBg: '#24324a',
+  navBg: '#18233a',
+  navBorder: '#394866',
   primary: '#f97316',
   accent: '#3b82f6',
   success: '#22c55e',
@@ -79,6 +80,8 @@ export function ThemeProvider({ children }) {
   const deviceColorScheme = useDeviceColorScheme();
   const [themeMode, setThemeModeState] = useState(getInitialThemeMode);
   const themeChanged = useRef(false);
+  const nativeTextBaseStyle = useRef(undefined);
+  const nativeInputBaseStyle = useRef(undefined);
 
   useEffect(() => {
     (async () => {
@@ -118,6 +121,18 @@ export function ThemeProvider({ children }) {
   const activeTheme = useMemo(() => {
     return isDark ? darkTheme : lightTheme;
   }, [isDark]);
+
+  // Legacy native controls jahan explicit theme style nahi hai unme bhi dark
+  // mode par readable white text / input text milega.
+  if (Platform.OS !== 'web') {
+    if (nativeTextBaseStyle.current === undefined) nativeTextBaseStyle.current = Text.defaultProps?.style || null;
+    if (nativeInputBaseStyle.current === undefined) nativeInputBaseStyle.current = TextInput.defaultProps?.style || null;
+    Text.defaultProps = Text.defaultProps || {};
+    Text.defaultProps.style = [{ color: activeTheme.text }, nativeTextBaseStyle.current];
+    TextInput.defaultProps = TextInput.defaultProps || {};
+    TextInput.defaultProps.style = [{ color: activeTheme.text }, nativeInputBaseStyle.current];
+    TextInput.defaultProps.placeholderTextColor = activeTheme.textMuted;
+  }
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;

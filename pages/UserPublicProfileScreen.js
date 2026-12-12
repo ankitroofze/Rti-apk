@@ -2685,8 +2685,12 @@ export default function UserPublicProfileScreen({ route, navigation }) {
           </View>
 
           <View style={ProfileStyles.profileCardBody}>
-            <View style={ProfileStyles.profileCardNameRow}>
-              <Text style={ProfileStyles.profileCardName} numberOfLines={2}>{name}</Text>
+            <View style={[ProfileStyles.profileCardNameRow, Platform.OS !== 'web' && { flexWrap: 'nowrap', paddingHorizontal: 16 }]}>
+              <Text
+                style={[ProfileStyles.profileCardName, Platform.OS !== 'web' && { flexShrink: 1, textAlign: 'center' }]}
+                numberOfLines={2}
+                {...(Platform.OS !== 'web' ? { adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : null)}
+              >{name}</Text>
               {isVerified ? <VerifiedBadge size={20} /> : null}
             </View>
             {shownState || shownLocationLine ? (

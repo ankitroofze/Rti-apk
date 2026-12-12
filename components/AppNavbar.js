@@ -333,8 +333,8 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
     setIsOpen(false);
     setAvatarError(false);
     setAvatarUri('');
-      // Logout ke baad Login nahi, Home par hi raho (Sign In button se login page khulega)
-      navigation?.reset?.({ index: 0, routes: [{ name: 'Home' }] });
+      // Logout ke baad direct Login screen par bhejo.
+      navigation?.reset?.({ index: 0, routes: [{ name: 'Login' }] });
   };
 
   if (!isReady) return null;
@@ -543,7 +543,7 @@ function GallerySlider({ handleNavigate, handleHomeShortcut }) {
           activeOpacity={0.8}
         >
                     <View style={styles.galleryIconRing}>
-            <View style={[styles.galleryIconFill, { backgroundColor: item.image ? '#ffffff' : item.color + '18' }]}>
+                    <View style={[styles.galleryIconFill, { backgroundColor: nativeDark ? theme.inputBg : (item.image ? '#ffffff' : item.color + '18') }]}>
               {item.image ? (
                 <Image source={item.image} style={styles.galleryIconImage} resizeMode="cover" />
               ) : (
@@ -631,7 +631,7 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
                 <Ionicons name="add" size={IS_WEB ? 28 : 34} color={nativeDark ? theme.text : '#000000'} />
               </LinearGradient>
 
-              <Text style={styles.mobileTabLabel} numberOfLines={1}>
+              <Text style={[styles.mobileTabLabel, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>
                 {hc.post}
               </Text>
             </TouchableOpacity>

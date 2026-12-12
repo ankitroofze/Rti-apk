@@ -437,13 +437,15 @@ export default function RegisterScreen({ navigation, route }) {
         console.warn('[register] updateState failed:', e?.message || e);
       }
 
-      // Register complete -> Home (stack reset), login() sabse last me
+      // Auth state pehle set karo, warna protected-route guard reset ke dauran
+      // new user ko Login screen par wapas redirect kar sakta hai.
+      try { login(); } catch (_) { /* ignore */ }
+      // Register complete -> Home (stack reset)
       try {
         navigation.reset({ index: 0, routes: [{ name: 'Home', params: { fromRegistration: true, registrationJustCompleted: true, userName: pending.name || 'User' } }] });
       } catch (_) {
         try { navigation.replace('Home', { fromRegistration: true, registrationJustCompleted: true, userName: pending.name || 'User' }); } catch (__) { /* ignore */ }
       }
-      setTimeout(() => { try { login(); } catch (_) { /* ignore */ } }, 350);
     } catch {
       showToast('Registration failed. Please try again.', 'error');
     } finally {

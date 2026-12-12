@@ -477,13 +477,15 @@ export default function RegisterScreen({ navigation, route }) {
         console.warn('[register] updateState failed:', e?.message || e);
       }
 
-      // Register complete -> Home (stack reset), login() sabse last me
+      // Auth state pehle set karo. Isse navigator ka protected-route guard Home
+      // reset ke beech naye user ko Login par wapas nahi bhejega.
+      try { login(); } catch (_) { /* ignore */ }
+      // Register complete -> Home (stack reset); back se register form na khule.
       try {
         navigation.reset({ index: 0, routes: [{ name: 'Home', params: { fromRegistration: true, registrationJustCompleted: true, userName: pending.name || 'User' } }] });
       } catch (_) {
         try { navigation.replace('Home', { fromRegistration: true, registrationJustCompleted: true, userName: pending.name || 'User' }); } catch (__) { /* ignore */ }
       }
-      setTimeout(() => { try { login(); } catch (_) { /* ignore */ } }, 350);
     } catch {
       showToast('Registration failed. Please try again.', 'error');
     } finally {

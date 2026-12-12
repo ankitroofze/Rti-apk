@@ -3264,6 +3264,11 @@ export const AuthAPI = {
             setAdsHidden(_hideAdsCache.hidden);
             return;
           }
+          // Purchase / refresh ke baad purani (20s cached) subscription list se galat "hidden=false" na aaye
+          if (force) {
+            clearApiGetCache('/my-role-subscriptions');
+            clearApiGetCache('/my-subscriptions');
+          }
           const [allRes, roleRes] = await Promise.all([
             AuthAPI.getMySubscriptions().catch(() => ({ ok: false })),
             AuthAPI.getMyRoleSubscriptions().catch(() => ({ ok: false })),
