@@ -24,13 +24,10 @@ const isMobileBrowser = () => {
 };
 
 function toPublicShareUrl(rawUrl) {
-  const u = String(rawUrl || '').trim();
+  const u = String(rawUrl || '').trim().replace(/\\\//g, '/');
   if (!u) return 'https://rtinews.in';
-  if (u.includes('rtinews.in/news/')) return u;
-  const m = u.match(/(?:news|reel)\/([0-9a-zA-Z_-]+)/i);
-  if (m) {
-    return `https://rtinews.in/news/${encodeURIComponent(m[1])}`;
-  }
+  // Backend ka response URL source of truth hai. Iska host/domain rewrite
+  // nahi karna, warna shared link wrong public domain par chala jata hai.
   return u;
 }
 

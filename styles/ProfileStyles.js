@@ -171,12 +171,17 @@ profileCardAvatarRing: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    width: '100%',
+    flexWrap: 'wrap',
     marginBottom: 2,
   },
    profileCardName: {
     fontSize: 20,
     fontWeight: '400',
     color: '#111111',
+    flexShrink: 1,
+    maxWidth: '100%',
+    textAlign: 'center',
     fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_400Regular',
   },
   profileCardUsername: {

@@ -13,7 +13,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { exportOptsFromStory, imageFrameOptsFromStory } from '../utils/videoWithMusic';
-import { shareNewsPackage } from '../utils/shareNews';
+import { shareNewsPackage, getBackendShareUrl } from '../utils/shareNews';
 import useFramedImageCapture from '../components/useFramedImageCapture';
 import ProfileAvatar from '../components/ProfileAvatar';
 import VideoPreview from '../components/VideoPreview';
@@ -25,6 +25,7 @@ import { INDIAN_STATES, getDistricts, getTalukas } from './locationData';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from '../utils/webMediaStore';
 import { isValidImageUrl } from '../utils/storyHelpers';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { getAdRedirectMeta, openAdRedirect } from '../utils/adRedirect';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { getProfileTier } from '../utils/profileHelpers';
@@ -611,6 +612,8 @@ const EditNewsModal = ({ visible, newsItem, onClose, onUpdate, showToast }) => {
 
 // ─── Main Screen ───────────────────────────────────────────────────
 export default function NewsFeedScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [fontsLoaded] = useFonts({
     Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black,
   });
@@ -872,7 +875,7 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
     if (!selectedShareItem) return;
     try {
       const item = selectedShareItem;
-      const newsLink = item.url ? String(item.url) : `https://rtinews.in/news/${encodeURIComponent(item.id || item.title || 'story')}`;
+      const newsLink = getBackendShareUrl(item) || `https://rtinews.in/news/${encodeURIComponent(item.id || item.title || 'story')}`;
       const itemVideoUri = (typeof item.video === 'string' ? item.video : item.video?.uri)
         || (item.mediaType === 'Video' || item.mediaType === 2 || Number(item.media_type) === 2 ? (item.media || item.media_url || item.video_url) : null);
       const itemImage = String(item.images?.[0] || item.image || (item.mediaType === 'Image' ? (item.media || item.media_url) : '') || '').trim();
@@ -1413,7 +1416,7 @@ const handleLike = async (item) => {
    return (
     <View style={{ flex: 1 }}>
     {framedCaptureHost}
-    <View style={styles.root}>
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
          {/* Fixed Header — ek hi common header (Android/iOS: ModuleMobileHeader.js, Web: ModuleWebHeader.js) */}
       {Platform.OS === 'web' ? (
         <ModuleWebHeader
@@ -1811,7 +1814,7 @@ const handleLike = async (item) => {
                   const itemVideoUri = (typeof item.video === 'string' ? item.video : item.video?.uri)
                     || (item.mediaType === 'Video' || item.mediaType === 2 || Number(item.media_type) === 2 ? (item.media || item.media_url || item.video_url) : null);
                   if (itemVideoUri) {
-                    if (item.useFrame) {
+                    if (item.useFrame && item.frameTemplate) {
                       return (
                         <FramedBox item={item}>
                           <VideoPreview uri={itemVideoUri} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} contentFit="contain" hideWatermark />
@@ -1824,7 +1827,7 @@ const handleLike = async (item) => {
                       </View>
                     );
                   }
-                  if (item.images?.length && item.useFrame) {
+                  if (item.images?.length && item.useFrame && item.frameTemplate) {
                     return (
                       <FramedBox item={item}>
                         {(w, h) => (item.images.length === 1 ? (
@@ -1936,7 +1939,7 @@ const handleLike = async (item) => {
           }}
           title={selectedShareItem.title || ''}
           description={selectedShareItem.description || selectedShareItem.subtitle || ''}
-          url={selectedShareItem.url ? String(selectedShareItem.url) : `https://rtinews.in/news/${encodeURIComponent(selectedShareItem.id || 'story')}`}
+          url={getBackendShareUrl(selectedShareItem) || `https://rtinews.in/news/${encodeURIComponent(selectedShareItem.id || 'story')}`}
           language={language}
           onShareSuccess={handleShareSuccess}
           mediaKind={

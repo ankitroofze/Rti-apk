@@ -35,6 +35,7 @@ import S from '../styles/SubscriptionPlansStyles';
 import { getCardTheme, HEADER_BG_IMAGE, getNativeThemeImage } from '../constants/subscriptionThemes';
 import SubscriptionStatusCard from './SubscriptionStatusCard';
 import { isMobileWebDevice, getResponsiveWindowWidth } from '../utils/webDevice';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * props:
@@ -70,6 +71,8 @@ export default function SubscriptionPlanPurchase({
   emptyText = 'No plans are available right now.',
 }) {
     const insets = useSafeAreaInsets();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Mobile web (phone browser) ko bilkul Android app jaisa dikhana hai:
   // Android header + full-width hero + full-width button. Desktop web par purana layout.
   const { width: windowWidth } = useWindowDimensions();
@@ -94,7 +97,7 @@ export default function SubscriptionPlanPurchase({
   const showPayBar = Boolean(selectedPlan) && !isSelectedActive && typeof onPay === 'function';
 
   return (
-    <View style={S.root}>
+    <View style={[S.root, nativeDark && { backgroundColor: theme.pageBg }]}>
            <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
       {/* Header — web par News Feed jaisa common ModuleWebHeader, Android/iOS par ModuleAndroidHeader */}
@@ -130,7 +133,7 @@ export default function SubscriptionPlanPurchase({
           </View>
         ) : null}
 
-        <Text style={S.sectionTitle}>Our Plans</Text>
+        <Text style={[S.sectionTitle, nativeDark && { color: theme.text }]}>Our Plans</Text>
 
         {loading ? (
           <Text style={S.loadingText}>Loading plans…</Text>

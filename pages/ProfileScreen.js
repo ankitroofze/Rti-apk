@@ -11,6 +11,7 @@ import ModuleWebHeader from '../components/Modulewebheader';
 import { useFocusEffect } from '@react-navigation/native';
 import { getEngagement, defaultApplyEngagement, useEngagementSync, persistLikedLocal, getLikedLocal } from '../utils/newsEngagementStore';
 import useLiveRefresh from '../utils/useLiveRefresh';
+import { useTheme } from '../contexts/ThemeContext';
 
 import * as ImagePicker from 'expo-image-picker';
 import * as Print from 'expo-print';
@@ -312,8 +313,8 @@ const w = {
   profileInfoCol: { flex: 1, gap: 4 },
   // Mobile-web: flex:1 column me extra khali jagah bana raha tha — isliye auto height + center
   profileInfoColNarrow: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', alignItems: 'center', gap: 3 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-   nameText: { fontSize: 22, fontWeight: '700', color: '#111827', fontFamily: "'Roboto', sans-serif" },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', width: '100%', minWidth: 0 },
+   nameText: { fontSize: 22, fontWeight: '700', color: '#111827', flexShrink: 1, maxWidth: '100%', textAlign: 'center', fontFamily: "'Roboto', sans-serif" },
   memberIdText: { fontSize: 13, color: '#6b7280', fontWeight: '400', fontFamily: "'Roboto', sans-serif" },
   profileBioText: { fontSize: 13, color: '#374151', marginTop: 4, lineHeight: 18, fontWeight: '400', fontFamily: "'Roboto', sans-serif" },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -420,6 +421,8 @@ export default function ProfileScreen(props) {
 }
 
 function ProfileScreenInner({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par Profile hamesha sidebar wale QuickMenu ke andar (alag bina-sidebar page nahi)
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Profile');
   useEffect(() => {
@@ -2346,7 +2349,12 @@ const handlePickImage = async () => {
 
                   <View style={[w.profileInfoCol, isWebNarrow && w.profileInfoColNarrow]}>
                     <View style={[w.nameRow, isWebNarrow && { justifyContent: 'center' }]}>
-                      <Text style={[w.nameText, { color: primaryProfileText }]}>{displayProfile.name || 'Your Name'}</Text>
+                      <Text
+                        style={[w.nameText, { color: primaryProfileText }]}
+                        numberOfLines={3}
+                      >
+                        {displayProfile.name || 'Your Name'}
+                      </Text>
                       {displayHasBlueTick ? <VerifiedBadge size={16} /> : null}
                     </View>
                                {displayProfile.state ? (
@@ -2474,7 +2482,7 @@ const handlePickImage = async () => {
 
        return (
     <View style={Platform.OS === 'web' ? { flex: 1, backgroundColor: '#ffffff', minHeight: '100vh', width: '100%' } : { flex: 1 }}>
-    <View style={[ProfileStyles.root, Platform.OS === 'web' && { maxWidth: 800, width: '100%', marginHorizontal: 'auto', minHeight: '100vh' }]}>
+    <View style={[ProfileStyles.root, nativeDark && { backgroundColor: theme.pageBg }, Platform.OS === 'web' && { maxWidth: 800, width: '100%', marginHorizontal: 'auto', minHeight: '100vh' }]}>
       <ScrollView style={ProfileStyles.scrollView} contentContainerStyle={ProfileStyles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <ImageBackground
   source={profileTier.bgImage}
@@ -2549,7 +2557,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
 
                   <View style={ProfileStyles.profileCardBody}>
                     <View style={ProfileStyles.profileCardNameRow}>
-                      <Text style={ProfileStyles.profileCardName}>
+                      <Text style={ProfileStyles.profileCardName} numberOfLines={3}>
                         {displayProfile.name || 'Your Name'}
                       </Text>
                       {displayHasBlueTick ? <VerifiedBadge size={20} /> : null}

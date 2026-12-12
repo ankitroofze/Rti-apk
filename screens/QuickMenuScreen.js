@@ -32,6 +32,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppNavbar from '../components/AppNavbar';
 import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { UserStore } from '../store/UserStore';
 import { getProfileTier } from '../utils/profileHelpers';
 import { PROFILE_TIERS, PROFILE_BG_YELLOW } from '../constants/profileConstants';
@@ -382,6 +383,69 @@ const MENU_SECTIONS = [
   },
 ];
 
+// Native quick menu keeps the same complete feature set as the web sidebar.
+// Keep this separate from MENU_SECTIONS so the web layout/cards remain unchanged.
+const MOBILE_MENU_SECTIONS = [
+  {
+    title: 'Main',
+    items: [
+      { label: 'Home', icon: 'home-outline', screen: 'Home', iconStyle: 'orange' },
+      { label: 'Post News', icon: 'add-circle-outline', screen: 'Add News', iconStyle: 'blue' },
+      { label: 'Profile', icon: 'person-circle-outline', screen: 'Profile', iconStyle: 'purple' },
+      { label: 'My News', icon: 'newspaper-outline', screen: 'My News', iconStyle: 'teal', badge: 'New' },
+      { label: 'My Network', icon: 'people-outline', screen: 'My Network', iconStyle: 'green' },
+    ],
+  },
+  {
+    title: 'Finance',
+    items: [
+      { label: 'Wallet', icon: 'wallet-outline', screen: 'Wallet', iconStyle: 'amber' },
+      { label: 'Withdraw', icon: 'cash-outline', screen: 'Withdraw', iconStyle: 'orange' },
+      { label: 'Subscription Plans', icon: 'diamond-outline', screen: 'Subscription Plans', iconStyle: 'pink' },
+      { label: 'My Subscription', icon: 'layers-outline', screen: 'My Subscriptions', iconStyle: 'pink' },
+      { label: 'Quiz Subscription Plans', icon: 'checkbox-outline', screen: 'My Quiz Subscription', iconStyle: 'pink' },
+      { label: 'Ads Subscription Plans', icon: 'trending-up-outline', screen: 'AdPlans', iconStyle: 'pink' },
+      { label: 'Ecom Subscription Plans', icon: 'bag-handle-outline', screen: 'My Ecom Subscription', iconStyle: 'pink' },
+    ],
+  },
+  {
+    title: 'Content',
+    items: [
+      { label: 'e-Paper', icon: 'document-text-outline', screen: 'e-Paper', iconStyle: 'indigo' },
+      { label: 'Live Streaming', icon: 'radio-outline', screen: 'Live Streaming', iconStyle: 'red', badge: 'LIVE', badgeColor: '#16a34a' },
+      { label: 'Certification', icon: 'ribbon-outline', screen: 'Certification', iconStyle: 'cyan' },
+      { label: 'My Attempts', icon: 'list-outline', screen: 'MyAttempts', iconStyle: 'cyan' },
+      { label: 'Notifications', icon: 'notifications-outline', screen: 'Notifications', iconStyle: 'green', badge: '0', badgeColor: '#e11d48' },
+    ],
+  },
+  {
+    title: 'Marketplace',
+    items: [
+      { label: 'Sell Product', icon: 'cloud-upload-outline', screen: 'Sell', iconStyle: 'farmGreen' },
+      { label: 'My Ecom Product', icon: 'storefront-outline', screen: 'CommerceAdsCenter', iconStyle: 'farmGreen' },
+      { label: 'Ecom Enquiries', icon: 'chatbubbles-outline', screen: 'MyEnquiries', mobileParams: { type: 'ecom' }, iconStyle: 'orange' },
+      { label: 'Ads Enquiries', icon: 'megaphone-outline', screen: 'MyEnquiries', mobileParams: { type: 'ads' }, iconStyle: 'orange' },
+    ],
+  },
+  {
+    title: 'Advertisement',
+    items: [
+      { label: 'Advertisement Post', icon: 'megaphone-outline', screen: 'Advertise', iconStyle: 'orange' },
+      { label: 'Advertisement Subscription Plans', icon: 'pricetags-outline', screen: 'AdPlans', iconStyle: 'orange' },
+      { label: 'Advertisement Dashboard', icon: 'speedometer-outline', screen: 'MyAds', iconStyle: 'orange' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { label: 'Payment History', icon: 'document-outline', screen: 'PaymentHistory', iconStyle: 'orange' },
+      { label: 'Refer', icon: 'people-outline', screen: 'Refer', iconStyle: 'orange' },
+      { label: 'Settings', icon: 'settings-outline', screen: 'Settings', iconStyle: 'orange' },
+      { label: 'Logout', icon: 'log-out-outline', screen: '__logout__', iconStyle: 'rose', isDestructive: true },
+    ],
+  },
+];
+
 // Looping pulse used to make the Live Streaming badge/icon blink for attention
 function useBlink() {
   const anim = useRef(new Animated.Value(0)).current;
@@ -487,6 +551,7 @@ const ENQUIRY_SUBMENU = [
 const ENQUIRY_GROUP_SCREENS = ['MyEnquiries', 'AdsEnquiries'];
 // ✅ "Certification" par hover => Quiz Subscription Plans / Start Quiz / My Attempts
 const CERT_SUBMENU = [
+  { label: 'Quiz Subscription Plans', icon: 'checkbox-outline', screen: 'My Quiz Subscription' },
   { label: 'Start Quiz', icon: 'play-circle-outline', screen: 'Certification' },
   { label: 'My Attempts', icon: 'list-outline', screen: 'MyAttempts' },
 ];
@@ -1003,6 +1068,7 @@ function QuickMenuWeb({ navigation, route }) {
 function QuickMenuMobile({ navigation }) {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
+  const { isDark, theme } = useTheme();
 
   const handlePress = async (item) => {
     if (item.screen === '__logout__') {
@@ -1015,7 +1081,7 @@ function QuickMenuMobile({ navigation }) {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: theme.pageBg }]}>
       <ModuleAndroidHeader
         title="Quick Menu"
         subtitle="Access all features quickly"
@@ -1026,9 +1092,9 @@ function QuickMenuMobile({ navigation }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 80 }]}
       >
-        {MENU_SECTIONS.map((section) => (
+        {MOBILE_MENU_SECTIONS.map((section) => (
           <View key={section.title}>
-            <Text style={styles.sectionLabel}>{section.title}</Text>
+            <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>{section.title}</Text>
             {section.items.map((item) => {
               const style = item.isDestructive ? ICON_STYLES.rose : UNIFORM_ICON;
               const isEcome = item.screen === 'Ecome';
@@ -1036,28 +1102,28 @@ function QuickMenuMobile({ navigation }) {
               return (
                 <TouchableOpacity
                   key={item.label}
-                  style={[styles.listItem, isEcome && styles.ecomeItem, isLive && styles.liveItem]}
+                  style={[styles.listItem, isDark && styles.listItemDark, isEcome && (isDark ? styles.ecomeItemDark : styles.ecomeItem), isLive && (isDark ? styles.liveItemDark : styles.liveItem)]}
                   onPress={() => handlePress(item)}
                   activeOpacity={0.6}
                 >
                              {isLive ? (
                     <BlinkBadge style={styles.iconWrap}>
-                      <Ionicons name={item.icon} size={30} color={style.color} />
+                      <Ionicons name={item.icon} size={30} color={isDark ? theme.textSecondary : style.color} />
                     </BlinkBadge>
                   ) : (
                     <View style={styles.iconWrap}>
-                      <Ionicons name={item.icon} size={30} color={style.color} />
+                    <Ionicons name={item.icon} size={30} color={isDark ? theme.textSecondary : style.color} />
                     </View>
                   )}
                                     <View style={{ flex: 1, justifyContent: 'center', alignSelf: 'stretch' }}>
-                    <Text style={[styles.label, item.isDestructive && styles.labelDestructive, isEcome && styles.ecomeLabel, isLive && styles.liveLabel]}>
+                    <Text style={[styles.label, { color: theme.text }, item.isDestructive && styles.labelDestructive, isEcome && (isDark ? styles.ecomeLabelDark : styles.ecomeLabel), isLive && (isDark ? styles.liveLabelDark : styles.liveLabel)]}>
                       {item.label}
                     </Text>
                     {isEcome && (
-                      <Text style={styles.ecomeDesc}>Buy, sell or rent e-commerce resources</Text>
+                      <Text style={[styles.ecomeDesc, isDark && styles.darkSecondaryText]}>Buy, sell or rent e-commerce resources</Text>
                     )}
                     {isLive && (
-                      <Text style={styles.liveDesc}>Tap to go live or watch now</Text>
+                      <Text style={[styles.liveDesc, isDark && styles.darkSecondaryText]}>Tap to go live or watch now</Text>
                     )}
                   </View>
                   {item.badge && (
@@ -1152,6 +1218,7 @@ const styles = StyleSheet.create({
   gap: 13, 
   marginBottom: 2 
 },
+  listItemDark: { backgroundColor: '#131c31', borderRadius: 8 },
   ecomeItem: {
     backgroundColor: '#f0fdf4',
     borderWidth: 1,
@@ -1165,6 +1232,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: FONT_FAMILY,
   },
+  ecomeItemDark: { backgroundColor: '#172a2a', borderColor: '#166534' },
+  ecomeLabelDark: { color: '#86efac' },
+  liveItemDark: { backgroundColor: '#271827', borderColor: '#9f1239' },
+  liveLabelDark: { color: '#fda4af' },
+  darkSecondaryText: { color: '#cbd5e1' },
   ecomeDesc: { 
     fontSize: 11, 
     color: '#4ade80', 

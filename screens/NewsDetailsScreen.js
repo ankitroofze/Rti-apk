@@ -24,11 +24,12 @@ import { normalizeStoryItem, dedupeStories } from '../utils/storyHelpers';
 import { MediaLogo } from '../components/MediaBrandOverlay';
 import NewsFrameOverlay, { getLowerBannerHeight } from '../components/NewsFrameOverlay';
 import { frameOptsFromStory, exportOptsFromStory, imageFrameOptsFromStory } from '../utils/videoWithMusic';
-import { shareNewsPackage, shareNewsLink } from '../utils/shareNews';
+import { shareNewsPackage, shareNewsLink, getBackendShareUrl } from '../utils/shareNews';
 import SocialShareModal from '../components/SocialShareModal';
 import useFramedImageCapture from '../components/useFramedImageCapture';
 import { useToast } from '../components/ui/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { getSiteCopy } from '../constants/siteCopy';
 import { getFrameTemplate } from '../constants/frameTemplates';
 import AppNavbar from '../components/AppNavbar';
@@ -208,6 +209,7 @@ function normalizeArticle(rawArticle) {
     : (safeImage ? [safeImage] : []);
   return {
     id: article.id || 'news-details-fallback',
+    url: article.url || article.share_url || article.share_link || article.shareUrl || article.public_url || article.canonical_url || article.permalink || article.link || article.image_url || article.media_url || article.image || (Array.isArray(article.images) ? article.images[0] : '') || '',
     title: article.title || 'News Details',
     subtitle: stripHtml(article.subtitle || ''),
     excerpt: stripHtml(article.excerpt || article.subtitle || article.description || ''),
@@ -583,6 +585,8 @@ function CommentThreadItem({
 }
 
 export default function NewsDetailsScreen({ route, navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { width } = useWindowDimensions();
   const responsiveWidth = getResponsiveWindowWidth(width);
     const isCompactLayout = !IS_WEB || isMobileWebDevice() || responsiveWidth < 980;
@@ -829,8 +833,10 @@ export default function NewsDetailsScreen({ route, navigation }) {
         musicUrl: matchedItem.musicUrl || matchedItem.music_url || routeParamArticle.musicUrl || routeParamArticle.music_url || '',
         musicVolume: matchedItem.musicVolume ?? routeParamArticle.musicVolume,
         muteOriginal: Boolean(matchedItem.muteOriginal || routeParamArticle.muteOriginal),
-        useFrame: Boolean(matchedItem.useFrame || routeParamArticle.useFrame),
-        frameTemplate: matchedItem.frameTemplate || routeParamArticle.frameTemplate || '',
+        // Matched API item ka false/blank value authoritative hai; stale route
+        // params se null frame field ko dobara enable nahi karna.
+        useFrame: matchedItem.useFrame !== undefined ? Boolean(matchedItem.useFrame) : Boolean(routeParamArticle.useFrame),
+        frameTemplate: matchedItem.frameTemplate !== undefined ? (matchedItem.frameTemplate || '') : (routeParamArticle.frameTemplate || ''),
         frameMerged: matchedItem.frameMerged ?? routeParamArticle.frameMerged,
         author_profile_image:
           matchedItem.author_profile_image ||
@@ -1098,7 +1104,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
 
   const handleShareMediaPackage = useCallback(async () => {
     try {
-      const articleLink = article.url ? String(article.url) : `https://rtinews.in/news/${encodeURIComponent(article.id || article.title || 'story')}`;
+      const articleLink = getBackendShareUrl(article) || `https://rtinews.in/news/${encodeURIComponent(article.id || article.title || 'story')}`;
       const brandedVideo = article.branded_video || article.brandedVideo;
       const kind = shareMediaKind || 'none';
       const mediaUrl = kind === 'video' ? (brandedVideo || effectiveVideoUri) : (kind === 'image' ? shareImageUrl : '');
@@ -1273,8 +1279,8 @@ export default function NewsDetailsScreen({ route, navigation }) {
   }, [article, navigation]);
 
   const postLink = useMemo(() => (
-    article.url ? String(article.url) : `https://rtinews.in/news/${encodeURIComponent(article.id || 'story')}`
-  ), [article.url, article.id]);
+    getBackendShareUrl(article) || `https://rtinews.in/news/${encodeURIComponent(article.id || 'story')}`
+  ), [article, article.id]);
 
   const closeMoreMenu = useCallback(() => {
     setShowMoreMenu(false);
@@ -1471,7 +1477,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
   }, [resolvedAuthorImage, authorProfileImageUri, article.author_profile_image]);
 
   const page = (
-    <View style={styles.screenShell}>
+    <View style={[styles.screenShell, nativeDark && { backgroundColor: theme.pageBg }]}>
       {IS_WEB ? <AppNavbar navigation={navigation} activeScreen={null} /> : null}
       {!IS_WEB ? (
         <AppNavbar navigation={navigation} activeScreen={null} hideBottomBar={true} />
@@ -1505,7 +1511,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
               </View>
             ) : null}
             <View style={styles.storyColumn}>
-                   <View style={[styles.storyCardShell, isCompactLayout && styles.storyCardShellCompact]}>
+                   <View style={[styles.storyCardShell, isCompactLayout && styles.storyCardShellCompact, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <TouchableOpacity
                   style={styles.backButton}
                   onPress={() => { if (navigation?.canGoBack?.()) navigation.goBack(); else navigation?.navigate?.('Home'); }}
@@ -1646,6 +1652,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       key={effectiveVideoUri}
                       images={[]}
                       video={effectiveVideoUri}
+                      brandedVideo={article.branded_video || article.brandedVideo || ''}
                       musicUrl={article.musicUrl}
                       voiceUri={article.voiceUri || article.voice_url || null}
                       musicVolume={article.musicVolume}
@@ -1653,7 +1660,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       width={Math.max(1, heroWrapWidth || Math.min(responsiveWidth - (isCompactLayout ? 32 : 64), 668))}
                       maxHeight={heroFrameHeight}
                       // frame overlay ho to seek bar / controls banner ke UPAR rahein, neeche chhupein nahi
-                      bannerH={article.useFrame && heroWrapWidth > 0 ? getLowerBannerHeight(getFrameTemplate(article.frameTemplate), heroWrapWidth) : 0}
+                      bannerH={article.useFrame && article.frameTemplate && heroWrapWidth > 0 ? getLowerBannerHeight(getFrameTemplate(article.frameTemplate), heroWrapWidth) : 0}
                       // download me frame + music dono judein
                       frame={frameOptsFromStory(article)}
                       downloadable
@@ -1712,7 +1719,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                   )}
                   {framedCaptureHost}
                   {/* Frame: image par hamesha; video par tab jab user ne useFrame choose kiya ho */}
-                  {article.useFrame && !isFilePost && heroWrapWidth > 0 && (canPlayVideo || Boolean(heroImageSource?.uri)) ? (
+                  {article.useFrame && article.frameTemplate && !isFilePost && heroWrapWidth > 0 && (canPlayVideo || Boolean(heroImageSource?.uri)) ? (
                     <NewsFrameOverlay
                       width={heroWrapWidth}
                       height={(!canPlayVideo && article.images.length > 1) ? heroFrameHeight + 26 : heroFrameHeight}

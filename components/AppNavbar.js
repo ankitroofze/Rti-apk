@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from '../contexts/ThemeContext';
 import { subscribeBadgeRefresh } from '../utils/Pushnotifications';
 import useLiveRefresh from '../utils/useLiveRefresh';
 import { getSiteCopy } from '../constants/siteCopy';
@@ -524,6 +525,8 @@ const GALLERY_LABEL_KEY = { create: 'post', liveStreaming: 'live', ePaper: 'ePap
 
 function GallerySlider({ handleNavigate, handleHomeShortcut }) {
   const { language } = useLanguage();
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const hc = useMemo(() => getHeaderCopy(language), [language]);
   return (
     <ScrollView
@@ -549,7 +552,7 @@ function GallerySlider({ handleNavigate, handleHomeShortcut }) {
             </View>
             {item.isLive && <LiveDot style={styles.galleryLiveDot} />}
           </View>
-          <Text style={styles.galleryItemLabel} numberOfLines={1}>
+          <Text style={[styles.galleryItemLabel, nativeDark && { color: theme.text }]} numberOfLines={1}>
             {hc[GALLERY_LABEL_KEY[item.labelKey]] || item.label}
           </Text>
         </TouchableOpacity>
@@ -564,10 +567,12 @@ function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
   const { width } = useWindowDimensions();
   const isNarrow = getResponsiveWindowWidth(width) < 480;
   const { language } = useLanguage();
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const hc = useMemo(() => getHeaderCopy(language), [language]);
 
   return (
-    <View style={[styles.mobileTopHeaderShell, { paddingTop: IS_WEB ? 4 : insets.top + 8 }]}>
+    <View style={[styles.mobileTopHeaderShell, { paddingTop: IS_WEB ? 4 : insets.top + 8 }, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
       <View style={styles.mobileTopHeader}>
         <NavbarBrand onPressHome={() => handleNavigate('Home')} subtitle={hc.brandSubtitle} compact />
         <View style={styles.mobileTopHeaderActions}>
@@ -589,6 +594,8 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const hc = useMemo(() => getHeaderCopy(language), [language]);
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const bottomPad = IS_WEB ? Math.max(insets.bottom, 4) : Math.max(insets.bottom, 10);
   const [currentProfileTier, setCurrentProfileTier] = useState(null);
 
@@ -601,10 +608,10 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
     return () => { mounted = false; };
   }, [activeScreen]);
   return (
-    <View style={[styles.mobileBottomBar, { paddingBottom: bottomPad }]}>
+    <View style={[styles.mobileBottomBar, { paddingBottom: bottomPad }, nativeDark && { backgroundColor: theme.card, borderTopColor: theme.border }]}>
       {MOBILE_NAV_ITEMS.map((item) => {
         const isActive = activeScreen === item.screen;
-        const iconColor = isActive ? '#0f172a' : '#334155';
+        const iconColor = nativeDark ? (isActive ? theme.text : theme.textSecondary) : (isActive ? '#0f172a' : '#334155');
         const iconName = isActive ? item.icon.replace('-outline', '') : item.icon;
 
            if (item.isCreateBtn) {
@@ -616,12 +623,12 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
               activeOpacity={0.85}
             >
               <LinearGradient
-                colors={['#ffffff', '#f3f4f6']}
+                colors={nativeDark ? [theme.card, theme.pageBg] : ['#ffffff', '#f3f4f6']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.mobileTabFabWrap}
               >
-                <Ionicons name="add" size={IS_WEB ? 28 : 34} color="#000000" />
+                <Ionicons name="add" size={IS_WEB ? 28 : 34} color={nativeDark ? theme.text : '#000000'} />
               </LinearGradient>
 
               <Text style={styles.mobileTabLabel} numberOfLines={1}>
@@ -665,7 +672,7 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
               />
             </View>
             <Text
-              style={[styles.mobileTabLabel, isActive && styles.mobileTabLabelActive]}
+              style={[styles.mobileTabLabel, nativeDark && { color: theme.textSecondary }, isActive && styles.mobileTabLabelActive, nativeDark && isActive && { color: theme.text }]}
               numberOfLines={1}
             >
               {hc[NAV_LABEL_TO_KEY[item.labelKey]] || copy.common[item.labelKey] || item.labelKey}

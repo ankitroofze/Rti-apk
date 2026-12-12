@@ -1223,6 +1223,8 @@ const normalizeNewsFeed = (items = []) => {
     author_subscription_plan: item.author_subscription_plan || item.authorSubscriptionPlan || null,
     author_subscription_type: item.author_subscription_type || item.authorSubscriptionType || '',
     author_mobile: item.author_mobile || item.authorMobile || item.author_phone || item.authorPhone || '',
+    // Backend-provided public/share URL ko preserve karo; sharing layer is URL ko rewrite nahi karegi.
+    url: item.url || item.share_url || item.share_link || item.shareUrl || item.public_url || item.canonical_url || item.permalink || item.link || item.image_url || item.media_url || item.image || (Array.isArray(item.images) ? item.images[0] : '') || '',
     author_area: item.author_area || item.authorArea || '',
     author_state: item.author_state || item.authorState || '',
     author_district: item.author_district || item.authorDistrict || '',
@@ -1415,8 +1417,8 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
     // backend `use_frame` (1/0) — red breaking frame lagana hai ya nahi
     useFrame: [1, '1', true, 'true'].includes(apiItem.use_frame ?? apiItem.useFrame),
     // backend `frame_template` ab file name save karta hai ('frame-glossy2.png' ...) — purani posts me id ('glossy2') hoti hai.
-    // Dono ko app ke andar id me badal dete hain; na mile to default template.
-    frameTemplate: normalizeFrameTemplateId(apiItem.frame_template ?? apiItem.frameTemplate ?? '') || 'glossy2',
+    // Backend me null aaye to blank rakho; UI/export ko default frame create nahi karna.
+    frameTemplate: normalizeFrameTemplateId(apiItem.frame_template ?? apiItem.frameTemplate ?? ''),
     // backend `music_url` = assets/music wala file name (e.g. 'krasnoshchok-...-529078.mp3') — wahi gaana video ke saath chalta hai
     musicUrl: String(apiItem.music_url ?? apiItem.musicUrl ?? '').trim(),
     musicVolume: Number.isFinite(Number(apiItem.music_volume ?? apiItem.musicVolume)) ? Number(apiItem.music_volume ?? apiItem.musicVolume) : 0.6,
@@ -1432,6 +1434,7 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
     video: (mediaType === 'Video' || isVideoExt(mediaUrl) || rawVideo) && (rawVideo || mediaUrl) ? resolveMediaUrl(rawVideo || mediaUrl) : null,
     file: mediaType === 'File' && mediaUrl ? { uri: mediaUrl, name: apiItem.media_name || 'file' } : null,
     author_name: author.name || apiItem.author_name || 'RTI News',
+    url: apiItem.url || apiItem.share_url || apiItem.share_link || apiItem.shareUrl || apiItem.public_url || apiItem.canonical_url || apiItem.permalink || apiItem.link || apiItem.image_url || apiItem.media_url || apiItem.image || (Array.isArray(apiItem.images) ? apiItem.images[0] : '') || '',
     author_profile_image: author.profile_image_url || author.profile_image || '',
     // Keep subscription details with the author so all clients can apply the
     // same Premium Plan-only badge rule to an existing post.
@@ -1611,6 +1614,7 @@ const normalizeUserNewsItems = (items = []) => {
       district: item.district || '',
       taluka: item.taluka || '',
       author_name: item.author_name || item.createdByName || item.createdBy || 'RTI News',
+      url: item.url || item.share_url || item.share_link || item.shareUrl || item.public_url || item.canonical_url || item.permalink || item.link || item.image_url || item.media_url || item.image || (Array.isArray(item.images) ? item.images[0] : '') || '',
       author_profile_image: item.author_profile_image || item.authorProfileImage || item.createdByProfileImage || item.profile_image || '',
       author_has_blue_tick: Boolean(item.author_has_blue_tick || item.authorHasBlueTick || item.createdByBlueTick || false),
       author_is_premium: Boolean(item.author_is_premium || item.createdByPremium || false),
@@ -3193,7 +3197,7 @@ export const UserStore = {
         const quizCountRaw = p.quiz_count ?? p.quizCount ?? p.attempts ?? p.no_of_quiz ?? p.total_quiz ?? p.quiz_limit;
         const quizCount = quizCountRaw !== undefined && quizCountRaw !== null ? Number(quizCountRaw) : null; // null = unlimited/unspecified
         return {
-          id: p.id ?? p.plan_id,
+          id: p.id,
           label: p.title || p.plan_name || p.name || `${days} Day${days > 1 ? 's' : ''}`,
           price: Number(p.price ?? 0),
           duration,
@@ -3202,7 +3206,7 @@ export const UserStore = {
           perMonth: days > 0 ? Math.round((Number(p.price ?? 0) / days) * 30) : Number(p.price ?? 0),
           quizCount,
         };
-      });
+      }).filter((plan) => plan.id !== undefined && plan.id !== null);
     } catch { return []; }
   },
 
@@ -3210,8 +3214,13 @@ export const UserStore = {
   createQuizSubscriptionOrder: async ({ planId }) => {
     try {
       const orderResult = await AuthAPI.purchaseQuizSubscription({ planId });
-      if (!orderResult?.ok) return { ok: false, message: orderResult?.message || 'Unable to create order.' };
-      return { ok: true, razorpay: orderResult.razorpay };
+      if (!orderResult?.ok) return orderResult;
+      return {
+        ok: true,
+        status: orderResult.status,
+        razorpay: orderResult.razorpay,
+        payment_id: orderResult.payment_id,
+      };
     } catch {
       return { ok: false, message: 'Unable to create order.' };
     }
@@ -3226,7 +3235,7 @@ export const UserStore = {
         razorpay_order_id, razorpay_payment_id, razorpay_signature,
       });
       if (!verifyRes?.ok) {
-        return { ok: false, message: verifyRes?.message || 'Payment verification failed.' };
+        return verifyRes;
       }
       refreshAdsVisibility().catch(() => { });   // plan badla — hide_ads dobara check
       if (!user) return { ok: true }; // server par verify ho chuka hai

@@ -4,7 +4,7 @@
 //   - Upar: Active subscription card (agar active ho)
 //   - Niche: "Our Plans" grid with direct checkout
 // ─────────────────────────────────────────────────────────
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '../components/ui/ToastProvider';
 import { UserStore } from '../store/UserStore';
 import { openRazorpayCheckout } from '../utils/razorpayCheckout';
@@ -21,12 +21,6 @@ const FEATURES = [
 // Static fallback (backend response na aane tak) — quizCount = is plan me kitne quiz
 // attempts milte hain. Ek baar quizCount khatam ho jaaye to expiry baaki hone ke bawajood
 // dobara subscription lena padega (see UserStore.hasActiveQuizSubscription).
-const PLANS = [
-  { id: '1', label: '1 Month',  price: 299, duration: 1, unit: 'month',  tag: null,         quizCount: 5 },
-  { id: '2', label: '2 Months', price: 399, duration: 2, unit: 'months', tag: 'Popular',     quizCount: 12 },
-  { id: '3', label: '3 Months', price: 499, duration: 3, unit: 'months', tag: 'Best Value',  quizCount: 20 },
-];
-
 // Backend/static plan shape -> shared UI ka common plan shape
 const toUiPlan = (plan) => ({
   id: plan.id,
@@ -50,11 +44,12 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
   const subject    = route?.params?.subject ?? null;
   const difficulty = route?.params?.difficulty ?? null;
 
-  const [plans, setPlans]               = useState(PLANS); // static fallback until backend responds
-  const [selectedPlan, setSelectedPlan] = useState(PLANS[1].id);
+  const [plans, setPlans]               = useState([]);
+  const [selectedPlanId, setSelectedPlanId] = useState(null);
   const [loading, setLoading]           = useState(false);
   const [plansLoading, setPlansLoading] = useState(true);
   const [processingPlanId, setProcessingPlanId] = useState(null);
+  const purchaseInFlight = useRef(false);
 
   // Active quiz subscription state
   const [userSub, setUserSub]           = useState(null);
@@ -62,18 +57,24 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
   const [subLoading, setSubLoading]     = useState(true);
   const [remainingCount, setRemainingCount] = useState(null); // null = no existing / unlimited-legacy sub
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const backendPlans = await UserStore.getQuizSubscriptionPlans();
-      if (active && backendPlans.length) {
-        setPlans(backendPlans);
-        setSelectedPlan(backendPlans[1]?.id ?? backendPlans[0]?.id);
-      }
-      if (active) setPlansLoading(false);
-    })();
-    return () => { active = false; };
+  const loadPlans = useCallback(async () => {
+    setPlansLoading(true);
+    const backendPlans = await UserStore.getQuizSubscriptionPlans();
+    setPlans(backendPlans);
+    setSelectedPlanId((currentId) => (
+      backendPlans.some((plan) => plan.id === currentId) ? currentId : (backendPlans[0]?.id ?? null)
+    ));
+    setPlansLoading(false);
+    return backendPlans;
   }, []);
+
+  useEffect(() => {
+    loadPlans().catch(() => {
+      setPlans([]);
+      setSelectedPlanId(null);
+      setPlansLoading(false);
+    });
+  }, [loadPlans]);
 
   // Active subscription details fetch karo
   const loadUserSub = useCallback(async () => {
@@ -101,35 +102,56 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
   }, [loadUserSub]);
 
   const doSubscribe = useCallback(async (plan) => {
-    setProcessingPlanId(plan?.id ?? null);
-    if (!plan) return;
+    if (purchaseInFlight.current || plan?.id === undefined || plan?.id === null) return;
+    const currentPlan = plans.find((item) => item.id === plan.id);
+    if (!currentPlan) {
+      showPopup('This plan is no longer available. Please refresh and try again.', 'error');
+      await loadPlans();
+      return;
+    }
+    purchaseInFlight.current = true;
+    setProcessingPlanId(currentPlan.id);
     setLoading(true);
     try {
-      const orderRes = await UserStore.createQuizSubscriptionOrder({ planId: plan.id });
+      const orderRes = await UserStore.createQuizSubscriptionOrder({ planId: currentPlan.id });
       if (!orderRes?.ok) {
-        setLoading(false);
-        showPopup(orderRes?.message || 'Unable to start payment. Please try again.', 'error');
+        if (orderRes.status === 422 && orderRes.code === 'quiz_plan_unavailable') {
+          await loadPlans();
+          showPopup('This plan is no longer available. Please refresh and try again.', 'error');
+        } else if (orderRes.status === 401 || orderRes.isAuth) {
+          showPopup('Your session has expired. Please login again.', 'error');
+        } else if (orderRes.status === 502) {
+          showPopup('Razorpay order creation failed. Please try again.', 'error');
+        } else {
+          showPopup('Unable to start payment. Please try again.', 'error');
+        }
         return;
       }
 
-      await openRazorpayCheckout(orderRes.razorpay, 'quiz', {
+      const razorpay = orderRes.razorpay;
+      if (!razorpay?.key || !razorpay?.order_id || razorpay?.amount == null || !razorpay?.currency) {
+        showPopup('Razorpay order creation failed. Please try again.', 'error');
+        return;
+      }
+
+      await openRazorpayCheckout(razorpay, 'quiz', {
         onVerified: async (response) => {
           const verifyRes = await UserStore.verifyQuizPayment({
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
             razorpay_signature: response.razorpay_signature,
-            plan,
+            plan: currentPlan,
           });
-          setLoading(false);
 
           if (!verifyRes?.ok) {
-            showPopup(verifyRes?.message || 'Payment verification failed.', 'error');
+            showPopup(verifyRes?.isAuth ? 'Your session has expired. Please login again.' : 'Payment verification failed.', 'error');
             return;
           }
 
           showPopup('Quiz Subscription activated! You can now attempt all quizzes.', 'success');
-          // Reload active subscription state
-          loadUserSub();
+          // Refresh both server-backed plans and the user's subscription state.
+          await loadPlans();
+          await loadUserSub();
           if (quizItem) {
             navigation.replace('AttemptQuiz', { quiz: quizItem, subject, difficulty });
           } else {
@@ -137,25 +159,26 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
           }
         },
         onVerifyError: async () => {
-          setLoading(false);
           showPopup('Payment received but verification is pending. Please check My Subscriptions or contact support.', 'error');
         },
         onFailed: async (errorInfo) => {
-          setLoading(false);
           await UserStore.markPaymentFailed(
             errorInfo.razorpay_order_id,
             errorInfo.error_code,
             errorInfo.error_description,
             'quiz'
           );
-          showPopup(errorInfo.error_description || 'Payment failed or cancelled.', 'error');
+          showPopup(errorInfo.cancelled ? 'Payment cancelled. Please try again.' : 'Payment failed. Please try again.', 'error');
         },
       });
-    } catch (e) {
+    } catch {
+      showPopup('Unable to start payment. Please try again.', 'error');
+    } finally {
+      purchaseInFlight.current = false;
+      setProcessingPlanId(null);
       setLoading(false);
-      showPopup('Something went wrong. Please try again.', 'error');
     }
-  }, [navigation, quizItem, subject, difficulty, showPopup, loadUserSub]);
+  }, [plans, navigation, quizItem, subject, difficulty, showPopup, loadUserSub, loadPlans]);
 
   const handlePay = useCallback((uiPlan) => {
     const plan = plans.find((p) => p.id === uiPlan.id);
@@ -217,8 +240,8 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
       heroSubtitle={heroSubtitle}
       loading={plansLoading}
       plans={plans.map(toUiPlan)}
-      selectedPlanId={selectedPlan}
-      onSelectPlan={(plan) => setSelectedPlan(plan.id)}
+      selectedPlanId={selectedPlanId}
+      onSelectPlan={(plan) => setSelectedPlanId(plan.id)}
       statusCard={statusCard}
       onPay={loading ? undefined : handlePay}
       payLabel="Pay Now"

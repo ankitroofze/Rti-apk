@@ -12,6 +12,7 @@ import { MODULE_HEADER_HEIGHT_WEB, HEADER_BG_IMAGE } from '../constants/subscrip
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
 import AppNavbar from '../components/AppNavbar';
+import { useTheme } from '../contexts/ThemeContext';
 
 const PAGE_SIZE = 10;
 
@@ -454,6 +455,8 @@ heroCard: {
 });
 
 export default function WalletScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const insets = useSafeAreaInsets();
   // Jahan se Wallet khola gaya wahi back par khule: 'Profile' / 'QuickMenu' / 'Settings'
   const returnTo = route?.params?.returnTo || 'QuickMenu';
@@ -766,7 +769,7 @@ export default function WalletScreen({ navigation, route }) {
   // MOBILE LAYOUT — clean minimal design
   // ══════════════════════════════════════════════════════════════════════════
   return (
-    <View style={m.root}>
+    <View style={[m.root, nativeDark && { backgroundColor: theme.pageBg }]}>
 
      <ModuleMobileHeader
       title="Wallet"

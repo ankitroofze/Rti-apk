@@ -19,6 +19,8 @@ const FramedExportView = forwardRef(function FramedExportView({ imageUri, frame 
   const bannerH = tpl ? Math.round(EXPORT_W / tpl.aspect) : 0;
   const title = squash(frame?.title);
   const desc = squash(frame?.description);
+  const username = squash(frame?.username);
+  const location = squash(frame?.location);
 
   return (
     <View ref={ref} collapsable={false} style={st.box}>
@@ -44,6 +46,12 @@ const FramedExportView = forwardRef(function FramedExportView({ imageUri, frame 
           })}
         </>
       ) : null}
+      {username || location ? (
+        <View style={st.watermark}>
+          {username ? <Text numberOfLines={1} style={st.watermarkName}>@{username.replace(/^@+/, '')}</Text> : null}
+          {location ? <Text numberOfLines={1} style={st.watermarkLocation}>{location}</Text> : null}
+        </View>
+      ) : null}
       {/* ✅ logo top-left — news card ke MediaLogo jaisa, share / download image me bhi dikhe */}
       <MediaLogo size={64} />
     </View>
@@ -54,4 +62,7 @@ export default FramedExportView;
 
 const st = StyleSheet.create({
   box: { width: EXPORT_W, height: EXPORT_H, backgroundColor: '#0f172a', overflow: 'hidden' },
+  watermark: { position: 'absolute', right: 10, bottom: 58, maxWidth: 260, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.62)' },
+  watermarkName: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  watermarkLocation: { color: '#e5e7eb', fontSize: 11, marginTop: 2 },
 });

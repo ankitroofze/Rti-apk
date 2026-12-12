@@ -19,6 +19,7 @@ import { useToast, useBusy } from '../components/ui/ToastProvider';
 import CertificationStyles from '../styles/CertificationStyles';
 import { UserStore } from '../store/UserStore';
 import { getQuizResultTier, getScoreText } from '../utils/quizResultLogic';
+import { useTheme } from '../contexts/ThemeContext';
 
 const TYPE_LABEL = {
   practice: 'Practice',
@@ -27,6 +28,8 @@ const TYPE_LABEL = {
 };
 
 export default function MyAttemptsScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'MyAttempts');
   const { showToast } = useToast();
@@ -121,7 +124,7 @@ const handleDownload = (item) => {
   if (redirectingToSidebar) return null;
 
   return (
-    <View style={[CertificationStyles.root]}>
+    <View style={[CertificationStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       {Platform.OS === 'web' ? (
         <ModuleWebHeader title="My Attempts" navigation={navigation} />

@@ -47,7 +47,8 @@ import ShareBrandFrame from './ShareBrandFrame';
 import FramedExportView from './FramedExportView';
 import SocialShareModal from './SocialShareModal';
 import { useLanguage } from '../contexts/LanguageContext';
-import { shareNewsLink, shareNewsPackage, getMyReferralCode } from '../utils/shareNews';
+import { useTheme } from '../contexts/ThemeContext';
+import { shareNewsLink, shareNewsPackage, getMyReferralCode, getBackendShareUrl } from '../utils/shareNews';
 import { exportOptsFromStory, toCorsSafeMediaUrl } from '../utils/videoWithMusic';
 import {
   applyEditedComment,
@@ -469,13 +470,15 @@ function VideoPopupModal({ uri, title, onClose }) {
 // TrendingCard Component
 // ─────────────────────────────────────────────
 function TrendingCard({ item, onPress, onLike, onOpenComments, onShare, currentUserEmail }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const liked = currentUserEmail && Array.isArray(item.liked_by) && item.liked_by.includes(currentUserEmail);
   // video wali news me `image` sirf random placeholder hota hai — isliye video ka asli frame dikhao
   const trendVideoUri = String(typeof item.video === 'string' ? item.video : item.video?.uri || '').trim();
   const isVideoItem = item.mediaType === 'Video' && Boolean(trendVideoUri);
   const trendDocFile = item.mediaType === 'File' ? getPostFile(item) : null;
   return (
-    <TouchableOpacity style={styles.trndCard} onPress={() => onPress(item)} activeOpacity={0.85}>
+    <TouchableOpacity style={[styles.trndCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => onPress(item)} activeOpacity={0.85}>
       {trendDocFile ? (
         <View style={[styles.trndCardImg, { overflow: 'hidden' }]}>
           <DocumentThumb file={trendDocFile} title={item.title} showName={false} />
@@ -507,7 +510,7 @@ function TrendingCard({ item, onPress, onLike, onOpenComments, onShare, currentU
       <View style={styles.trndCategoryChip}>
         <Text style={styles.trndCategoryChipText}>{item.category || 'News'}</Text>
       </View>
-      <Text style={styles.trndCardTitle} numberOfLines={2}>{item.title}</Text>
+      <Text style={[styles.trndCardTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{item.title}</Text>
       <View style={styles.trndCardActions}>
         <TouchableOpacity style={styles.trndActionBtn} onPress={() => onLike(item)}>
           <Feather name="heart" size={12} color={liked ? '#e11d48' : '#94a3b8'} />
@@ -530,9 +533,11 @@ function TrendingCard({ item, onPress, onLike, onOpenComments, onShare, currentU
 // NewsSectionBlock Component
 // ─────────────────────────────────────────────
 function NewsSectionBlock({ title, items, onPress, onLike, onOpenComments, onShare, currentUserEmail }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   if (!items.length) return null;
   return (
-    <View style={styles.sectionBlockCard}>
+    <View style={[styles.sectionBlockCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={styles.sectionBlockHeader}>
         <Text style={styles.sectionBlockTitle}>{title}</Text>
       </View>
@@ -635,6 +640,8 @@ function NewsFeedCardInner({
 }) {
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { isLoggedIn } = useAuth();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast, showPopup } = useToast();
   const showLoginToast = showToast;
   const isScreenFocused = useIsFocused();
@@ -1073,7 +1080,7 @@ function NewsFeedCardInner({
     .filter((u) => isValidImageUrl(u) && !String(u).includes('picsum.photos'));
   const hasImageGallery = galleryImages.length > 1;
   // ✅ Breaking-news red frame: sirf tab jab user ne news add karte time frame select kiya ho
-  const framed = Boolean(story.useFrame) && !isAdStory && !isFileAttachment && (canPlayVideo || Boolean(safeImage));
+  const framed = Boolean(story.useFrame && story.frameTemplate) && !isAdStory && !isFileAttachment && (canPlayVideo || Boolean(safeImage));
   // Kaunsa template (glossy / bar / banner) — backend `frame_template`; purani news => default template
   const frameTpl = getFrameTemplate(story.frameTemplate);
   const frameWin = getFrameWindow(frameTpl);
@@ -1101,12 +1108,13 @@ function NewsFeedCardInner({
     if (story.file?.uri) Linking.openURL(story.file.uri).catch(() => {});
   };
   const postLink = useMemo(() => {
-    if (story.url) return String(story.url);
+    const backendUrl = getBackendShareUrl(story);
+    if (backendUrl) return backendUrl;
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(window.location.hostname)) {
       return `${window.location.origin}/news/${encodeURIComponent(story.id || 'story')}`;
     }
     return `https://rtinews.in/news/${encodeURIComponent(story.id || 'story')}`;
-  }, [story.id, story.url]);
+  }, [story]);
 
   // ✅ Single image (news + ads): poori image apne asli ratio me dikhe — crop / zoom nahi
   const singleFitImage = !framed && !canPlayVideo && !isFileAttachment && !hasImageGallery && Boolean(safeImage);
@@ -1840,7 +1848,7 @@ const handleLike = async () => {
           )}
         </View>
       ) : null}
-           <View ref={cardRef} collapsable={false} style={[styles.storyCardShell, Platform.OS !== 'web' && styles.androidStoryCardShell, altShade && styles.storyCardShellAlt]}>
+           <View ref={cardRef} collapsable={false} style={[styles.storyCardShell, Platform.OS !== 'web' && styles.androidStoryCardShell, altShade && styles.storyCardShellAlt, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}> 
 
         {/* ── Ad Top Box ── */}
         <View style={styles.adTopBox}>
@@ -1864,7 +1872,7 @@ const handleLike = async () => {
           
           <View style={styles.storyAuthorTextWrap}>
             <View style={styles.storyAuthorNameRow}>
-              <Text style={styles.storyAuthorName} numberOfLines={1}>{story.author_name || 'Unknown'}</Text>
+            <Text style={[styles.storyAuthorName, nativeDark && { color: theme.text }]} numberOfLines={1}>{story.author_name || 'Unknown'}</Text>
               {authorHasBlueTick ? <VerifiedBadge size={18} iconSize={11} /> : null}
             </View>
             
@@ -1901,17 +1909,17 @@ const handleLike = async () => {
           {/* ── Follow Button ── */}
        {hasFollowTarget && !isOwnStory ? (
             <TouchableOpacity
-              style={styles.storyFollowBtnWrap}
+              style={[styles.storyFollowBtnWrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.border }]}
               onPress={handleToggleFollowAuthor}
               activeOpacity={0.84}
             >
-              <View style={styles.storyFollowBtn}>
+              <View style={[styles.storyFollowBtn, nativeDark && { backgroundColor: theme.card }]}> 
                 <Ionicons
                   name={isFollowingAuthor ? 'person' : 'person-add-outline'}
                   size={14}
-                  color="#dc2626"
+                  color={nativeDark ? theme.accent : '#dc2626'}
                 />
-                <Text style={styles.storyFollowBtnText}>
+                <Text style={[styles.storyFollowBtnText, nativeDark && { color: theme.accent }]}> 
                   {isFollowingAuthor ? 'Following' : 'Follow'}
                 </Text>
               </View>
@@ -1954,6 +1962,7 @@ const handleLike = async () => {
               key={effectiveVideoUri}
               images={[]}
               video={effectiveVideoUri}
+              brandedVideo={story.branded_video || story.brandedVideo || ''}
               musicUrl={story.musicUrl}
               voiceUri={story.voiceUri || story.voice_url || null}
               musicVolume={story.musicVolume}
@@ -2148,7 +2157,7 @@ const handleLike = async () => {
         {/* ── Headline + Excerpt (ab media ke niche, FB layout) ── */}
         <View style={styles.storyContentWrap}>
           <TouchableOpacity onPress={() => { if (!handleAdPress()) onOpenDetails(story); }} activeOpacity={0.88}>
-            <Text style={styles.storyHeadlineText} numberOfLines={2} ellipsizeMode="tail">{story.title}</Text>
+            <Text style={[styles.storyHeadlineText, nativeDark && { color: theme.text }]} numberOfLines={2} ellipsizeMode="tail">{story.title}</Text>
            
           </TouchableOpacity>
           {/* Excerpt aur description aksar same text hote hain -- sirf EK block (ek hi View More) dikhao */}
@@ -2158,18 +2167,18 @@ const handleLike = async () => {
             const useDesc = de.length >= ex.length;
             const shown = useDesc ? de : ex;
             if (!shown || isAdStory) return null; // ads me description / View More nahi
-            return <InlineReadMore text={shown} style={useDesc ? styles.storyDescriptionText : styles.storyExcerptText} onPress={() => { if (!handleAdPress()) onOpenDetails(story); }} />;
+            return <InlineReadMore text={shown} style={[useDesc ? styles.storyDescriptionText : styles.storyExcerptText, nativeDark && { color: theme.textSecondary }]} onPress={() => { if (!handleAdPress()) onOpenDetails(story); }} />;
           })()}
         </View>
 
       
 
         {/* ── Like / Comment / Share — Shuru-style bordered pill buttons ── */}
-        <View style={styles.singleActionRow}>
+        <View style={[styles.singleActionRow, nativeDark && { borderTopColor: theme.border, borderBottomColor: theme.border }]}>
           {!isAdStory ? (
             <View style={[styles.singleActionItem, styles.singleActionItemViews]} accessible accessibilityLabel={`${viewsCount} views`}>
               <Ionicons name="eye-outline" size={16} color="#475569" />
-              <Text style={styles.singleActionText} numberOfLines={1}>{viewsCount.toLocaleString('en-IN')}</Text>
+              <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{viewsCount.toLocaleString('en-IN')}</Text>
             </View>
           ) : null}
           <TouchableOpacity 
@@ -2182,7 +2191,7 @@ const handleLike = async () => {
               size={16} 
               color={isLiked ? '#ef4444' : '#475569'} 
             />
-                      <Text style={[styles.singleActionText, isLiked && styles.singleActionTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }, isLiked && styles.singleActionTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {commonCopy?.like || 'Like'}{likesCount > 0 ? ` (${likesCount})` : ''}
             </Text>
           </TouchableOpacity>
@@ -2193,7 +2202,7 @@ const handleLike = async () => {
             activeOpacity={0.8}
           >
             <Ionicons name="chatbubble-outline" size={16} color="#475569" />
-            <Text style={styles.singleActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.comment || 'Comment'}{commentsCount > 0 ? ` (${commentsCount})` : ''}</Text>
+            <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.comment || 'Comment'}{commentsCount > 0 ? ` (${commentsCount})` : ''}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
@@ -2202,7 +2211,7 @@ const handleLike = async () => {
             activeOpacity={0.8}
           >
             <Ionicons name="arrow-redo-outline" size={16} color="#475569" />
-            <Text style={styles.singleActionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.share || 'Share'}{sharesCount > 0 ? ` (${sharesCount})` : ''}</Text>
+            <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.share || 'Share'}{sharesCount > 0 ? ` (${sharesCount})` : ''}</Text>
           </TouchableOpacity>
 
         
@@ -2300,12 +2309,12 @@ const handleLike = async () => {
 
         {/* ── Comment Section ── */}
         {showComments ? (
-          <View style={styles.commentSection}>
+          <View style={[styles.commentSection, nativeDark && { backgroundColor: theme.card, borderTopColor: theme.border }]}> 
             <View style={styles.commentInputRow}>
               <ProfileAvatar uri={userAvatar} size={32} style={styles.commentUserAvatar} />
               <TextInput
                 ref={inputRef}
-                style={styles.commentInput}
+                style={[styles.commentInput, nativeDark && { backgroundColor: theme.inputBg, color: theme.text, borderColor: theme.border }]}
                 placeholder={commonCopy?.writeComment || 'Comment likhein...'}
                 placeholderTextColor="#94a3b8"
                 value={commentText}

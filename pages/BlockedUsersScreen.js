@@ -12,6 +12,7 @@ import { useToast } from '../components/ui/ToastProvider';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { UserStore } from '../store/UserStore';
 import ModuleWebHeader from '../components/Modulewebheader';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Styles (SettingsStyles ke saath consistent) ─────────────────────────────
 const s = StyleSheet.create({
@@ -68,6 +69,8 @@ const UnblockConfirmModal = ({ visible, name, onCancel, onConfirm }) => (
 );
 
 function BlockedUsersScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
 const insets = useSafeAreaInsets();
 const { showToast, showPopup } = useToast();
   const [loading, setLoading] = useState(true);
@@ -159,7 +162,7 @@ const { showToast, showPopup } = useToast();
 
    return (
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-      <View style={s.root}>
+      <View style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]}>
         <ModuleWebHeader title="People you blocked" navigation={navigation} />
         {Platform.OS !== 'web' && (
           <ImageBackground

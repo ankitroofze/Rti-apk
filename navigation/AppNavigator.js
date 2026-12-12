@@ -302,7 +302,11 @@ export default function AppNavigator() {
     >
       <Stack.Navigator
         initialRouteName="Home"
-        screenOptions={{ headerShown: false }}
+        screenOptions={{
+          headerShown: false,
+          // Native pages ke transparent/root areas bhi theme background follow karein.
+          ...(Platform.OS !== 'web' ? { contentStyle: { backgroundColor: isDark ? '#0f172a' : '#f8fafc' } } : {}),
+        }}
         screenLayout={Platform.OS === 'web' ? webScreenLayout : undefined}
       >
         {stackScreens.map(({ name, component }) => (

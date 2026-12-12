@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { UserStore } from '../store/UserStore';
 import { showFollowSparkle } from '../utils/followSparkle';
 import { useToast } from './ui/ToastProvider';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function AdvertiserFollowButton({ ownerId: rawId, email: rawEmail, navigation }) {
   const id = String(rawId ?? '').trim();
@@ -12,6 +13,8 @@ export default function AdvertiserFollowButton({ ownerId: rawId, email: rawEmail
   const hasOwner = Boolean(ownerId || email);
   const { isLoggedIn } = useAuth();
   const { showToast } = useToast();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [following, setFollowing] = useState(false);
   const [ownAd, setOwnAd] = useState(false);
   const [followTargetId, setFollowTargetId] = useState(ownerId);
@@ -83,10 +86,10 @@ export default function AdvertiserFollowButton({ ownerId: rawId, email: rawEmail
       accessibilityRole="button"
       accessibilityLabel={followLabel}
       disabled={savingFollow || (isLoggedIn && !followReady)}
-      style={[styles.sponsoredFollow, following && styles.sponsoredFollowing]}
+      style={[styles.sponsoredFollow, following && styles.sponsoredFollowing, nativeDark && { backgroundColor: following ? theme.card : theme.accent, borderColor: theme.border }]}
       onPress={handleFollow}
     >
-      <Text style={[styles.sponsoredFollowText, following && styles.sponsoredFollowingText]}>{followLabel}</Text>
+      <Text style={[styles.sponsoredFollowText, following && styles.sponsoredFollowingText, nativeDark && { color: following ? theme.text : '#fff' }]}>{followLabel}</Text>
     </TouchableOpacity>
   ) : null;
 }

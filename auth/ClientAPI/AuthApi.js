@@ -1947,7 +1947,7 @@ export const AuthAPI = {
           : (data?.quiz_subscription_plans || data?.data || data?.plans || []);
         return { ok: true, plans: rawList };
       }
-      return { ok: false, message: data?.message || `Server error (${status}).` };
+      return { ok: false, status, code: data?.code, message: data?.message || `Server error (${status}).` };
     } catch (err) {
       console.error('[AuthAPI.getQuizSubscriptionPlans] Error:', err);
       return { ok: false, isNetwork: true, message: 'Network error.' };
@@ -1962,22 +1962,37 @@ export const AuthAPI = {
   purchaseQuizSubscription: async ({ planId }) => {
     try {
       const token = await getAuthToken();
-      if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
+      if (!token) return { ok: false, status: 401, isAuth: true, message: 'Session expired. Please login again.' };
+
+      if (planId === undefined || planId === null || planId === '') {
+        return { ok: false, status: 422, code: 'invalid_plan_id', message: 'Please select a valid plan.' };
+      }
 
       const { status, data } = await postJSON('/quiz-subscriptions/purchase', {
         plan_id: planId,
       }, token);
 
       if (status === 200 || status === 201) {
-        return { ok: true, razorpay: data?.razorpay, message: data?.message };
+        return { ok: true, status, razorpay: data?.razorpay, payment_id: data?.payment_id, message: data?.message };
       }
-      if (status === 401) return { ok: false, isAuth: true, message: 'Session expired. Please login again.' };
+      if (status === 401) return { ok: false, status, isAuth: true, message: 'Session expired. Please login again.' };
       if (status === 422) {
         const errors = data?.errors || {};
         const firstError = Object.values(errors).flat()[0] || data?.message || 'Validation failed.';
-        return { ok: false, message: firstError, errors };
+        return {
+          ok: false,
+          status,
+          code: data?.code || data?.error_code || data?.error?.code,
+          message: firstError,
+          errors,
+        };
       }
-      return { ok: false, message: data?.message || `Server error (${status}).` };
+      return {
+        ok: false,
+        status,
+        code: data?.code || data?.error_code || data?.error?.code,
+        message: data?.message || `Server error (${status}).`,
+      };
     } catch (err) {
       console.error('[AuthAPI.purchaseQuizSubscription] Error:', err);
       return { ok: false, isNetwork: true, message: 'Network error. Please check your internet connection.' };
@@ -1991,7 +2006,7 @@ export const AuthAPI = {
   verifyQuizSubscriptionPayment: async ({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) => {
     try {
       const token = await getAuthToken();
-      if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
+      if (!token) return { ok: false, status: 401, isAuth: true, message: 'Session expired. Please login again.' };
 
       const { status, data } = await postJSON('/quiz-subscriptions/payment/verify', {
         razorpay_order_id,
@@ -1999,9 +2014,14 @@ export const AuthAPI = {
         razorpay_signature,
       }, token);
 
-      if (status === 200 || status === 201) return { ok: true, data };
-      if (status === 401) return { ok: false, isAuth: true, message: 'Session expired. Please login again.' };
-      return { ok: false, message: data?.message || `Payment verification failed (${status}).` };
+      if (status === 200 || status === 201) return { ok: true, status, data };
+      if (status === 401) return { ok: false, status, isAuth: true, message: 'Session expired. Please login again.' };
+      return {
+        ok: false,
+        status,
+        code: data?.code || data?.error_code || data?.error?.code,
+        message: data?.message || `Payment verification failed (${status}).`,
+      };
     } catch (err) {
       console.error('[AuthAPI.verifyQuizSubscriptionPayment] Error:', err);
       return { ok: false, isNetwork: true, message: 'Network error during verification.' };
@@ -2397,9 +2417,9 @@ export const AuthAPI = {
     catch { return { ok: false, isNetwork: true, message: 'Network error.' }; }
   },
 
-  /** DELETE /notifications/{id} */
+  /** POST /notifications/{id}/delete (DELETE is blocked by ModSecurity) */
   deleteNotification: async (id) => {
-    try { return await authedJSON('DELETE', `/notifications/${encodeURIComponent(id)}`); }
+    try { return await authedJSON('POST', `/notifications/${encodeURIComponent(id)}/delete`, {}); }
     catch { return { ok: false, isNetwork: true, message: 'Network error.' }; }
   },
 

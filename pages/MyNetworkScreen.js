@@ -13,6 +13,7 @@ import { UserStore } from '../store/UserStore';
 import { MODULE_HEADER_HEIGHT_WEB, HEADER_BG_IMAGE } from '../constants/subscriptionThemes';
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
+import { useTheme } from '../contexts/ThemeContext';
 const PAGE_SIZE = 10;
 
 // ─── Header override — matches AdvertiseScreen's top bar exactly (font, back arrow, spacing) ───
@@ -266,6 +267,8 @@ function getInitials(name = '') {
 }
 
 export default function MyNetworkScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold });
   const [sidebarVisible, setSidebarVisible] = useState(false);
@@ -705,7 +708,7 @@ export default function MyNetworkScreen({ navigation }) {
   };
 
   return (
-    <View style={MyNetworkStyles.root}>
+    <View style={[MyNetworkStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
        {/* Top Bar — ek hi common header (components/ModuleMobileHeader.js) */}
       <ModuleMobileHeader
         title="My Network"

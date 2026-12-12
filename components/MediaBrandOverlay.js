@@ -68,6 +68,7 @@ const st = StyleSheet.create({
     position: 'absolute',
     top: 8,
     left: 8,
+    // RTI logo ka white circular badge branding ka fixed part hai; dark mode me bhi white rahe.
     backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',

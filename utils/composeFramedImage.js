@@ -62,6 +62,30 @@ function fitText(ctx, text, maxW) {
   return `${t.trimEnd()}…`;
 }
 
+function drawShareWatermark(ctx, frame, W, H) {
+  const username = String(frame?.username || '').trim();
+  const location = String(frame?.location || '').trim();
+  if (!username && !location) return;
+  const lines = [username ? `@${username.replace(/^@+/, '')}` : '', location].filter(Boolean);
+  const pad = Math.round(W * 0.018);
+  const lineH = Math.max(18, Math.round(W * 0.022));
+  const boxW = Math.min(Math.round(W * 0.42), Math.max(220, Math.round(W * 0.34)));
+  const boxH = pad * 2 + lineH * lines.length;
+  const x = W - boxW - pad;
+  const y = H - boxH - pad - (frame ? Math.round(H * 0.16) : 0);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, boxW, boxH, Math.round(lineH * 0.45));
+  else ctx.rect(x, y, boxW, boxH);
+  ctx.fill();
+  ctx.font = `800 ${Math.max(16, Math.round(W * 0.018))}px Roboto, sans-serif`;
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'top';
+  lines.forEach((line, i) => ctx.fillText(fitText(ctx, line, boxW - pad * 2), x + pad, y + pad + i * lineH));
+  ctx.restore();
+}
+
 // opts.keepAspect: frame nahi hai to image ko apne original aspect me rakho (letterbox nahi), sirf logo lagao
 export async function composeFramedImageWeb(imageSrc, frame, opts = {}) {
   const toRevoke = [];
@@ -219,6 +243,8 @@ export async function composeFramedImageWeb(imageSrc, frame, opts = {}) {
         ctx.restore();
       }
     }
+
+    drawShareWatermark(ctx, frame, OUT_W, OUT_H);
 
     // ✅ Logo top-left (news card jaisa) — share / download image me bhi dikhe
     try { drawShareLogo(ctx, await loadShareLogo(), OUT_W); } catch (_) { /* logo fail => image bina logo ke */ }

@@ -14,6 +14,7 @@ import {
   ImageBackground,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../contexts/ThemeContext';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
@@ -54,6 +55,8 @@ const H = StyleSheet.create({
 const TABLET_CONTENT_WRAP = { maxWidth: 720, width: '100%', alignSelf: 'center' };
 
 export default function LiveStreamingScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Live Streaming');
   const insets = useSafeAreaInsets();
@@ -147,7 +150,7 @@ export default function LiveStreamingScreen({ navigation }) {
   if (redirectingToSidebar) return null;
 
   return (
-    <View style={LiveStreamingStyles.root}>
+    <View style={[LiveStreamingStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       {/* Top Bar — matches AdvertiseScreen header style */}
      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 {Platform.OS === 'web' ? (

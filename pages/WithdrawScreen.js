@@ -16,6 +16,7 @@ import { MODULE_HEADER_HEIGHT_WEB, HEADER_BG_IMAGE } from '../constants/subscrip
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
 import AppNavbar from '../components/AppNavbar';
+import { useTheme } from '../contexts/ThemeContext';
 
 const PAGE_SIZE = 10;
 const MIN_WITHDRAWAL_AMOUNT = 500;
@@ -255,6 +256,8 @@ const webStatusTextStyle = (status) => {
 };
 
 export default function WithdrawScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: windowWidth } = useWindowDimensions();
@@ -929,7 +932,7 @@ export default function WithdrawScreen({ navigation }) {
   // MOBILE — Same layout, Shuru red theme
   // ═══════════════════════════════════════════════════════════════════════════
   return (
-    <View style={WithdrawStyles.root}>
+    <View style={[WithdrawStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
 
          {/* Top Bar — ek hi common header (components/ModuleMobileHeader.js) */}
       <ModuleMobileHeader

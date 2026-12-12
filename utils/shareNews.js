@@ -37,6 +37,19 @@ export function attachReferral(link, code) {
   return `${main}${main.includes('?') ? '&' : '?'}ref=${encodeURIComponent(c)}${hash}`;
 }
 
+// API ka storage URL hi share/copy link ka source of truth hai. Purana
+// rtinews.in/news/<id> fallback tabhi use hoga jab backend media URL na ho.
+export function getBackendShareUrl(story) {
+  const s = story || {};
+  const raw = [
+    s.share_url, s.share_link, s.shareUrl, s.public_url, s.canonical_url, s.permalink,
+    s.image_url, s.media_url, s.video_url, s.image, s.media,
+    ...(Array.isArray(s.images) ? s.images : []), s.video, s.url, s.link,
+  ];
+  const urls = raw.map((v) => (typeof v === 'string' ? v.trim().replace(/\\\//g, '/') : '')).filter((v) => /^https?:\/\//i.test(v));
+  return urls.find((v) => /\/storage\//i.test(v) || /uatapi\.bhartiyamahitiadhikar\.com/i.test(v)) || urls[0] || '';
+}
+
 // ── Message pattern (reference screenshot jaisa) ───────────────────────────────
 //   *Title*
 //
@@ -57,7 +70,7 @@ export function buildShareText({ title, link, language = 'mr' }) {
 
 export async function shareNewsLink({ story, postLink, language }) {
   const code = await getMyReferralCode();
-  const link = attachReferral(postLink, code);
+  const link = attachReferral(getBackendShareUrl(story) || postLink, code);
   const message = buildShareText({ title: story?.title, link, language });
   const result = await Share.share(
     Platform.OS === 'ios' ? { message, url: link } : { message },
@@ -285,7 +298,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  */
 export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, confirm }) {
   const code = await getMyReferralCode();
-  const link = attachReferral(postLink, code);
+  const link = attachReferral(getBackendShareUrl(story) || postLink, code);
   const message = buildShareText({ title: story?.title, link, language });
 
   if (kind !== 'none' && mediaUrl) {

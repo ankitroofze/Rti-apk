@@ -21,6 +21,13 @@ import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from './webMediaStore';
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(Number(n)) ? Number(n) : 0.6));
 const squash = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
+export function shareWatermarkFromStory(story) {
+  const s = story || {};
+  const username = squash(s.author_name || s.createdByName || s.username || s.user_name || s.owner_name || s.author || '');
+  const location = [s.location, s.author_area, s.area, s.taluka, s.district, s.state].map(squash).filter(Boolean).join(', ');
+  return { username, location };
+}
+
 export const hasMusic = (musicUrl) => Boolean(String(musicUrl || '').trim());
 
 // Web par CORS bypass ke liye media requests proxy route se bhejte hain
@@ -64,13 +71,18 @@ export function toCorsSafeMediaUrl(url) {
 
 // story => frame options. News me frame hamesha news content ke saath burn hota hai.
 export function frameOptsFromStory(story) {
-  if (!story) return { templateId: 'glossy2', title: 'RTI NEWS', description: '' };
+  if (!story) return null;
+  const templateId = story.frameTemplate ?? story.frame_template ?? '';
+  const frameEnabled = [1, '1', true, 'true'].includes(story.useFrame ?? story.use_frame);
+  // Backend me frame/use_frame null ho to export/share par synthetic frame nahi banana.
+  if (!frameEnabled || !String(templateId || '').trim()) return null;
   const title = story.title || story.headline || story.name || '';
   const desc = story.description || story.excerpt || story.subtitle || story.caption || '';
   return {
-    templateId: story.frameTemplate || 'glossy2',
+    templateId,
     title: title || 'RTI NEWS',
     description: desc,
+    ...shareWatermarkFromStory(story),
   };
 }
 
@@ -193,7 +205,7 @@ async function prepareFrame(ctx, frame) {
   });
   let logo = null;
   try { logo = await loadShareLogo(); } catch (_) { /* ignore */ }
-  return { img, bannerH, bands, SEP, logo };
+  return { img, bannerH, bands, SEP, logo, watermark: { username: frame?.username, location: frame?.location } };
 }
 
 function drawFrame(ctx, fr, t) {
@@ -257,6 +269,29 @@ function drawFrame(ctx, fr, t) {
     }
     ctx.restore();
   });
+
+  const username = squash(fr.watermark?.username);
+  const location = squash(fr.watermark?.location);
+  if (username || location) {
+    const lines = [username ? `@${username.replace(/^@+/, '')}` : '', location].filter(Boolean);
+    const pad = Math.round(OUT_W * 0.018);
+    const lineH = Math.max(22, Math.round(OUT_W * 0.025));
+    const boxW = Math.min(Math.round(OUT_W * 0.42), Math.max(260, Math.round(OUT_W * 0.34)));
+    const boxH = pad * 2 + lineH * lines.length;
+    const x = OUT_W - boxW - pad;
+    const y = OUT_H - bannerH - boxH - pad;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, boxW, boxH, Math.round(lineH * 0.45));
+    else ctx.rect(x, y, boxW, boxH);
+    ctx.fill();
+    ctx.font = `800 ${Math.max(18, Math.round(OUT_W * 0.02))}px Roboto, sans-serif`;
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'top';
+    lines.forEach((line, i) => ctx.fillText(line.length > 48 ? `${line.slice(0, 47)}…` : line, x + pad, y + pad + i * lineH));
+    ctx.restore();
+  }
 }
 
 async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOriginal, frame }) {
