@@ -14,6 +14,7 @@ import { UserStore } from '../store/UserStore';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import AttemptQuizStyles from '../styles/AttemptQuizStyles';
 import { getQuizResultTier } from '../utils/quizResultLogic';
+import { useTheme } from '../contexts/ThemeContext';
 
 const getAttemptDurationMinutes = (attempt, fallbackQuiz) => {
   const keys = ['time_in_min', 'time_in_minutes', 'duration_minutes', 'duration_min', 'timer_minutes'];
@@ -26,6 +27,7 @@ const getAttemptDurationMinutes = (attempt, fallbackQuiz) => {
   return 0;
 };
 export default function AttemptQuizScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
   const { showToast } = useToast();
   const { quiz, subject, difficulty } = route.params || {};
   const [currentQIndex, setCurrentQIndex]   = useState(0);
@@ -254,7 +256,7 @@ if (!userId || !quizTypeId) {
   submitRef.current = submitAttempt;
 
   return (
-    <SafeAreaView style={AttemptQuizStyles.root}>
+    <SafeAreaView style={[AttemptQuizStyles.root, isDark && { backgroundColor: theme.pageBg }]}>
 
       {/* Top Bar */}
       <View style={AttemptQuizStyles.topBar}>
@@ -270,20 +272,20 @@ if (!userId || !quizTypeId) {
       </View>
 
       <ScrollView
-        contentContainerStyle={AttemptQuizStyles.scrollContent}
+        contentContainerStyle={[AttemptQuizStyles.scrollContent, isDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
       >
         {starting ? (
-          <View style={AttemptQuizStyles.card}><ActivityIndicator size="large" color="#dc2626" /></View>
+          <View style={[AttemptQuizStyles.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}><ActivityIndicator size="large" color="#dc2626" /></View>
         ) : null}
         {/* Hero */}
-        <View style={AttemptQuizStyles.heroCard}>
+        <View style={[AttemptQuizStyles.heroCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <Text style={AttemptQuizStyles.heroEyebrow}>Quiz</Text>
           <Text style={AttemptQuizStyles.heroTitle}>{quiz.quiz_title || 'Quiz'}</Text>
         </View>
 
         {/* Question Card */}
-        {!starting && <View style={AttemptQuizStyles.card}>
+        {!starting && <View style={[AttemptQuizStyles.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={AttemptQuizStyles.quizProgress}>
               Question {currentQIndex + 1} of {questions.length}
@@ -302,7 +304,7 @@ if (!userId || !quizTypeId) {
             />
           </View>
 
-          <Text style={AttemptQuizStyles.questionText}>
+            <Text style={[AttemptQuizStyles.questionText, isDark && { color: theme.text }]}>
             {questions[currentQIndex]?.question}
           </Text>
 
@@ -314,7 +316,7 @@ if (!userId || !quizTypeId) {
             return (
               <TouchableOpacity
                 key={opt}
-                style={[AttemptQuizStyles.optionBtn, isSelected && AttemptQuizStyles.optionBtnSelected]}
+                style={[AttemptQuizStyles.optionBtn, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, isSelected && AttemptQuizStyles.optionBtnSelected]}
                 onPress={() => handleSelectAnswer(opt)}
               >
                 <View style={[AttemptQuizStyles.optionLabel, isSelected && AttemptQuizStyles.optionLabelSelected]}>
@@ -322,7 +324,7 @@ if (!userId || !quizTypeId) {
                     {opt}
                   </Text>
                 </View>
-                <Text style={[AttemptQuizStyles.optionText, isSelected && AttemptQuizStyles.optionTextSelected]}>
+                <Text style={[AttemptQuizStyles.optionText, isDark && { color: theme.text }, isSelected && AttemptQuizStyles.optionTextSelected]}>
                   {optionText}
                 </Text>
               </TouchableOpacity>

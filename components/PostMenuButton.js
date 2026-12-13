@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -44,6 +45,7 @@ export default function PostMenuButton({
   style,
   size = 28,
 }) {
+  const { isDark, theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -160,14 +162,14 @@ export default function PostMenuButton({
       {!IS_WEB ? (
         <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
           <Pressable style={s.sheetBackdrop} onPress={() => setOpen(false)}>
-            <Pressable style={s.sheet} onPress={() => {}}>
+            <Pressable style={[s.sheet, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => {}}>
               <View style={s.sheetHandle} />
               <TouchableOpacity style={s.sheetItem} onPress={askDelete} activeOpacity={0.8}>
                 <Feather name="trash-2" size={19} color="#dc2626" />
                 <Text style={s.sheetDeleteText}>Delete {label}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.sheetItem, s.sheetCancel]} onPress={() => setOpen(false)} activeOpacity={0.8}>
-                <Text style={s.sheetCancelText}>Cancel</Text>
+              <TouchableOpacity style={[s.sheetItem, s.sheetCancel, isDark && { borderColor: theme.cardBorder }]} onPress={() => setOpen(false)} activeOpacity={0.8}>
+                <Text style={[s.sheetCancelText, isDark && { color: theme.text }]}>Cancel</Text>
               </TouchableOpacity>
             </Pressable>
           </Pressable>

@@ -9,6 +9,7 @@ import AppFooter from '../components/AppFooter';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getSiteCopy } from '../constants/siteCopy';
 import { getResponsiveWindowWidth, isMobileWebDevice } from '../utils/webDevice';
+import { useTheme } from '../contexts/ThemeContext';
 
 const faqs = [
   {
@@ -127,6 +128,7 @@ function SubjectPicker({ value, onChange, subjects, contactCopy }) {
 const isWeb = Platform.OS === 'web';
 
 export default function ContactScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
   const { width } = useWindowDimensions();
   const { language } = useLanguage();
   const copy = getSiteCopy(language);
@@ -170,7 +172,7 @@ export default function ContactScreen({ navigation }) {
       )}
 
       <ScrollView
-        style={s.container}
+        style={[s.container, isDark && { backgroundColor: theme.pageBg }]}
         contentContainerStyle={scrollContentStyle}
         showsVerticalScrollIndicator={false}
       >
@@ -188,7 +190,7 @@ export default function ContactScreen({ navigation }) {
           <View style={s.mapDetailsSection}>
             {/* Left Side - Map */}
             <View style={s.mapColumn}>
-              <View style={s.mapCard}>
+              <View style={[s.mapCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <View style={s.mapHeader}>
                   <Text style={s.mapTitle}>{contactCopy.ourLocation}</Text>
                   <Text style={s.mapSubtitle}>Jogeshwari West, Mumbai - 400102</Text>
@@ -207,7 +209,7 @@ export default function ContactScreen({ navigation }) {
 
             {/* Right Side - Contact Details */}
             <View style={s.detailsColumn}>
-              <View style={s.detailsCard}>
+              <View style={[s.detailsCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Text style={s.detailsSectionTitle}>{contactCopy.contactInformation}</Text>
                 
                 {/* Phone */}
@@ -257,7 +259,7 @@ export default function ContactScreen({ navigation }) {
           <View style={s.bottomSection}>
             {/* Left Side - FAQ */}
             <View style={s.faqColumn}>
-              <View style={s.faqCard}>
+              <View style={[s.faqCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Text style={s.sectionTitle}>{contactCopy.faqTitle}</Text>
                 <View style={s.faqList}>
                   {faqs.map((faq, idx) => {
@@ -287,7 +289,7 @@ export default function ContactScreen({ navigation }) {
 
             {/* Right Side - Contact Form (Same height as FAQ) */}
             <View style={s.formColumn}>
-              <View style={s.formCard}>
+              <View style={[s.formCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Text style={s.formTitle}>{contactCopy.formTitle}</Text>
                 <Text style={s.formSubtitle}>{contactCopy.formSubtitle}</Text>
 

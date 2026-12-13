@@ -30,8 +30,10 @@ import { Feather } from '@expo/vector-icons';
 import S from '../styles/SubscriptionPlansStyles';
 import { getCardTheme, HEADER_BG_IMAGE, getPayBtnImage } from '../constants/subscriptionThemes';
 import { UserStore } from '../store/UserStore';
+import { useTheme } from '../contexts/ThemeContext';
 
 function SubscriptionPlanDetailsScreen__Inner({ navigation, route }) {
+  const { isDark, theme: appTheme } = useTheme();
   const {
     headerTitle = 'Plan Details',
     plan,
@@ -44,7 +46,7 @@ function SubscriptionPlanDetailsScreen__Inner({ navigation, route }) {
   if (!plan) {
     return (
       <SafeAreaView style={{ flex: 1 }}>
-        <View style={S.root}>
+        <View style={[S.root, Platform.OS !== 'web' && isDark && { backgroundColor: appTheme.pageBg }]}>
           <Text style={S.loadingText}>Plan not found.</Text>
         </View>
       </SafeAreaView>
@@ -74,7 +76,7 @@ function SubscriptionPlanDetailsScreen__Inner({ navigation, route }) {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['left', 'right', 'bottom']}>
-      <View style={S.root}>
+      <View style={[S.root, Platform.OS !== 'web' && isDark && { backgroundColor: appTheme.pageBg }]}>
         {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title={headerTitle} onBack={() => navigation.goBack()} />
 ) : (
@@ -91,7 +93,7 @@ function SubscriptionPlanDetailsScreen__Inner({ navigation, route }) {
 )}
 
         <ScrollView
-          contentContainerStyle={[S.scrollContent, !isActive ? { paddingBottom: 140 } : null]}
+          contentContainerStyle={[S.scrollContent, Platform.OS !== 'web' && isDark && { backgroundColor: appTheme.pageBg }, !isActive ? { paddingBottom: 140 } : null]}
           showsVerticalScrollIndicator={false}
         >
           {/* ── Compact summary card: name + role + price + duration ── */}
@@ -130,7 +132,7 @@ function SubscriptionPlanDetailsScreen__Inner({ navigation, route }) {
 
           {features.length > 0 ? (
             <>
-              <Text style={local.sectionTitle}>What's included</Text>
+              <Text style={local.sectionTitle}>What&apos;s included</Text>
               <View style={local.featuresList}>
                 {features.map((feature, idx) => (
                   <View key={idx} style={local.featureRow}>

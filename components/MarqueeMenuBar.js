@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HOME_CATEGORY_PILLS } from '../constants/homeData';
+import { useTheme } from '../contexts/ThemeContext';
 
 const VISIBLE_COUNT = 9; // "All" + 8 pills visible, baaki "More" ke andar
 
 
 
   export default function MarqueeMenuBar({ activeMenuKey, onSelectMenu, commonCopy }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const renderPill = (item) => {
     const isActive = (activeMenuKey || 'all') === item.key;
     const label =
@@ -22,7 +25,7 @@ const VISIBLE_COUNT = 9; // "All" + 8 pills visible, baaki "More" ke andar
         onPress={() => onSelectMenu(item.key)}
         activeOpacity={0.82}
       >
-        <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+        <Text style={[styles.tabLabel, nativeDark && { color: theme.textSecondary }, isActive && styles.tabLabelActive]}>
           {label}
         </Text>
         {isActive ? <View style={styles.tabUnderline} /> : null}
@@ -31,12 +34,12 @@ const VISIBLE_COUNT = 9; // "All" + 8 pills visible, baaki "More" ke andar
   };
 
   return (
-    <View style={styles.outerWrapper}>
+    <View style={[styles.outerWrapper, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.track}
-        style={styles.trackScroll}
+        contentContainerStyle={[styles.track, nativeDark && { backgroundColor: theme.card }]}
+        style={[styles.trackScroll, nativeDark && { backgroundColor: theme.card }]}
       >
              {HOME_CATEGORY_PILLS.filter((item) => !(item.key === 'india' && Platform.OS === 'web')).map(renderPill)}
       </ScrollView>

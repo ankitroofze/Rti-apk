@@ -12,9 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
-import { exportOptsFromStory, imageFrameOptsFromStory } from '../utils/videoWithMusic';
-import { shareNewsPackage, getBackendShareUrl } from '../utils/shareNews';
-import useFramedImageCapture from '../components/useFramedImageCapture';
+import { shareNewsPackage, getPublicNewsUrl } from '../utils/shareNews';
 import ProfileAvatar from '../components/ProfileAvatar';
 import VideoPreview from '../components/VideoPreview';
 import SocialShareModal from '../components/SocialShareModal';
@@ -284,7 +282,7 @@ const FilterDropdown = ({ label, value, options, onSelect, searchable = true, di
         )}
       </TouchableOpacity>
       {open && !disabled ? (
-        <View style={styles.dropdownList}>
+        <View style={[styles.dropdownList, darkCardStyle]}>
           {searchable ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 8, paddingHorizontal: 10, height: 38, borderWidth: 1, borderColor: C.border, borderRadius: 10, backgroundColor: '#FAFAFA' }}>
               <Feather name="search" size={14} color={C.neutral400} />
@@ -293,7 +291,7 @@ const FilterDropdown = ({ label, value, options, onSelect, searchable = true, di
                 onChangeText={setQuery}
                 placeholder={`Search ${String(label).replace(/^Select\s+/i, '').toLowerCase()}...`}
                 placeholderTextColor={C.neutral400}
-                style={[{ flex: 1, fontSize: 13, color: C.textBody, paddingVertical: 0 }, styles.noOutline]}
+                style={[{ flex: 1, fontSize: 13, color: C.textBody, paddingVertical: 0 }, styles.noOutline, darkInputStyle]}
               />
               {query ? (
                 <TouchableOpacity onPress={() => setQuery('')}>
@@ -348,6 +346,8 @@ function FeedCommentItem({
   onToggleReplies,
   isReply = false,
   depth = 0,
+  darkCardStyle,
+  darkTextStyle,
 }) {
   const currentEmail = String(currentUser?.email || '').trim().toLowerCase();
   const currentUserId = currentUser?.id ?? currentUser?.user_id ?? null;
@@ -365,7 +365,7 @@ function FeedCommentItem({
   const areRepliesExpanded = Boolean(expandedReplyThreads?.[comment.id]);
 
   return (
-    <View style={[styles.commentItem, isReply && styles.commentReplyItem, depth > 1 && { marginLeft: 8 }]}>
+    <View style={[styles.commentItem, isReply && styles.commentReplyItem, depth > 1 && { marginLeft: 8 }, darkCardStyle]}>
       <View style={styles.commentTopRow}>
         <View style={styles.commentAuthorWrap}>
           {comment.author_avatar ? (
@@ -378,15 +378,15 @@ function FeedCommentItem({
               <Text style={styles.commentAvatarText}>{String(comment.author || 'U').trim().charAt(0).toUpperCase() || 'U'}</Text>
             </View>
           )}
-          <NameWithTick name={comment.author || 'User'} show={Boolean(comment.author_has_blue_tick)} style={styles.commentAuthor} badgeSize={12} />
+          <NameWithTick name={comment.author || 'User'} show={Boolean(comment.author_has_blue_tick)} style={[styles.commentAuthor, darkTextStyle]} badgeSize={12} />
         </View>
-        <Text style={styles.commentDate}>{comment.date || ''}{comment.edited_at ? ' • Edited' : ''}</Text>
+        <Text style={[styles.commentDate, darkTextStyle]}>{comment.date || ''}{comment.edited_at ? ' • Edited' : ''}</Text>
       </View>
 
       {isEditing ? (
-        <TextInput style={styles.commentEditInput} value={editingCommentText} onChangeText={onEditingCommentTextChange} multiline />
+        <TextInput style={[styles.commentEditInput, darkInputStyle]} value={editingCommentText} onChangeText={onEditingCommentTextChange} multiline />
       ) : (
-        <Text style={styles.commentText}>{comment.text}</Text>
+        <Text style={[styles.commentText, darkTextStyle]}>{comment.text}</Text>
       )}
 
       <View style={styles.commentActionRow}>
@@ -397,7 +397,7 @@ function FeedCommentItem({
 
         <TouchableOpacity style={styles.commentMiniBtn} onPress={() => onStartReply(comment.id)}>
           <Feather name="corner-down-right" size={12} color={C.primary} />
-          <Text style={styles.commentMiniBtnText}>Reply</Text>
+          <Text style={[styles.commentMiniBtnText, darkTextStyle]}>Reply</Text>
         </TouchableOpacity>
 
         {ownerMatch ? (
@@ -484,6 +484,8 @@ function FeedCommentItem({
                   onToggleReplies={onToggleReplies}
                   isReply={true}
                   depth={depth + 1}
+                  darkCardStyle={darkCardStyle}
+                  darkTextStyle={darkTextStyle}
                 />
               ))}
             </View>
@@ -614,6 +616,9 @@ const EditNewsModal = ({ visible, newsItem, onClose, onUpdate, showToast }) => {
 export default function NewsFeedScreen({ navigation }) {
   const { isDark, theme } = useTheme();
   const nativeDark = Platform.OS !== 'web' && isDark;
+  const darkCardStyle = nativeDark ? { backgroundColor: theme.card, borderColor: theme.cardBorder } : null;
+  const darkInputStyle = nativeDark ? { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text } : null;
+  const darkTextStyle = nativeDark ? { color: theme.text } : null;
   const [fontsLoaded] = useFonts({
     Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black,
   });
@@ -832,7 +837,6 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
   // Keep rendering while fonts load. Returning here would skip the callbacks
   // declared below and changes the hook order on the next render.
 
-  const { capture: captureFramedImage, host: framedCaptureHost } = useFramedImageCapture();
 
   // Media (video / image — frame + music ke saath) + title + news link, SocialShareModal se share
   const handleShare = (item) => {
@@ -871,32 +875,54 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
     } catch {}
   };
 
+  const selectedShareMedia = selectedShareItem ? (() => {
+    const item = selectedShareItem;
+    const video = (typeof item.video === 'string' ? item.video : item.video?.uri || item.video?.url || item.video?.path)
+      || (item.mediaType === 'Video' || item.mediaType === 2 || Number(item.media_type) === 2 ? (item.media || item.media_url || item.video_url) : '');
+    const firstImage = item.images?.[0];
+    const image = String((typeof firstImage === 'string' ? firstImage : firstImage?.uri || firstImage?.url || firstImage?.path) || item.image || item.image_url || item.thumbnail_url || (item.mediaType === 'Image' ? (item.media || item.media_url) : '') || '').trim();
+    return { video, image };
+  })() : { video: '', image: '' };
+  const selectedShareMediaUrl = getPublicNewsUrl(selectedShareItem ? {
+    ...selectedShareItem,
+    media_type: selectedShareMedia.video ? 2 : (selectedShareItem.media_type || 1),
+    media: selectedShareMedia.video || selectedShareMedia.image,
+    video: selectedShareMedia.video || selectedShareItem.video,
+    image: selectedShareMedia.video ? selectedShareItem.image : selectedShareMedia.image,
+  } : null);
+
   const handleShareMediaPackage = async () => {
     if (!selectedShareItem) return;
     try {
       const item = selectedShareItem;
-      const newsLink = getBackendShareUrl(item) || `https://rtinews.in/news/${encodeURIComponent(item.id || item.title || 'story')}`;
-      const itemVideoUri = (typeof item.video === 'string' ? item.video : item.video?.uri)
-        || (item.mediaType === 'Video' || item.mediaType === 2 || Number(item.media_type) === 2 ? (item.media || item.media_url || item.video_url) : null);
-      const itemImage = String(item.images?.[0] || item.image || (item.mediaType === 'Image' ? (item.media || item.media_url) : '') || '').trim();
+      const itemVideoUri = selectedShareMedia.video;
+      const itemImage = selectedShareMedia.image;
+      const newsLink = getPublicNewsUrl({ ...item, media_type: itemVideoUri ? 2 : (item.media_type || 1), media: itemVideoUri || itemImage, video: itemVideoUri || item.video, image: itemVideoUri ? item.image : itemImage });
       const kind = itemVideoUri ? 'video' : (isValidImageUrl(itemImage) ? 'image' : 'none');
       const mediaUrl = kind === 'video' ? itemVideoUri : (kind === 'image' ? itemImage : '');
-      const brandedVideo = item.branded_video || item.brandedVideo;
-      const imgFrame = imageFrameOptsFromStory(item);
       const r = await shareNewsPackage({
         story: item,
         postLink: newsLink,
         language,
         kind,
         mediaUrl,
-        opts: brandedVideo ? {} : exportOptsFromStory(item),
-        frame: imgFrame,
-        getNativeImageFile: kind === 'image' && imgFrame ? () => captureFramedImage(mediaUrl, imgFrame) : undefined,
+        opts: {},
+        frame: null,
+        confirm: kind === 'video' ? () => new Promise((resolve) => {
+          const t = setTimeout(() => resolve(false), 60000);
+          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
+            title: 'Share',
+            primaryLabel: 'Share',
+            onPrimaryPress: () => { clearTimeout(t); resolve(true); },
+            secondaryLabel: 'Cancel',
+            onSecondaryPress: () => { clearTimeout(t); resolve(false); },
+          });
+        }) : undefined,
       });
       if (r?.shared) await handleShareSuccess();
       if (r?.needsPaste) showToast('News link copied — paste it into your post caption.', 'info');
     } catch {
-      showToast('Share failed.', 'error');
+      showToast('Could not prepare the framed video for sharing.', 'error');
     }
   };
 
@@ -1306,18 +1332,18 @@ const handleLike = async (item) => {
     const total = Number(activeCommentItem.comments || item.comments || 0);
     const canSend = commentText.trim().length > 0;
     return (
-      <View style={styles.inlineCommentPanel}>
+      <View style={[styles.inlineCommentPanel, nativeDark && { borderTopColor: theme.cardBorder }]}>
         <View style={styles.inlineCommentHeader}>
-          <Text style={styles.inlineCommentTitle}>Comments{total > 0 ? ` (${total})` : ''}</Text>
+          <Text style={[styles.inlineCommentTitle, darkTextStyle]}>Comments{total > 0 ? ` (${total})` : ''}</Text>
           <TouchableOpacity onPress={closeComments} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Feather name="x" size={18} color={C.neutral400} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.inlineCommentInputRow}>
+        <View style={[styles.inlineCommentInputRow, nativeDark && { borderTopColor: theme.cardBorder }]}>
           <View style={styles.commentAvatar}><Text style={styles.commentAvatarText}>{initial}</Text></View>
           <TextInput
-            style={styles.inlineCommentInput}
+            style={[styles.inlineCommentInput, darkInputStyle]}
             placeholder="Write a comment..."
             placeholderTextColor={C.neutral400}
             value={commentText}
@@ -1343,7 +1369,7 @@ const handleLike = async (item) => {
         </View>
 
         <ScrollView
-          style={styles.inlineCommentList}
+          style={[styles.inlineCommentList, nativeDark && { backgroundColor: theme.pageBg }]}
           nestedScrollEnabled
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -1374,12 +1400,14 @@ const handleLike = async (item) => {
                 onSubmitReply={handleSubmitReply}
                 expandedReplyThreads={expandedReplyThreads}
                 onToggleReplies={handleToggleReplies}
+                darkCardStyle={darkCardStyle}
+                darkTextStyle={darkTextStyle}
               />
             ))
           ) : (
             <View style={styles.commentEmptyWrap}>
               <Feather name="message-circle" size={22} color={C.neutral400} />
-              <Text style={styles.commentEmptyText}>No comments yet. Be the first to comment.</Text>
+              <Text style={[styles.commentEmptyText, darkTextStyle]}>No comments yet. Be the first to comment.</Text>
             </View>
           )}
         </ScrollView>
@@ -1415,7 +1443,6 @@ const handleLike = async (item) => {
 
    return (
     <View style={{ flex: 1 }}>
-    {framedCaptureHost}
     <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
          {/* Fixed Header — ek hi common header (Android/iOS: ModuleMobileHeader.js, Web: ModuleWebHeader.js) */}
       {Platform.OS === 'web' ? (
@@ -1503,12 +1530,12 @@ const handleLike = async (item) => {
         </View>
 
         {/* Filter Card */}
-        <View style={styles.filterCard}>
+              <View style={[styles.filterCard, darkCardStyle]}>
           <View style={styles.searchRow}>
-            <View style={[styles.searchBox, focusedField === 'search' && styles.inputBoxFocused]}>
+            <View style={[styles.searchBox, focusedField === 'search' && styles.inputBoxFocused, darkInputStyle]}>
               <Feather name="search" size={15} color={focusedField === 'search' ? C.primary : C.neutral400} />
               <TextInput
-                style={[styles.searchInput, styles.noOutline]}
+                style={[styles.searchInput, styles.noOutline, darkInputStyle]}
                 onFocus={() => setFocusedField('search')}
                 onBlur={() => setFocusedField('')}
                 placeholder="Search news, author..."
@@ -1524,7 +1551,7 @@ const handleLike = async (item) => {
               ) : null}
             </View>
             <TouchableOpacity
-              style={[styles.filterToggleBtn, filterPanelVisible && styles.filterToggleBtnActive]}
+              style={[styles.filterToggleBtn, filterPanelVisible && styles.filterToggleBtnActive, nativeDark && !filterPanelVisible && darkInputStyle]}
               onPress={() => setFilterPanelVisible((p) => !p)}
               activeOpacity={0.8}
             >
@@ -1578,18 +1605,18 @@ const handleLike = async (item) => {
           )}
 
           {filterPanelVisible ? (
-            <View style={styles.filterPanel}>
+            <View style={[styles.filterPanel, nativeDark && { borderTopColor: theme.cardBorder }]}>
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
                   <Feather name="map-pin" size={13} color={C.primary} />
-                  <Text style={styles.filterLabel}>State</Text>
+                  <Text style={[styles.filterLabel, darkTextStyle]}>State</Text>
                 </View>
                 <FilterDropdown label="Select State" value={filterState} options={stateOptions} onSelect={(v) => { setFilterState(v); setFilterDistrict(''); setFilterTaluka(''); }} />
               </View>
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
                   <Feather name="home" size={13} color={C.primary} />
-                  <Text style={styles.filterLabel}>District / City</Text>
+                  <Text style={[styles.filterLabel, darkTextStyle]}>District / City</Text>
                 </View>
                 {/* Register ke time jo State → District → Taluka data aata hai wahi yahan (locationData) */}
                 <FilterDropdown
@@ -1603,7 +1630,7 @@ const handleLike = async (item) => {
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
                   <Feather name="map" size={13} color={C.primary} />
-                  <Text style={styles.filterLabel}>Taluka</Text>
+                  <Text style={[styles.filterLabel, darkTextStyle]}>Taluka</Text>
                 </View>
                 <FilterDropdown
                   label={filterDistrict ? 'Select Taluka' : 'Select District first'}
@@ -1617,7 +1644,7 @@ const handleLike = async (item) => {
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
                   <Feather name="tag" size={13} color={C.primary} />
-                  <Text style={styles.filterLabel}>Report Type</Text>
+                  <Text style={[styles.filterLabel, darkTextStyle]}>Report Type</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chipsRow}>
@@ -1628,7 +1655,7 @@ const handleLike = async (item) => {
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
                   <Feather name="user" size={13} color={C.primary} />
-                  <Text style={styles.filterLabel}>Author Role</Text>
+                  <Text style={[styles.filterLabel, darkTextStyle]}>Author Role</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chipsRow}>
@@ -1648,20 +1675,20 @@ const handleLike = async (item) => {
 
             {/* News Feed */}
       <View style={{ marginHorizontal: 16, marginBottom: 20, alignItems: 'center' }}>
-  <Text style={[styles.sectionTitle, { textAlign: 'center' }]}>News Feed</Text>
-  <Text style={[styles.sectionText, { textAlign: 'center' }]}>
+  <Text style={[styles.sectionTitle, darkTextStyle, { textAlign: 'center' }]}>News Feed</Text>
+  <Text style={[styles.sectionText, darkTextStyle, { textAlign: 'center' }]}>
     Latest reports in one dedicated feed section.
             {activeFilterCount > 0 ? ` • ${displayedItems.length} result${displayedItems.length !== 1 ? 's' : ''} found` : ''}
           </Text>
 
           {loading ? (
-            <Text style={styles.loadingText}>Loading news feed...</Text>
+            <Text style={[styles.loadingText, darkTextStyle]}>Loading news feed...</Text>
           ) : displayedCards.length ? (
             displayedCards.map((item) => (
               item.__type === 'ad' ? (
                 <SponsoredAdCard key={item.feed_id || item.id} ad={item} navigation={navigation} />
               ) : (
-                             <View key={item.id} style={styles.newsCard}>
+              <View key={item.id} style={[styles.newsCard, darkCardStyle]}>
                 <LinearGradient colors={['#450A0A', '#B91C1C', '#7F1D1D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.categoryBadge}>
                   <Text style={styles.categoryBadgeText}>{item.category}</Text>
                 </LinearGradient>
@@ -1904,7 +1931,7 @@ const handleLike = async (item) => {
           ) : (
             <View style={styles.emptyState}>
               <Feather name="inbox" size={32} color={C.neutral400} />
-              <Text style={styles.emptyText}>{activeFilterCount > 0 ? 'No news matches your filters.' : 'No news records found.'}</Text>
+              <Text style={[styles.emptyText, darkTextStyle]}>{activeFilterCount > 0 ? 'No news matches your filters.' : 'No news records found.'}</Text>
               {activeFilterCount > 0 && (
                 <TouchableOpacity style={styles.emptyResetBtn} onPress={resetFilters}>
                   <Text style={styles.emptyResetText}>Clear Filters</Text>
@@ -1939,13 +1966,13 @@ const handleLike = async (item) => {
           }}
           title={selectedShareItem.title || ''}
           description={selectedShareItem.description || selectedShareItem.subtitle || ''}
-          url={getBackendShareUrl(selectedShareItem) || `https://rtinews.in/news/${encodeURIComponent(selectedShareItem.id || 'story')}`}
+          url={selectedShareMediaUrl}
           language={language}
           onShareSuccess={handleShareSuccess}
           mediaKind={
-            (selectedShareItem.video || selectedShareItem.mediaType === 'Video' || Number(selectedShareItem.media_type) === 2)
+            selectedShareMedia.video
               ? 'video'
-              : (selectedShareItem.images?.[0] || selectedShareItem.image)
+              : selectedShareMedia.image
                 ? 'image'
                 : ''
           }
@@ -2061,10 +2088,6 @@ newsDate: { flex: 1, textAlign: 'center', fontSize: 12, fontFamily: FONT.bold, c
 locationTagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
 locationTag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
 locationTagText: { fontSize: 11, fontFamily: FONT.medium, color: C.white },
-authorName: { fontSize: 15, fontFamily: FONT.bold, color: C.textBody },
-actionRow: { flexDirection: 'row', gap: 8, marginTop: 4, width: '100%' },
-actionIconButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: C.border, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 7 },
-   authorRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 },
    authorRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 },
   authorAvatarBtn: { marginRight: 12 },
     authorAvatar: { borderRadius: 17 },

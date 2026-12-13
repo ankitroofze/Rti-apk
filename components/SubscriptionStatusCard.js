@@ -7,6 +7,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../contexts/ThemeContext';
 
 const C = {
   orange:      '#F97316',
@@ -61,14 +62,17 @@ export default function SubscriptionStatusCard({
   themeImage,
   textColor,
 }) {
+  const { isDark: themeIsDark, theme } = useTheme();
+  const isDark = Platform.OS !== 'web' && themeIsDark;
   // ✅ jab active plan ka theme mila ho, tabhi color/image apply hoga — warna purana plain white card
   const isThemed = Boolean(isActive && themeImage);
-  const dynamicText = isThemed ? (textColor || '#ffffff') : C.textDark;
-  const dynamicMuted = isThemed ? 'rgba(255,255,255,0.8)' : C.textMuted;
+  const showArtwork = isThemed && !isDark;
+  const dynamicText = showArtwork ? (textColor || '#ffffff') : isDark ? theme.text : C.textDark;
+  const dynamicMuted = showArtwork ? 'rgba(255,255,255,0.8)' : isDark ? theme.textSecondary : C.textMuted;
 
          return (
-    <View style={[styles.card, isThemed && styles.cardThemed]}>
-      {isThemed ? (
+    <View style={[styles.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, showArtwork && styles.cardThemed]}>
+      {showArtwork ? (
                       <Image
           source={themeImage}
           resizeMode="cover"
@@ -81,14 +85,14 @@ export default function SubscriptionStatusCard({
       <View style={styles.headerRow}>
         <View style={[
           styles.badge,
-          isActive ? (isThemed ? styles.badgeActiveThemed : styles.badgeActive) : styles.badgeInactive,
+          isActive ? (showArtwork ? styles.badgeActiveThemed : styles.badgeActive) : styles.badgeInactive,
         ]}>
           <Feather
             name={isActive ? 'check-circle' : 'x-circle'}
             size={13}
-            color={isActive ? (isThemed ? '#ffffff' : C.green) : C.red}
+            color={isActive ? (showArtwork ? '#ffffff' : C.green) : C.red}
           />
-          <Text style={[styles.badgeText, { color: isActive ? (isThemed ? '#ffffff' : C.green) : C.red }]}>
+          <Text style={[styles.badgeText, { color: isActive ? (showArtwork ? '#ffffff' : C.green) : C.red }]}>
             {isActive ? 'Active' : 'No active subscription'}
           </Text>
         </View>
@@ -101,14 +105,14 @@ export default function SubscriptionStatusCard({
             <Text style={[styles.price, { color: dynamicMuted }]}>₹{price}</Text>
           ) : null}
           {duration ? <Text style={[styles.detailLine, { color: dynamicMuted }]}>{duration}</Text> : null}
-          {(credits > 0 || (creditsIsRemaining && credits === 0)) ? <Text style={[styles.countLabel, isThemed && { color: '#ffffff' }]}>{credits} {creditsIsRemaining ? 'credits remaining' : 'credits included'}</Text> : null}
-          {countLabel ? <Text style={[styles.countLabel, isThemed && { color: '#ffffff' }]}>{countLabel}</Text> : null}
+          {(credits > 0 || (creditsIsRemaining && credits === 0)) ? <Text style={[styles.countLabel, showArtwork && { color: '#ffffff' }, isDark && { color: theme.textSecondary }]}>{credits} {creditsIsRemaining ? 'credits remaining' : 'credits included'}</Text> : null}
+          {countLabel ? <Text style={[styles.countLabel, showArtwork && { color: '#ffffff' }, isDark && { color: theme.textSecondary }]}>{countLabel}</Text> : null}
           {Array.isArray(features) && features.length > 0 ? (
             <View style={styles.benefitsWrap}>
               <Text style={[styles.metaLabel, { color: dynamicMuted }]}>Benefits</Text>
               {features.filter(Boolean).map((feature, index) => (
                 <View key={`${feature}-${index}`} style={styles.benefitRow}>
-                  <Feather name="check" size={13} color={isThemed ? '#ffffff' : C.green} />
+                  <Feather name="check" size={13} color={showArtwork ? '#ffffff' : C.green} />
                   <Text style={[styles.benefitText, { color: dynamicText }]}>{feature}</Text>
                 </View>
               ))}
@@ -119,8 +123,8 @@ export default function SubscriptionStatusCard({
               <Text style={[styles.metaLabel, { color: dynamicMuted }]}>Roles</Text>
               <View style={styles.rolesRow}>
                 {roles.map((r, i) => (
-                  <View key={`${r}-${i}`} style={[styles.roleChip, isThemed && styles.roleChipThemed]}>
-                    <Text style={[styles.roleChipText, { color: isThemed ? '#ffffff' : C.textDark }]}>{r}</Text>
+                  <View key={`${r}-${i}`} style={[styles.roleChip, showArtwork && styles.roleChipThemed, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                    <Text style={[styles.roleChipText, { color: showArtwork ? '#ffffff' : (isDark ? theme.text : C.textDark) }]}>{r}</Text>
                   </View>
                 ))}
               </View>
@@ -143,7 +147,7 @@ export default function SubscriptionStatusCard({
           </View>
         </>
       ) : (
-        <Text style={styles.emptyText}>
+        <Text style={[styles.emptyText, isDark && { color: theme.textSecondary }]}>
           You don&apos;t have an active subscription right now. Subscribe to unlock this feature.
         </Text>
       )}

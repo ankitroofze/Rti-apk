@@ -3,6 +3,7 @@ import { ImageBackground, Linking, Platform, SafeAreaView, ScrollView, StyleShee
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModuleWebHeader from '../components/Modulewebheader';
+import { useTheme } from '../contexts/ThemeContext';
 import { useFonts, Roboto_400Regular, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 
 const contact = 'support@rtinews.in';
@@ -50,10 +51,12 @@ const documents = {
 };
 
 export default function LegalPolicyScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_700Bold, Roboto_900Black });
   const insets = useSafeAreaInsets();
   const document = documents[route.params?.document] || documents.PrivacyPolicy;
-   return <SafeAreaView style={styles.root} edges={['left', 'right', 'bottom']}>
+   return <SafeAreaView style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]} edges={['left', 'right', 'bottom']}>
     <ModuleWebHeader title={document.title} navigation={navigation} />
     {Platform.OS !== 'web' && (
       <ImageBackground source={require('../assets/images/profile-red.png')} resizeMode="cover" style={[styles.header, { paddingTop: insets.top + 8 }]}>
@@ -61,9 +64,9 @@ export default function LegalPolicyScreen({ navigation, route }) {
       </ImageBackground>
     )}
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.hero}><Ionicons name={document.icon} size={30} color="#dc2626" /><Text style={styles.title}>{document.title}</Text><Text style={styles.effective}>{document.intro}</Text></View>
-      {document.sections.map(([heading, body]) => <View key={heading} style={styles.section}><Text style={styles.heading}>{heading}</Text><Text style={styles.body}>{body}</Text></View>)}
-      <View style={styles.contact}><Text style={styles.heading}>Contact Us</Text><Text style={styles.body}>For questions related to this policy or your account, contact RTI News.</Text><TouchableOpacity onPress={() => Linking.openURL(website)}><Text style={styles.link}>{website}</Text></TouchableOpacity><TouchableOpacity onPress={() => Linking.openURL(`mailto:${contact}`)}><Text style={styles.link}>{contact}</Text></TouchableOpacity></View>
+      <View style={[styles.hero, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}><Ionicons name={document.icon} size={30} color="#dc2626" /><Text style={[styles.title, nativeDark && { color: theme.text }]}>{document.title}</Text><Text style={[styles.effective, nativeDark && { color: theme.textSecondary }]}>{document.intro}</Text></View>
+      {document.sections.map(([heading, body]) => <View key={heading} style={[styles.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}><Text style={[styles.heading, nativeDark && { color: theme.text }]}>{heading}</Text><Text style={[styles.body, nativeDark && { color: theme.textSecondary }]}>{body}</Text></View>)}
+      <View style={[styles.contact, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}><Text style={[styles.heading, nativeDark && { color: theme.text }]}>Contact Us</Text><Text style={[styles.body, nativeDark && { color: theme.textSecondary }]}>For questions related to this policy or your account, contact RTI News.</Text><TouchableOpacity onPress={() => Linking.openURL(website)}><Text style={styles.link}>{website}</Text></TouchableOpacity><TouchableOpacity onPress={() => Linking.openURL(`mailto:${contact}`)}><Text style={styles.link}>{contact}</Text></TouchableOpacity></View>
     </ScrollView>
   </SafeAreaView>;
 }

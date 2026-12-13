@@ -24,6 +24,7 @@ import { UserStore } from '../store/UserStore';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import ModuleWebHeader from '../components/Modulewebheader';
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
+import { useTheme } from '../contexts/ThemeContext';
 
 const notify = (title, message) => {
   Alert.alert(title, message);
@@ -131,6 +132,7 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
 };
 
 export default function CommerceAdsCenterScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
   // Desktop web par ye page sidebar wale shell ke andar hi khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'CommerceAdsCenter');
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_700Bold });
@@ -238,14 +240,14 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
 
   if (loading) {
     return (
-      <View style={[styles.root, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.root, isDark && { backgroundColor: theme.pageBg }, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color="#b91c1c" />
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, isDark && { backgroundColor: theme.pageBg }]}>
          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* Web header — same shared red header as Settings/Wallet */}

@@ -32,6 +32,7 @@ import InvoiceViewerModal from '../components/InvoiceViewerModal';
 import S from '../styles/Paymenthistorystyles';
 import ModuleWebHeader from '../components/Modulewebheader';
 import AppNavbar from '../components/AppNavbar';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Module meta — icon/color/label har subscription type ke liye ──
 const MODULES = {
@@ -174,6 +175,8 @@ const isPlanExpired = (expiresAt) => {
 };
 
 function PaymentHistoryScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [walletRefreshVersion, setWalletRefreshVersion] = useState(0);
@@ -376,7 +379,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
 
    return (
     <SafeAreaView style={{ flex: 1 }} edges={['left', 'right', 'bottom']}>
-      <View style={S.root}>
+      <View style={[S.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
         <ModuleWebHeader title="Payment History" navigation={navigation} />
         {Platform.OS !== 'web' && (
           <ImageBackground
@@ -397,7 +400,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
           <ActivityIndicator color="#dc2626" style={{ marginTop: 40 }} />
         ) : (
           <ScrollView
-            contentContainerStyle={[S.scrollContent, { paddingBottom: 90 }]}
+            contentContainerStyle={[S.scrollContent, { paddingBottom: 90 }, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#dc2626']} tintColor="#dc2626" />}
           >
@@ -407,20 +410,20 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                 <TouchableOpacity
                   key={f.key}
                   onPress={() => { setLoading(true); setActiveFilter(f.key); }}
-                  style={[S.filterChip, activeFilter === f.key && S.filterChipActive]}
+                  style={[S.filterChip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, activeFilter === f.key && S.filterChipActive]}
                   activeOpacity={0.8}
                 >
-                  <Text style={[S.filterChipText, activeFilter === f.key && S.filterChipTextActive]}>{f.label}</Text>
+                  <Text style={[S.filterChipText, nativeDark && { color: theme.textSecondary }, activeFilter === f.key && S.filterChipTextActive]}>{f.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             {/* Current Plans (across modules) */}
-            <Text style={S.sectionTitle}>Current Plans</Text>
+            <Text style={[S.sectionTitle, nativeDark && { color: theme.text }]}>Current Plans</Text>
             {filteredPlans.length === 0 ? (
-              <View style={S.emptyBox}>
+              <View style={[S.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Feather name="inbox" size={28} color="#C7CBD4" />
-                <Text style={S.emptyText}>There is no active plan in this category.</Text>
+                <Text style={[S.emptyText, nativeDark && { color: theme.textSecondary }]}>There is no active plan in this category.</Text>
               </View>
             ) : (
               filteredPlans.map((p, idx) => {
@@ -429,25 +432,25 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                 const start = formatDateTime(p.purchased_at);
                 const end = formatDateTime(p.expires_at);
                 return (
-                  <View key={`${p.module}_${idx}`} style={S.planCardRow}>
+                  <View key={`${p.module}_${idx}`} style={[S.planCardRow, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                     <View style={[S.moduleIconWrap, { backgroundColor: meta.bg }]}>
                       <Feather name={meta.icon} size={19} color={meta.color} />
                     </View>
                     <View style={S.planCardBody}>
-                      <Text style={S.moduleLabel}>{meta.label}</Text>
+                      <Text style={[S.moduleLabel, nativeDark && { color: theme.textMuted }]}>{meta.label}</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={S.planCardName} numberOfLines={1}>{p.plan_name}</Text>
-                        {p.price != null ? <Text style={S.planCardPrice}>₹{p.price}</Text> : null}
+                        <Text style={[S.planCardName, nativeDark && { color: theme.text }]} numberOfLines={1}>{p.plan_name}</Text>
+                        {p.price != null ? <Text style={[S.planCardPrice, nativeDark && { color: '#fb923c' }]}>₹{p.price}</Text> : null}
                       </View>
 
                       <View style={S.planCardMetaRow}>
                         <View>
-                          <Text style={S.planCardMetaLabel}>Started</Text>
-                          <Text style={S.planCardMetaValue}>{start.date}{start.time ? ` · ${start.time}` : ''}</Text>
+                          <Text style={[S.planCardMetaLabel, nativeDark && { color: theme.textMuted }]}>Started</Text>
+                          <Text style={[S.planCardMetaValue, nativeDark && { color: theme.textSecondary }]}>{start.date}{start.time ? ` · ${start.time}` : ''}</Text>
                         </View>
                         <View>
-                          <Text style={S.planCardMetaLabel}>Ends</Text>
-                          <Text style={S.planCardMetaValue}>{end.date}{end.time ? ` · ${end.time}` : ''}</Text>
+                          <Text style={[S.planCardMetaLabel, nativeDark && { color: theme.textMuted }]}>Ends</Text>
+                          <Text style={[S.planCardMetaValue, nativeDark && { color: theme.textSecondary }]}>{end.date}{end.time ? ` · ${end.time}` : ''}</Text>
                         </View>
                       </View>
 
@@ -463,7 +466,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
             )}
 
             {/* All Transactions — GET /payment-history */}
-            <Text style={S.sectionTitle}>Subscription Payments</Text>
+            <Text style={[S.sectionTitle, nativeDark && { color: theme.text }]}>Subscription Payments</Text>
 
             {/* Status filter */}
             <View style={S.filterRow}>
@@ -471,10 +474,10 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                 <TouchableOpacity
                   key={f.key}
                   onPress={() => { setLoading(true); setStatusFilter(f.key); }}
-                  style={[S.filterChip, statusFilter === f.key && S.filterChipActive]}
+                  style={[S.filterChip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, statusFilter === f.key && S.filterChipActive]}
                   activeOpacity={0.8}
                 >
-                  <Text style={[S.filterChipText, statusFilter === f.key && S.filterChipTextActive]}>{f.label}</Text>
+                  <Text style={[S.filterChipText, nativeDark && { color: theme.textSecondary }, statusFilter === f.key && S.filterChipTextActive]}>{f.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -492,9 +495,9 @@ function PaymentHistoryScreen__Inner({ navigation }) {
             ) : null}
 
             {transactions.length === 0 ? (
-              <View style={S.emptyBox}>
+                <View style={[S.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Feather name="file-text" size={28} color="#C7CBD4" />
-                <Text style={S.emptyText}>No transaction records found yet.</Text>
+                <Text style={[S.emptyText, nativeDark && { color: theme.textSecondary }]}>No transaction records found yet.</Text>
               </View>
             ) : (
               transactions.map((t, idx) => {
@@ -508,25 +511,25 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                   ? formatDateTime(t.end_date).date
                   : (hasValidity ? 'No expiry' : '—');
                 return (
-                  <View key={String(t.payment_id ?? idx)} style={S.planCardRow}>
+                  <View key={String(t.payment_id ?? idx)} style={[S.planCardRow, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                     <View style={[S.moduleIconWrap, { backgroundColor: meta2.bg }]}>
                       <Feather name={meta2.icon} size={19} color={meta2.color} />
                     </View>
                     <View style={S.planCardBody}>
-                      <Text style={S.moduleLabel}>{t.module_label || meta2.label}</Text>
+                      <Text style={[S.moduleLabel, nativeDark && { color: theme.textMuted }]}>{t.module_label || meta2.label}</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={S.planCardName} numberOfLines={1}>{t.plan?.title || 'Subscription Plan'}</Text>
-                        {t.amount != null ? <Text style={S.planCardPrice}>₹{t.amount}</Text> : null}
+                        <Text style={[S.planCardName, nativeDark && { color: theme.text }]} numberOfLines={1}>{t.plan?.title || 'Subscription Plan'}</Text>
+                        {t.amount != null ? <Text style={[S.planCardPrice, nativeDark && { color: '#fb923c' }]}>₹{t.amount}</Text> : null}
                       </View>
 
                       <View style={S.planCardMetaRow}>
                         <View>
-                          <Text style={S.planCardMetaLabel}>Paid on</Text>
-                          <Text style={S.planCardMetaValue}>{purchased.date}{purchased.time ? ` · ${purchased.time}` : ''}</Text>
+                          <Text style={[S.planCardMetaLabel, nativeDark && { color: theme.textMuted }]}>Paid on</Text>
+                          <Text style={[S.planCardMetaValue, nativeDark && { color: theme.textSecondary }]}>{purchased.date}{purchased.time ? ` · ${purchased.time}` : ''}</Text>
                         </View>
                         <View>
-                          <Text style={S.planCardMetaLabel}>Validity</Text>
-                         <><Text style={S.planCardMetaValue}>{startLabel}</Text><Text style={S.planCardMetaValue}>→ {endLabel}</Text></>
+                          <Text style={[S.planCardMetaLabel, nativeDark && { color: theme.textMuted }]}>Validity</Text>
+                         <><Text style={[S.planCardMetaValue, nativeDark && { color: theme.textSecondary }]}>{startLabel}</Text><Text style={[S.planCardMetaValue, nativeDark && { color: theme.textSecondary }]}>→ {endLabel}</Text></>
                         </View>
                       </View>
 

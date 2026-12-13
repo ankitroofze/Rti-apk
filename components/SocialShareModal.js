@@ -14,7 +14,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getMyReferralCode, attachReferral, buildShareText } from '../utils/shareNews';
+import { buildShareText } from '../utils/shareNews';
 
 const isMobileBrowser = () => {
   if (Platform.OS !== 'web') return false;
@@ -25,9 +25,6 @@ const isMobileBrowser = () => {
 
 function toPublicShareUrl(rawUrl) {
   const u = String(rawUrl || '').trim().replace(/\\\//g, '/');
-  if (!u) return 'https://rtinews.in';
-  // Backend ka response URL source of truth hai. Iska host/domain rewrite
-  // nahi karna, warna shared link wrong public domain par chala jata hai.
   return u;
 }
 
@@ -73,23 +70,8 @@ export function SocialShareModal({
   const [effectiveUrl, setEffectiveUrl] = useState(() => toPublicShareUrl(url));
 
   useEffect(() => {
-    let active = true;
     const base = toPublicShareUrl(url);
-    getMyReferralCode()
-      .then((code) => {
-        if (!active) return;
-        if (code) {
-          setEffectiveUrl(attachReferral(base, code));
-        } else {
-          setEffectiveUrl(base);
-        }
-      })
-      .catch(() => {
-        if (active) setEffectiveUrl(base);
-      });
-    return () => {
-      active = false;
-    };
+    setEffectiveUrl(base);
   }, [url]);
 
   if (!visible) return null;

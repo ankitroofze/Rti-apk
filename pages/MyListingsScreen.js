@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { UserStore } from '../store/UserStore';
 import PostMenuButton from '../components/PostMenuButton';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 const FONT = { regular: 'Roboto_400Regular', medium: 'Roboto_500Medium', bold: 'Roboto_700Bold', black: 'Roboto_900Black' };
@@ -142,6 +143,7 @@ const StatCard = ({ label, value, sub, subColor }) => (
 
 // ─── Main screen ───────────────────────────────────────────────────────────────
 function MyListingsScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: winWidth } = useWindowDimensions();
   const isTablet = !IS_WEB && winWidth >= 768;
@@ -209,7 +211,7 @@ function MyListingsScreen__Inner({ navigation }) {
   const pendingCount = listings.filter((l) => getStatusKey(l) === 'pending').length;
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="My Listings" onBack={() => navigation.goBack()}
   rightExtra={<TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Sell')} activeOpacity={0.8}>

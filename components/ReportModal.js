@@ -25,6 +25,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../contexts/ThemeContext';
 
 export const REPORT_REASONS = [
   'Spam',
@@ -40,6 +41,7 @@ const OTHER = 'Other';
 const DETAILS_MAX = 500;
 
 export default function ReportModal({ visible, onClose, kind = 'post', onSubmit }) {
+  const { isDark, theme } = useTheme();
   const isAccount = kind === 'account';
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
@@ -95,7 +97,7 @@ export default function ReportModal({ visible, onClose, kind = 'post', onSubmit 
         <TouchableWithoutFeedback onPress={busy ? undefined : onClose}>
           <View style={s.backdrop}>
             <TouchableWithoutFeedback>
-              <View style={s.card}>
+              <View style={[s.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 {done ? (
                   <View style={s.doneWrap}>
                     <View style={s.doneIcon}><Feather name="check" size={28} color="#16a34a" /></View>
@@ -108,41 +110,41 @@ export default function ReportModal({ visible, onClose, kind = 'post', onSubmit 
                 ) : (
                   <>
                     <View style={s.header}>
-                      <Text style={s.title}>{isAccount ? 'Report account' : 'Report post'}</Text>
+                    <Text style={[s.title, isDark && { color: theme.text }]}>{isAccount ? 'Report account' : 'Report post'}</Text>
                       <TouchableOpacity onPress={onClose} disabled={busy} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                        <Feather name="x" size={20} color="#0f172a" />
+                      <Feather name="x" size={20} color={isDark ? theme.text : '#0f172a'} />
                       </TouchableOpacity>
                     </View>
-                    <Text style={s.sub}>
+                    <Text style={[s.sub, isDark && { color: theme.textSecondary }]}>
                       {isAccount ? 'Why are you reporting this account?' : 'Why are you reporting this post?'}
                     </Text>
 
                     <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
                       <Text style={s.label}>Reason <Text style={{ color: '#ef4444' }}>*</Text></Text>
                       <TouchableOpacity
-                        style={[s.select, error && !reason ? s.selectError : null]}
+                        style={[s.select, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, error && !reason ? s.selectError : null]}
                         onPress={() => setListOpen((v) => !v)}
                         activeOpacity={0.8}
                         disabled={busy}
                       >
-                        <Text style={[s.selectText, !reason && { color: '#94a3b8' }]} numberOfLines={1}>
+                        <Text style={[s.selectText, isDark && { color: theme.text }, !reason && { color: '#94a3b8' }]} numberOfLines={1}>
                           {reason || 'Select a reason'}
                         </Text>
                         <Feather name={listOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
                       </TouchableOpacity>
 
                       {listOpen ? (
-                        <View style={s.list}>
+                        <View style={[s.list, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                           {REPORT_REASONS.map((r, i) => {
                             const active = r === reason;
                             return (
                               <TouchableOpacity
                                 key={r}
-                                style={[s.option, i > 0 && s.optionBorder, active && s.optionActive]}
+                                style={[s.option, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, i > 0 && s.optionBorder, active && s.optionActive]}
                                 onPress={() => { setReason(r); setListOpen(false); setError(''); }}
                                 activeOpacity={0.8}
                               >
-                                <Text style={[s.optionText, active && { color: '#c2410c', fontWeight: '700' }]}>{r}</Text>
+                                <Text style={[s.optionText, isDark && { color: theme.text }, active && { color: '#c2410c', fontWeight: '700' }]}>{r}</Text>
                                 {active ? <Feather name="check" size={16} color="#c2410c" /> : null}
                               </TouchableOpacity>
                             );
@@ -154,7 +156,7 @@ export default function ReportModal({ visible, onClose, kind = 'post', onSubmit 
                         <>
                           <Text style={[s.label, { marginTop: 14 }]}>Details <Text style={s.optional}>(optional)</Text></Text>
                           <TextInput
-                            style={s.textarea}
+                            style={[s.textarea, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                             value={details}
                             onChangeText={(t) => setDetails(t.slice(0, DETAILS_MAX))}
                             placeholder="Tell us more about the problem"

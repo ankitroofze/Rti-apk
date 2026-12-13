@@ -268,7 +268,7 @@ function getInitials(name = '') {
 
 export default function MyNetworkScreen({ navigation }) {
   const { isDark, theme } = useTheme();
-  const nativeDark = Platform.OS !== 'web' && isDark;
+  const nativeDark = isDark;
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold });
   const [sidebarVisible, setSidebarVisible] = useState(false);
@@ -466,7 +466,7 @@ export default function MyNetworkScreen({ navigation }) {
   // ══════════════════════════════════════════════════════════════════════════════════
   if (isWeb && !isMobileWeb) {
     return (
-      <View style={w.root}>
+      <View style={[w.root, isDark && { backgroundColor: theme.pageBg }]}>
 
         {/* ── Top Bar — red image header, subscription screen jaisa ── */}
         {/* ✅ Web header — design ek hi jagah (components/ModuleWebHeader.js) se aata hai */}
@@ -708,7 +708,7 @@ export default function MyNetworkScreen({ navigation }) {
   };
 
   return (
-    <View style={[MyNetworkStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+    <View style={[MyNetworkStyles.root, isDark && { backgroundColor: theme.pageBg }]}>
        {/* Top Bar — ek hi common header (components/ModuleMobileHeader.js) */}
       <ModuleMobileHeader
         title="My Network"
@@ -721,17 +721,17 @@ export default function MyNetworkScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={MyNetworkStyles.metricsRow}>
-          <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricPrimary]}>
+          <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricPrimary, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Text style={MyNetworkStyles.metricValue}>{networkData?.totalMembers ?? 0}</Text>
             <Text style={MyNetworkStyles.metricLabel}>Total Members</Text>
           </View>
-          <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricAccent]}>
+          <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricAccent, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Text style={MyNetworkStyles.metricValue}>{networkData?.linkedMembers ?? 0}</Text>
             <Text style={MyNetworkStyles.metricLabel}>Linked Members</Text>
           </View>
         </View>
 
-        <View style={MyNetworkStyles.card}>
+        <View style={[MyNetworkStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <Text style={MyNetworkStyles.sectionTitle}>Member Records</Text>
           {mobileTableContent()}
         </View>

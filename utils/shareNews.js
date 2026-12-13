@@ -1,14 +1,12 @@
 // utils/shareNews.js
-// News share helpers:
-//  1) Link share  -> WhatsApp/others me title + app-download line + news link (referral ke saath).
-//                    Link preview (image/video thumbnail + RTI Voice frame) backend ke OG tags se banta hai.
-//  2) Media share -> Image news = branded image file, Video news = video file.
+// News share helpers: sharing/copying uses the API response media URL directly.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
+import { exportOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
+import { resolveMediaUrl } from './storyHelpers';
 
 const APP_NAME = 'RTI Voice';
 // Play Store / app download link — apna final link yahan daalo.
@@ -37,18 +35,34 @@ export function attachReferral(link, code) {
   return `${main}${main.includes('?') ? '&' : '?'}ref=${encodeURIComponent(c)}${hash}`;
 }
 
-// Keval legacy fallback ke liye. Share actions me isko use nahi karna hai:
-// media/storage API URL WhatsApp me khulne ke bajay hamesha public post link
-// (`rtinews.in/news/<id>`) jana chahiye.
+const mediaValue = (value) => {
+  if (typeof value === 'string') return value.trim();
+  if (value && typeof value === 'object') return String(value.uri || value.url || value.src || value.path || value.file || '').trim();
+  return '';
+};
+
+// External share/copy link is the original media URL from the API response.
 export function getBackendShareUrl(story) {
   const s = story || {};
-  const raw = [
-    s.share_url, s.share_link, s.shareUrl, s.public_url, s.canonical_url, s.permalink,
-    s.image_url, s.media_url, s.video_url, s.image, s.media,
-    ...(Array.isArray(s.images) ? s.images : []), s.video, s.url, s.link,
-  ];
-  const urls = raw.map((v) => (typeof v === 'string' ? v.trim().replace(/\\\//g, '/') : '')).filter((v) => /^https?:\/\//i.test(v));
-  return urls.find((v) => /\/storage\//i.test(v) || /uatapi\.bhartiyamahitiadhikar\.com/i.test(v)) || urls[0] || '';
+  const video = Number(s.media_type ?? s.mediaType) === 2 || /video/i.test(String(s.mediaType || s.media_type || ''))
+    || Boolean(s.video_url || s.videoUrl || s.video || s.branded_video || s.brandedVideo);
+  const candidates = video
+    ? [s.media_url, s.media, s.video_url, s.videoUrl, s.video, s.branded_video, s.brandedVideo]
+    : [s.media_url, s.media, s.image_url, s.imageUrl, s.image, ...(Array.isArray(s.images) ? s.images : []), s.thumbnail_url];
+  for (const candidate of candidates) {
+    const value = mediaValue(candidate).replace(/\\\//g, '/');
+    if (value) return resolveMediaUrl(value);
+  }
+  // Older normalized feed objects may carry the chosen media under these fields.
+  for (const candidate of [s.video_url, s.video, s.image_url, s.image, s.media_url, s.media]) {
+    const value = mediaValue(candidate).replace(/\\\//g, '/');
+    if (value) return resolveMediaUrl(value);
+  }
+  return '';
+}
+
+export function getPublicNewsUrl(story) {
+  return getBackendShareUrl(story);
 }
 
 // ── Message pattern (reference screenshot jaisa) ───────────────────────────────
@@ -70,14 +84,14 @@ export function buildShareText({ title, link, language = 'mr' }) {
 }
 
 export async function shareNewsLink({ story, postLink, language }) {
-  const code = await getMyReferralCode();
-  const link = attachReferral(postLink, code);
+  const link = String(postLink || getPublicNewsUrl(story) || '').trim();
+  if (!link) return { result: null, link, code: '' };
   const message = buildShareText({ title: story?.title, link, language });
   const result = await Share.share(
     Platform.OS === 'ios' ? { message, url: link } : { message },
     { dialogTitle: 'Share' }
   );
-  return { result, link, code };
+  return { result, link, code: '' };
 }
 
 // ── Media share ────────────────────────────────────────────────────────────────
@@ -144,8 +158,7 @@ export async function shareVideoWithLinkWeb({ story, postLink, language, videoUr
 // ═════════════════════════════════════════════════════════════════════════════
 // ONE-TAP SHARE: media (video / image, frame + music ke saath) + news link ek saath
 // ═════════════════════════════════════════════════════════════════════════════
-// Link ke click par news seedha khule — iske liye link ka format `https://rtinews.in/news/<id>?ref=CODE` hai
-// (web par SPA route, app me deep link / App Link; WhatsApp preview ke liye server/news-share.php OG tags deta hai).
+// Shared link directly opens the original response media URL.
 //
 //  WEB    : navigator.share({ files, text }) => file + title + link ek hi share me. Support na ho to link-only share.
 //  ANDROID: react-native-share (installed ho to) => file + message (caption me link). Na ho to file share + link clipboard me copy.
@@ -207,11 +220,7 @@ async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
     if (!m.merged || !m.blob) throw new Error(m.error || 'video merge failed');
     return { blob: m.blob, ext: m.ext || 'mp4', cleanup: () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ } } };
   }
-  if (!frame) {   // frame nahi => original aspect me image + logo (top-left). Fail ho to original image
-    try {
-      const c = await composeFramedImageWeb(safeMediaUrl, null, { keepAspect: true });
-      return { blob: c.blob, ext: c.ext, cleanup: () => { try { URL.revokeObjectURL(c.uri); } catch (_) { /* ignore */ } } };
-    } catch (_) { /* niche original image */ }
+  if (!frame) {   // Original image share; no logo/frame is baked into the downloaded file.
     const r = await fetch(safeMediaUrl, { mode: 'cors', cache: 'no-store' });
     if (!r.ok) throw new Error('image fetch failed');
     return { blob: await r.blob(), ext: extFromUrl(safeMediaUrl, 'jpg'), cleanup: () => {} };
@@ -246,8 +255,11 @@ async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile }) {
   if (kind === 'video') {
     let src = mediaUrl;
     if (needsVideoMerge(opts)) {
-      const m = await getVideoWithMusic(mediaUrl, opts);   // fail ho to original video hi
+      const m = await getVideoWithMusic(mediaUrl, opts);
       if (m.merged) src = m.uri;
+      else if (opts?.frame || opts?.musicUrl || opts?.voiceUri) {
+        throw new Error(m.error || 'Could not prepare the branded video for sharing.');
+      }
     }
     return /^https?:/i.test(src) ? downloadToCache(src, 'mp4') : src;
   }
@@ -298,6 +310,9 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  *   mode: 'media+link' | 'media+copied' | 'media' | 'link' | 'cancelled'
  */
 export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, confirm }) {
+  const exportOpts = kind === 'video' && (!opts || Object.keys(opts).length === 0)
+    ? exportOptsFromStory(story)
+    : opts;
   const code = await getMyReferralCode();
   // Caption/link is always the public news route, never the backend video URL.
   const link = attachReferral(postLink, code);
@@ -306,10 +321,10 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   if (kind !== 'none' && mediaUrl) {
     try {
       if (Platform.OS === 'web') {
-        const r = await shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm });
+        const r = await shareWebPackage({ story, kind, mediaUrl, opts: exportOpts, frame, message, link, confirm });
         if (r.handled) return { shared: !!r.shared, mode: r.shared ? 'media+link' : 'cancelled', link, code };
       } else {
-        const r = await shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, message, link });
+        const r = await shareNativePackage({ kind, mediaUrl, opts: exportOpts, getNativeImageFile, message, link });
         return { ...r, link, code };
       }
     } catch (_) { /* media fail => link share niche */ }

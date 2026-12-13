@@ -17,6 +17,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UserStore } from '../store/UserStore';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
+import { useTheme } from '../contexts/ThemeContext';
 
 const FONT = { regular: 'Roboto_400Regular', medium: 'Roboto_500Medium', bold: 'Roboto_700Bold', black: 'Roboto_900Black' };
 
@@ -113,6 +114,7 @@ const EnquiryBuyerCard = ({ enquiry, product, onCall, onWhatsApp, index }) => {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 function SellerEnquiryDashboardScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
   // Roboto load (fonts load hone tak system font, phir Roboto apply hota hai)
   useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const insets = useSafeAreaInsets();
@@ -163,7 +165,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.root}>
+      <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
         <View style={styles.loadingWrap}>
           <View style={styles.loadingDot} />
           <Text style={styles.loadingText}>Loading enquiries...</Text>
@@ -173,7 +175,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="Enquiries Received" onBack={() => navigation?.goBack?.()}
   rightExtra={<TouchableOpacity onPress={loadData} activeOpacity={0.8} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>

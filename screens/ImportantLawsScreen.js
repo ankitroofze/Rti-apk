@@ -4,6 +4,7 @@ import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getSiteCopy } from '../constants/siteCopy';
+import { useTheme } from '../contexts/ThemeContext';
 
 const laws = [
   {
@@ -53,6 +54,8 @@ const laws = [
 const isWeb = Platform.OS === 'web';
 
 export default function ImportantLawsScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { language } = useLanguage();
   const copy = getSiteCopy(language);
   const lawsCopy = copy.laws;
@@ -73,7 +76,7 @@ export default function ImportantLawsScreen({ navigation }) {
     <View style={{ flex: 1 }}>
       {isWeb ? <AppNavbar navigation={navigation} activeScreen="ImportantLaws" /> : null}
 
-      <ScrollView style={s.container} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[s.container, nativeDark && { backgroundColor: theme.pageBg }]} showsVerticalScrollIndicator={false}>
         <View style={s.hero}>
           <View style={s.heroCircle1} />
           <View style={s.heroCircle2} />
@@ -87,7 +90,7 @@ export default function ImportantLawsScreen({ navigation }) {
           {/* Key Facts Section - 4 cards in one row */}
           <View style={s.factsRow}>
             {factItems.map((f) => (
-              <View key={f.label} style={s.factCard}>
+              <View key={f.label} style={[s.factCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Text style={s.factIcon}>{f.icon}</Text>
                 <Text style={s.factValue}>{f.value}</Text>
                 <Text style={s.factLabel}>{f.label}</Text>
@@ -102,24 +105,24 @@ export default function ImportantLawsScreen({ navigation }) {
           {lawPairs.map((pair, pairIdx) => (
             <View key={pairIdx} style={s.lawRow}>
               {pair.map((law, idx) => (
-                <View key={idx} style={[s.lawCard, { borderLeftColor: law.color }]}>
+                <View key={idx} style={[s.lawCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, { borderLeftColor: law.color }]}>
                   <View style={s.lawCardHeader}>
                     <View style={[s.lawIcon, { backgroundColor: law.color }]}>
                       <Text style={s.lawIconText}>{law.icon}</Text>
                     </View>
                     <View style={s.lawTitleWrap}>
                       <Text style={[s.lawShort, { color: law.color }]}>{law.short}</Text>
-                      <Text style={s.lawTitle}>{law.title}</Text>
+                      <Text style={[s.lawTitle, nativeDark && { color: theme.text }]}>{law.title}</Text>
                     </View>
                   </View>
-                  <Text style={s.lawDesc}>{law.desc}</Text>
+                  <Text style={[s.lawDesc, nativeDark && { color: theme.textSecondary }]}>{law.desc}</Text>
                 </View>
               ))}
             </View>
           ))}
 
           {/* RTI Process Steps - Improved */}
-          <View style={s.stepsCard}>
+          <View style={[s.stepsCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Text style={s.stepsTitle}>📋 {lawsCopy.stepsTitle}</Text>
             <View style={s.stepsGrid}>
               {[

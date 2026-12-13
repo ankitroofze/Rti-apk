@@ -1,6 +1,6 @@
 // contexts/ThemeContext.js
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useColorScheme as useDeviceColorScheme, Platform, StatusBar, Text, TextInput } from 'react-native';
+import { useColorScheme as useDeviceColorScheme, Platform, StatusBar } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { webThemeCss } from '../theme/webColors';
 
@@ -80,8 +80,6 @@ export function ThemeProvider({ children }) {
   const deviceColorScheme = useDeviceColorScheme();
   const [themeMode, setThemeModeState] = useState(getInitialThemeMode);
   const themeChanged = useRef(false);
-  const nativeTextBaseStyle = useRef(undefined);
-  const nativeInputBaseStyle = useRef(undefined);
 
   useEffect(() => {
     (async () => {
@@ -122,18 +120,6 @@ export function ThemeProvider({ children }) {
     return isDark ? darkTheme : lightTheme;
   }, [isDark]);
 
-  // Legacy native controls jahan explicit theme style nahi hai unme bhi dark
-  // mode par readable white text / input text milega.
-  if (Platform.OS !== 'web') {
-    if (nativeTextBaseStyle.current === undefined) nativeTextBaseStyle.current = Text.defaultProps?.style || null;
-    if (nativeInputBaseStyle.current === undefined) nativeInputBaseStyle.current = TextInput.defaultProps?.style || null;
-    Text.defaultProps = Text.defaultProps || {};
-    Text.defaultProps.style = [{ color: activeTheme.text }, nativeTextBaseStyle.current];
-    TextInput.defaultProps = TextInput.defaultProps || {};
-    TextInput.defaultProps.style = [{ color: activeTheme.text }, nativeInputBaseStyle.current];
-    TextInput.defaultProps.placeholderTextColor = activeTheme.textMuted;
-  }
-
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 
@@ -143,7 +129,44 @@ export function ThemeProvider({ children }) {
     if (!existingStyle) {
       const sheet = document.createElement('style');
       sheet.id = 'app-theme-global-styles';
-      sheet.textContent = webThemeCss();
+      sheet.textContent = `${webThemeCss()}
+        html[data-theme="dark"] body,
+        html[data-theme="dark"] #root { background-color: #131c31; color: #f8fafc; }
+        html[data-theme="dark"] #root [style*="background-color: rgb(255, 255, 255)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(248, 250, 252)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(247, 247, 247)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(248, 248, 248)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(247, 244, 240)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(248, 249, 251)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(250, 250, 250)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(250, 251, 253)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(245, 245, 245)"],
+        html[data-theme="dark"] #root [style*="background-color: rgb(255, 255, 255)"] * { color: #f8fafc; }
+        html[data-theme="dark"] #root [style*="color: rgb(17, 17, 17)"],
+        html[data-theme="dark"] #root [style*="color: rgb(15, 23, 42)"],
+        html[data-theme="dark"] #root [style*="color: rgb(0, 0, 0)"],
+        html[data-theme="dark"] #root [style*="color: rgb(55, 65, 81)"],
+        html[data-theme="dark"] #root [style*="color: rgb(34, 34, 34)"],
+        html[data-theme="dark"] #root [style*="color: rgb(51, 51, 51)"],
+        html[data-theme="dark"] #root [style*="color: rgb(85, 85, 85)"],
+        html[data-theme="dark"] #root [style*="color: rgb(102, 102, 102)"],
+        html[data-theme="dark"] #root [style*="color: rgb(31, 41, 55)"] { color: #f8fafc !important; }
+        html[data-theme="dark"] #root [data-rti-surface="card"] { background-color: #1b273d !important; color: #f8fafc !important; }
+        html[data-theme="dark"] #root .qm-root,
+        html[data-theme="dark"] #root .qm-shell,
+        html[data-theme="dark"] #root .qm-topbar,
+        html[data-theme="dark"] #root .qm-content-panel,
+        html[data-theme="dark"] #root .qm-card,
+        html[data-theme="dark"] #root .qm-stat { background-color: #1b273d; color: #f8fafc; border-color: #394866; }
+        html[data-theme="dark"] #root .qm-main { background-color: #131c31; }
+        html[data-theme="dark"] #root .qm-page-title,
+        html[data-theme="dark"] #root .qm-logo,
+        html[data-theme="dark"] #root .qm-stat-value,
+        html[data-theme="dark"] #root .qm-card-name { color: #f8fafc !important; }
+        html[data-theme="dark"] #root .qm-card-desc { color: #b7c5d9; }
+        html[data-theme="dark"] #root .qm-card.danger { background-color: #312438; }
+        html[data-theme="dark"] #root .qm-card.ecome { background: linear-gradient(180deg, #79070d 0%, #a7010c 45%, #8f000a 100%); }
+      `;
       document.head.appendChild(sheet);
     }
 

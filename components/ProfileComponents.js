@@ -8,12 +8,14 @@ import ScaledCard from './ScaledCard';
 import AutoIdCardPreview from './IdCardPreview';
 import AutoIdCardBackPreview from './IdCardBackPreview';
 import AutoAppointmentLetterPreview from './AppointmentLetterPreview';
+import { useTheme } from '../contexts/ThemeContext';
 export function RankBadge({ referralCount }) {
+  const { isDark, theme } = useTheme();
   const rank = getRank(referralCount);
   const next = getNextRank(referralCount);
   const needed = next ? Math.max(0, next.minReferrals - referralCount) : 0;
   return (
-    <View style={[ProfileStyles.rankCard, { borderColor: rank.color + '33' }]}>
+    <View style={[ProfileStyles.rankCard, isDark && { backgroundColor: theme.card }, { borderColor: rank.color + '33' }]}>
       <View style={[ProfileStyles.rankCardBg, { backgroundColor: rank.color + '11' }]} />
       <Text style={ProfileStyles.rankIcon}>{rank.icon}</Text>
       <Text style={ProfileStyles.rankLabel}>{rank.title}</Text>
@@ -41,9 +43,10 @@ export function ReferralCodeCard({ referralCode, onCopy }) {
 
 // ─── NEW: matches phone mockup exactly — 3 stacked rows ─────────────────────
 export function ProfileCompletionRow({ percent = 0, onPress }) {
+  const { isDark, theme } = useTheme();
   const pct = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
   return (
-    <TouchableOpacity style={ProfileStyles.metricRowCard} onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
+    <TouchableOpacity style={[ProfileStyles.metricRowCard, isDark && { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
       <View style={[ProfileStyles.metricIconWrap, { backgroundColor: '#FFF7ED' }]}>
         <Feather name="bar-chart-2" size={17} color="#F97316" />
       </View>
@@ -62,8 +65,9 @@ export function ProfileCompletionRow({ percent = 0, onPress }) {
 // color = Edit Profile button ka shade (subscription/tier ke hisaab se badalta hai).
 // Icon, referral code aur Copy button sab isi color me dikhenge.
 export function ReferralRow({ referralCode, onCopy, color = '#F97316' }) {
+  const { isDark, theme } = useTheme();
   return (
-    <View style={ProfileStyles.metricRowCard}>
+    <View style={[ProfileStyles.metricRowCard, isDark && { backgroundColor: theme.card }]}>
       <View style={[ProfileStyles.metricIconWrap, { backgroundColor: `${color}1F` }]}>
         <Feather name="gift" size={17} color={color} />
       </View>
@@ -84,11 +88,12 @@ export function ReferralRow({ referralCode, onCopy, color = '#F97316' }) {
 }
 
 export function RankRow({ referralCount, onPress }) {
+  const { isDark, theme } = useTheme();
   const rank = getRank(referralCount);
   const next = getNextRank(referralCount);
   const target = next ? next.minReferrals : (referralCount || 0);
   return (
-    <TouchableOpacity style={ProfileStyles.metricRowCard} onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
+    <TouchableOpacity style={[ProfileStyles.metricRowCard, isDark && { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
       <View style={[ProfileStyles.metricIconWrap, { backgroundColor: rank.color + '18' }]}>
         <Text style={{ fontSize: 17 }}>{rank.icon}</Text>
       </View>

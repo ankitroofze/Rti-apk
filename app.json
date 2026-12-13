@@ -67,6 +67,7 @@
       "output": "single"
     },
     "plugins": [
+      "./plugins/withMaintainedFfmpegAndroid",
       "@react-native-firebase/app",
       [
         "expo-camera",

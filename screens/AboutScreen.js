@@ -7,6 +7,7 @@ import AppFooter from '../components/AppFooter';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getSiteCopy } from '../constants/siteCopy';
 import { getMobileWebViewportWidth, isMobileWebDevice } from '../utils/webDevice';
+import { useTheme } from '../contexts/ThemeContext';
 
 const values = [
   { icon: '🛡️', title: 'Transparency', desc: 'We believe every citizen has the right to know. We report openly, without fear or favour, holding power accountable.', color: '#f97316' },
@@ -91,6 +92,7 @@ const milestoneDotShadow = Platform.select({
 });
 
 export default function AboutScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
   const { language } = useLanguage();
   const copy = getSiteCopy(language);
   const aboutCopy = copy.about;
@@ -123,7 +125,7 @@ export default function AboutScreen({ navigation }) {
       {/* Web pe TOP navbar */}
       {isWeb ? <AppNavbar navigation={navigation} activeScreen="About" /> : null}
 
-      <ScrollView style={s.container} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[s.container, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]} showsVerticalScrollIndicator={false}>
         {/* ── Hero ── */}
         <View style={[s.hero, isMobile && s.heroMobile]}>
           <View style={s.heroCircle1} />
@@ -140,7 +142,7 @@ export default function AboutScreen({ navigation }) {
         <View style={[s.body, isMobile && s.bodyMobile]}>
 
           {/* ── Mission ── */}
-          <View style={[s.missionCard, isMobile && s.missionCardMobile]}>
+          <View style={[s.missionCard, isMobile && s.missionCardMobile, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={isMobile ? s.missionRowMobile : s.missionRow}>
               <View style={isMobile ? s.missionImgWrapMobile : s.missionImgWrap}>
                 <Image
@@ -190,6 +192,7 @@ export default function AboutScreen({ navigation }) {
                     isMobile ? s.valueCardMobile : s.valueCard,
                     !isMobile && i < values.length - 1 && s.valueCardGap,
                     isMobile && i < values.length - 1 && s.valueCardMobileGap,
+                    Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
                   ]}
                 >
                   <View style={[s.valueIcon, { backgroundColor: v.color }, isMobile && s.valueIconMobile]}>
@@ -222,6 +225,7 @@ export default function AboutScreen({ navigation }) {
                       isMobile ? s.teamCardMobile : s.teamCard,
                       !isMobile && mi < row.length - 1 && s.teamCardGap,
                       isMobile && mi < row.length - 1 && s.teamCardMobileGap,
+                      Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
                     ]}
                   >
                     <View style={[s.teamAvatarWrap, isMobile && s.teamAvatarWrapMobile]}>
@@ -255,7 +259,7 @@ export default function AboutScreen({ navigation }) {
                     <View style={s.milestoneDotWrapMobile}>
                       <View style={s.milestoneDot} />
                     </View>
-                    <View style={s.milestoneCardMobile}>
+                    <View style={[s.milestoneCardMobile, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                       <Text style={s.milestoneYear}>{m.year}</Text>
                       <Text style={s.milestoneTitleText}>{m.title}</Text>
                       <Text style={s.milestoneDesc}>{m.desc}</Text>
@@ -270,7 +274,7 @@ export default function AboutScreen({ navigation }) {
                   <View key={m.year} style={[s.milestoneRow, i < milestones.length - 1 && s.milestoneRowGap]}>
                     <View style={s.milestoneSlot}>
                       {m.side === 'left' && (
-                        <View style={s.milestoneCard}>
+                        <View style={[s.milestoneCard, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                           <Text style={s.milestoneYear}>{m.year}</Text>
                           <Text style={s.milestoneTitleText}>{m.title}</Text>
                           <Text style={s.milestoneDesc}>{m.desc}</Text>
@@ -282,7 +286,7 @@ export default function AboutScreen({ navigation }) {
                     </View>
                     <View style={s.milestoneSlot}>
                       {m.side === 'right' && (
-                        <View style={s.milestoneCard}>
+                        <View style={[s.milestoneCard, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                           <Text style={s.milestoneYear}>{m.year}</Text>
                           <Text style={s.milestoneTitleText}>{m.title}</Text>
                           <Text style={s.milestoneDesc}>{m.desc}</Text>

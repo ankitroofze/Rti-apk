@@ -47,7 +47,7 @@ async function patchFile(filePath, basePath) {
     next = next.replaceAll("src='/", `src='${basePath}/`);
   } else {
     // Default root domain deployment (e.g. https://demo.bhartiyamahitiadhikar.com).
-    // Sub-routes like /menu/withdraw, /news/:id, /about REQUIRE root-absolute paths
+    // Sub-routes like /menu/withdraw and /about REQUIRE root-absolute paths
     // so refreshing any page never mistakenly resolves assets relative to subfolders.
     next = next.replaceAll('"assets/', '"/assets/');
     next = next.replaceAll("'assets/", "'/assets/");
@@ -157,7 +157,7 @@ async function main() {
     }
   }
 
-  // Ensure share logo exists in dist/assets/images/certificate_logo.jpg (for web canvas & news-share.php)
+  // Ensure share logo exists in dist/assets/images/certificate_logo.jpg (for web canvas)
   const logoSrc = path.resolve('assets/images/certificate_logo.jpg');
   const logoDestDir = path.join(distDir, 'assets/images');
   if (fs.existsSync(logoSrc)) {
@@ -165,8 +165,8 @@ async function main() {
     fs.copyFileSync(logoSrc, path.join(logoDestDir, 'certificate_logo.jpg'));
   }
 
-  // Ensure news-share.php and htaccess exist in dist
-  const rootFiles = ['news-share.php', '.htaccess'];
+  // Ensure deployment rewrite config exists in dist
+  const rootFiles = ['.htaccess'];
   for (const f of rootFiles) {
     const src = path.resolve(f);
     if (fs.existsSync(src)) {

@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { getFileSize } from '../utils/mediaCompressor';
 import AdVideoPlayer from '../components/AdVideoPlayer';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Theme ──────────────────────────────────────────────────────────────────────
 //   • Font family: "Roboto" everywhere
@@ -219,6 +220,7 @@ const sh = StyleSheet.create({
 
 // ── Main Screen ────────────────────────────────────────────────────────────────
 function ChoosePlanScreen__Inner({ navigation, route }) {
+  const { isDark, theme } = useTheme();
   const { showToast } = useToast();
   const [adData, setAdData] = useState(route?.params?.adData || {});
   const [showVideoModal, setShowVideoModal] = useState(false);
@@ -494,6 +496,8 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
     try {
       // ── Save ad to UserStore ──
       if (adData && adData.title) {
+        // This UserStore method is an async API action, not a React hook.
+        // eslint-disable-next-line react-hooks/rules-of-hooks
         const postResult = await UserStore.useAdCredit('post', {
           title:       adData.title,
           description: adData.description,
@@ -887,7 +891,7 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
   }
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
 
       {/* ── Success Toast ── */}
       {showSuccess && (
@@ -908,10 +912,10 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
         <Text style={s.headerTitle}>Choose your plan</Text>
       </View>
 
-      <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[s.scroll, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
 
         {/* ── Ad Preview Card ── */}
-        <View style={s.previewCard}>
+        <View style={[s.previewCard, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={s.previewCardHeader}>
             <View style={s.previewBadge}>
               <Text style={s.previewBadgeText}>Preview</Text>

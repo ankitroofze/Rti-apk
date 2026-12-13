@@ -158,10 +158,11 @@ const handleDownload = (item) => {
 )
       )}
       <ScrollView
-        style={CertificationStyles.scrollView}
+        style={[CertificationStyles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
         contentContainerStyle={[
           CertificationStyles.scrollContent,
           { paddingBottom: insets.bottom + 110 },
+          nativeDark && { backgroundColor: theme.pageBg },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -177,18 +178,18 @@ const handleDownload = (item) => {
         </ImageBackground>
 
         {/* List */}
-        <View style={CertificationStyles.card}>
-          <Text style={CertificationStyles.sectionTitle}>All Quiz Attempts</Text>
+        <View style={[CertificationStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[CertificationStyles.sectionTitle, nativeDark && { color: theme.text }]}>All Quiz Attempts</Text>
 
           {loading ? (
-            <Text style={CertificationStyles.loadingText}>Loading your attempts...</Text>
+            <Text style={[CertificationStyles.loadingText, nativeDark && { color: theme.textSecondary }]}>Loading your attempts...</Text>
           ) : attempts.length ? (
             attempts.map((item) => (
-              <View key={item.id} style={CertificationStyles.certCard}>
+              <View key={item.id} style={[CertificationStyles.certCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
 
                 {/* Title + Badge */}
                 <View style={CertificationStyles.certTopRow}>
-                  <Text style={CertificationStyles.certTitle} numberOfLines={2}>
+                  <Text style={[CertificationStyles.certTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>
                     {item.quiz_title || `Quiz #${item.id}`}
                   </Text>
                   <View style={[CertificationStyles.resultBadge, resultBadgeStyle(item.result_type)]}>
@@ -201,7 +202,7 @@ const handleDownload = (item) => {
                 {/* Type + Score */}
                 <View style={CertificationStyles.scoreRow}>
                   <Feather name="tag" size={13} color="#F97316" />
-                  <Text style={CertificationStyles.scoreText}>
+                  <Text style={[CertificationStyles.scoreText, nativeDark && { color: theme.textSecondary }]}>
                     Type: <Text style={CertificationStyles.scoreBold}>{TYPE_LABEL[String(item.quiz_type || '').trim().toLowerCase()] || item.quiz_type || '—'}</Text>
                   </Text>
                 </View>

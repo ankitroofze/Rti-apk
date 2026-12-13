@@ -42,14 +42,10 @@ import NewsFrameOverlay, { getFrameBoxAspect, getFrameWindow, getLowerBannerHeig
 import NewsVideoControls, { isHoverDevice } from './NewsVideoControls';
 import { getFrameTemplate } from '../constants/frameTemplates';
 import NewsMusicSync from './NewsMusicSync';
-import { captureRef } from 'react-native-view-shot';
-import ShareBrandFrame from './ShareBrandFrame';
-import FramedExportView from './FramedExportView';
 import SocialShareModal from './SocialShareModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { shareNewsLink, shareNewsPackage, getMyReferralCode } from '../utils/shareNews';
-import { exportOptsFromStory, toCorsSafeMediaUrl } from '../utils/videoWithMusic';
+import { getPublicNewsUrl, shareNewsLink, shareNewsPackage } from '../utils/shareNews';
 import {
   applyEditedComment,
   buildNestedReplies,
@@ -1107,12 +1103,13 @@ function NewsFeedCardInner({
   const handleFileOpen = () => {
     if (story.file?.uri) Linking.openURL(story.file.uri).catch(() => {});
   };
-  const postLink = useMemo(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(window.location.hostname)) {
-      return `${window.location.origin}/news/${encodeURIComponent(story.id || 'story')}`;
-    }
-    return `https://rtinews.in/news/${encodeURIComponent(story.id || 'story')}`;
-  }, [story]);
+  const postLink = useMemo(() => getPublicNewsUrl({
+    ...story,
+    media_type: canPlayVideo ? 2 : (story.media_type || 1),
+    media: canPlayVideo ? effectiveVideoUri : effectiveImageUri,
+    video: canPlayVideo ? effectiveVideoUri : story.video,
+    image: canPlayVideo ? story.image : effectiveImageUri,
+  }), [story, canPlayVideo, effectiveVideoUri, effectiveImageUri]);
 
   // ✅ Single image (news + ads): poori image apne asli ratio me dikhe — crop / zoom nahi
   const singleFitImage = !framed && !canPlayVideo && !isFileAttachment && !hasImageGallery && Boolean(safeImage);
@@ -1441,9 +1438,6 @@ const handleLike = async () => {
 
   const { language: appLanguage } = useLanguage();
   const [showSocialShareModal, setShowSocialShareModal] = useState(false);
-  const shareFrameRef = useRef(null);
-  const shareResolveRef = useRef(null);
-  const [shareJob, setShareJob] = useState(null); // { uri, refCode, frame } => offscreen branded / framed image
   const hasShareVideo = Boolean(effectiveVideoUri) && !isAdStory;
   const hasShareImage = !hasShareVideo && isValidImageUrl(effectiveImageUri) && !isAdStory;
 
@@ -1472,41 +1466,26 @@ const handleLike = async () => {
     setShowSocialShareModal(true);
   };
 
-  // ── Share popup ka "Video/Image + Link" button: media (frame + music ke saath) + title + news link ek saath ──
+  // Share original video/image together with the public frontend news link.
   const shareMediaKind = hasShareVideo ? 'video' : hasShareImage ? 'image' : '';
-
-  const prepareShareImageNative = () => new Promise((resolve) => {
-    shareResolveRef.current = resolve;
-    setTimeout(() => {                                   // image load na ho to atke nahi
-      if (shareResolveRef.current === resolve) { shareResolveRef.current = null; setShareJob(null); resolve(null); }
-    }, 15000);
-    getMyReferralCode()
-      .then((refCode) => setShareJob({ uri: effectiveImageUri, refCode, frame: exportOptsFromStory(story).frame }))
-      .catch(() => { shareResolveRef.current = null; resolve(null); });
-  });
 
   const handleShareMediaPackage = async () => {
     try {
-      const brandedVideo = story.branded_video || story.brandedVideo;
       const kind = hasShareVideo ? 'video' : hasShareImage ? 'image' : 'none';
-      const mediaUrl = hasShareVideo ? (brandedVideo || effectiveVideoUri) : hasShareImage ? effectiveImageUri : '';
-      const exportOpts = exportOptsFromStory(story);
-      if (Platform.OS === 'web' && kind === 'video' && !brandedVideo && (exportOpts.frame || exportOpts.musicUrl)) {
-        showLoginToast('Preparing video with frame & music…', 'info');
-      }
+      const mediaUrl = hasShareVideo ? effectiveVideoUri : hasShareImage ? effectiveImageUri : '';
       const r = await shareNewsPackage({
         story,
         postLink,
         language: appLanguage,
         kind,
         mediaUrl,
-        opts: brandedVideo ? {} : exportOpts,
-        frame: exportOpts.frame,
-        getNativeImageFile: hasShareImage ? prepareShareImageNative : undefined,
+        // Share/download original media. The public news link supplies the preview.
+        opts: {},
+        frame: null,
         // WEB: browser share ko taaza tap chahiye — file ready hone ke baad popup ke "Share" button se
         confirm: () => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
-          showPopup('Your post is ready with frame & music. Tap Share to send it with the news link.', 'success', {
+          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
             title: 'Share',
             primaryLabel: 'Share',
             onPrimaryPress: () => { clearTimeout(t); resolve(true); },
@@ -1530,22 +1509,6 @@ const handleLike = async () => {
 
   // purana naam — ab media + link dono ek saath
   const handleShareMedia = handleShare;
-
-  const onShareFrameLoaded = async () => {
-    const resolve = shareResolveRef.current;
-    if (!resolve) return;
-    shareResolveRef.current = null;
-    try {
-      await new Promise((r) => setTimeout(r, 200));          // layout settle
-      const dims = shareJob?.frame ? { width: 1280, height: 720 } : { width: 1080, height: 1080 };
-      const out = await captureRef(shareFrameRef, { format: 'jpg', quality: 0.92, result: 'tmpfile', ...dims });
-      resolve(out);
-    } catch {
-      resolve(null);
-    } finally {
-      setShareJob(null);
-    }
-  };
 
   const closeActionMenu = () => {
     setShowActionMenu(false);
@@ -1824,29 +1787,7 @@ const handleLike = async () => {
 
   return (
     <View>
-      {shareJob && Platform.OS !== 'web' ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: -5000, top: 0 }}>
-          {shareJob.frame ? (
-            <FramedExportView
-              ref={shareFrameRef}
-              imageUri={shareJob.uri}
-              frame={shareJob.frame}
-              onImageLoad={onShareFrameLoaded}
-              onImageError={() => { const r = shareResolveRef.current; shareResolveRef.current = null; setShareJob(null); if (r) r(null); }}
-            />
-          ) : (
-            <ShareBrandFrame
-              ref={shareFrameRef}
-              imageUri={shareJob.uri}
-              title={story.title}
-              refCode={shareJob.refCode}
-              onImageLoad={onShareFrameLoaded}
-              onImageError={() => { const r = shareResolveRef.current; shareResolveRef.current = null; setShareJob(null); if (r) r(null); }}
-            />
-          )}
-        </View>
-      ) : null}
-           <View ref={cardRef} collapsable={false} style={[styles.storyCardShell, Platform.OS !== 'web' && styles.androidStoryCardShell, altShade && styles.storyCardShellAlt, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}> 
+    <View ref={cardRef} collapsable={false} style={[styles.storyCardShell, Platform.OS !== 'web' && styles.androidStoryCardShell, altShade && styles.storyCardShellAlt, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
 
         {/* ── Ad Top Box ── */}
         <View style={styles.adTopBox}>
@@ -1901,7 +1842,7 @@ const handleLike = async () => {
                   </View>
                 );
               })()}
-            </View>
+      </View>
           </View>
 
           {/* ── Follow Button ── */}
@@ -1969,7 +1910,7 @@ const handleLike = async () => {
               maxHeight={framed ? Math.round(frameBoxH * frameWin.height) : 420}
               bannerH={framed ? getLowerBannerHeight(frameTpl, mediaWidth) : 0}
               downloadable={!isAdStory}
-              frame={framed ? exportOptsFromStory(story).frame : null}
+              frame={null}
             />
           ) : isFileAttachment ? (
             <View style={styles.fileAttachmentBox}>
@@ -1994,7 +1935,8 @@ const handleLike = async () => {
               width={framed ? Math.round(mediaWidth * frameWin.width) : mediaWidth}
               maxHeight={framed ? Math.round(frameBoxH * frameWin.height) : 480}
               downloadable={!isAdStory}
-              frame={framed ? exportOptsFromStory(story).frame : null}
+              downloadOriginal
+              frame={null}
               onPressImage={handleImagePress}
             />
           ) : singleFitImage && mediaWidth && safeImage ? (
@@ -2014,7 +1956,7 @@ const handleLike = async () => {
           {/* ⬇ Download: news ki single image (gallery / video me MediaGallery ka apna button hai) */}
           {!isAdStory && !isFileAttachment && !canPlayVideo && !(hasImageGallery && mediaWidth) && isValidImageUrl(effectiveImageUri) ? (
             <View pointerEvents="box-none" style={{ position: 'absolute', top: 10, right: 10, zIndex: 20, elevation: 20 }}>
-              <MediaDownloadButton uri={effectiveImageUri} type="image" size={32} frame={exportOptsFromStory(story).frame} />
+              <MediaDownloadButton uri={effectiveImageUri} type="image" size={32} />
             </View>
           ) : null}
           {/* ✅ Frame select hai => red frame + scrolling title/description; warna purana logo + ticker */}

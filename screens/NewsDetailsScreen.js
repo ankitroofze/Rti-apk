@@ -23,10 +23,8 @@ import ReportModal from '../components/ReportModal';
 import { normalizeStoryItem, dedupeStories } from '../utils/storyHelpers';
 import { MediaLogo } from '../components/MediaBrandOverlay';
 import NewsFrameOverlay, { getLowerBannerHeight } from '../components/NewsFrameOverlay';
-import { frameOptsFromStory, exportOptsFromStory, imageFrameOptsFromStory } from '../utils/videoWithMusic';
-import { shareNewsPackage, shareNewsLink, getBackendShareUrl } from '../utils/shareNews';
+import { shareNewsPackage, shareNewsLink, getPublicNewsUrl } from '../utils/shareNews';
 import SocialShareModal from '../components/SocialShareModal';
-import useFramedImageCapture from '../components/useFramedImageCapture';
 import { useToast } from '../components/ui/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -400,6 +398,7 @@ function CommentThreadItem({
   onLike,
   onOpenProfile,
   formatCommentTime,
+  darkComment = false,
   isReply = false,
   depth = 0,
 }) {
@@ -414,7 +413,7 @@ function CommentThreadItem({
       && comment.liked_by.includes(currentUserEmail)
   );
   return (
-    <View style={[styles.commentItem, isReply && styles.commentReplyItem, depth > 1 && { marginLeft: 0 }]}>
+    <View style={[styles.commentItem, isReply && styles.commentReplyItem, depth > 1 && { marginLeft: 0 }, darkComment && { borderBottomColor: '#394866' }]}>
       <TouchableOpacity
         onPress={() => onOpenProfile(comment.author, comment.authorAvatar, comment.author_email || comment.id)}
         activeOpacity={0.7}
@@ -430,12 +429,12 @@ function CommentThreadItem({
         </View>
       </TouchableOpacity>
       <View style={styles.commentContent}>
-        <View style={styles.commentBubble}>
+        <View style={[styles.commentBubble, darkComment && { backgroundColor: '#1b273d', borderColor: '#394866' }]}>
           <View style={styles.commentHeader}>
             <TouchableOpacity onPress={() => onOpenProfile(comment.author, comment.authorAvatar, comment.author_email || comment.id)}>
-              <Text style={styles.commentUserName}>{comment.author}</Text>
+              <Text style={[styles.commentUserName, darkComment && { color: '#f8fafc' }]}>{comment.author}</Text>
             </TouchableOpacity>
-            <Text style={styles.commentTime}>
+            <Text style={[styles.commentTime, darkComment && { color: '#b7c5d9' }]}>
               {formatCommentTime(comment.time)}
               {comment.edited_at ? ' | Edited' : ''}
             </Text>
@@ -443,7 +442,7 @@ function CommentThreadItem({
           {isEditing ? (
             <View style={styles.commentEditorWrap}>
               <TextInput
-                style={styles.commentEditInput}
+                style={[styles.commentEditInput, darkComment && { backgroundColor: '#24324a', borderColor: '#394866', color: '#f8fafc' }]}
                 placeholder="Edit comment..."
                 placeholderTextColor="#94a3b8"
                 value={editingCommentText}
@@ -469,7 +468,7 @@ function CommentThreadItem({
               </View>
             </View>
           ) : (
-            <Text style={styles.commentText}>{comment.text}</Text>
+            <Text style={[styles.commentText, darkComment && { color: '#f8fafc' }]}>{comment.text}</Text>
           )}
         </View>
         {!isEditing ? (
@@ -480,18 +479,18 @@ function CommentThreadItem({
                 size={16}
                 color={isLiked ? '#ef4444' : '#64748b'}
               />
-              <Text style={[styles.commentActionText, isLiked && styles.commentActionTextLiked]}>
+              <Text style={[styles.commentActionText, darkComment && { color: '#dbe7f7' }, isLiked && styles.commentActionTextLiked]}>
                 {comment.likes > 0 ? `${comment.likes} Likes` : 'Like'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => onStartReply(comment.id)} style={styles.commentActionButton} activeOpacity={0.82}>
               <Ionicons name="return-up-forward-outline" size={16} color="#64748b" />
-              <Text style={styles.commentActionText}>Reply</Text>
+              <Text style={[styles.commentActionText, darkComment && { color: '#dbe7f7' }]}>Reply</Text>
             </TouchableOpacity>
             {isOwner ? (
               <TouchableOpacity onPress={() => onStartEdit(comment.id, comment.text)} style={styles.commentActionButton} activeOpacity={0.82}>
                 <Ionicons name="create-outline" size={16} color="#64748b" />
-                <Text style={styles.commentActionText}>Edit</Text>
+                <Text style={[styles.commentActionText, darkComment && { color: '#dbe7f7' }]}>Edit</Text>
               </TouchableOpacity>
             ) : null}
             {isOwner ? (
@@ -505,7 +504,7 @@ function CommentThreadItem({
         {isReplying ? (
           <View style={styles.replyComposerWrap}>
             <TextInput
-              style={styles.replyInput}
+              style={[styles.replyInput, darkComment && { backgroundColor: '#24324a', borderColor: '#394866', color: '#f8fafc' }]}
               placeholder={`Reply to ${comment.author}...`}
               placeholderTextColor="#94a3b8"
               value={replyText}
@@ -539,7 +538,7 @@ function CommentThreadItem({
               activeOpacity={0.82}
             >
               <View style={styles.commentRepliesLine} />
-              <Text style={styles.commentRepliesToggleText}>
+              <Text style={[styles.commentRepliesToggleText, darkComment && { color: '#f8fafc' }]}>
                 {areRepliesExpanded
                   ? 'Hide replies'
                   : `View ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`}
@@ -551,6 +550,7 @@ function CommentThreadItem({
                   <CommentThreadItem
                     key={reply.id}
                     comment={reply}
+                    darkComment={darkComment}
                     currentUserEmail={currentUserEmail}
                     currentUserName={currentUserName}
                     currentUserId={currentUserId}
@@ -1076,7 +1076,6 @@ export default function NewsDetailsScreen({ route, navigation }) {
   const { language: appLanguage } = useLanguage();
   const copy = useMemo(() => getSiteCopy(appLanguage), [appLanguage]);
   const commonCopy = copy.common;
-  const { capture: captureFramedImage, host: framedCaptureHost } = useFramedImageCapture();
 
   const handleShare = useCallback(() => {
     setShowSocialShareModal(true);
@@ -1099,29 +1098,26 @@ export default function NewsDetailsScreen({ route, navigation }) {
   }, [article.id, shareCount, engId]);
 
   // Share popup ka "Video/Image + Link" button: media (frame + music ke saath) + title + news link ek saath
-  const shareImageUrl = String(article.image || article.images?.[0] || '').trim();
+  const firstShareImage = article.images?.[0];
+  const shareImageUrl = String((typeof firstShareImage === 'string' ? firstShareImage : firstShareImage?.uri || firstShareImage?.url || firstShareImage?.path) || article.image || article.image_url || article.thumbnail_url || '').trim();
   const shareMediaKind = canPlayVideo ? 'video' : (isValidImageUrl(shareImageUrl) ? 'image' : '');
 
   const handleShareMediaPackage = useCallback(async () => {
     try {
-      const articleLink = `https://rtinews.in/news/${encodeURIComponent(article.id || article.title || 'story')}`;
-      const brandedVideo = article.branded_video || article.brandedVideo;
+      const articleLink = getPublicNewsUrl({ ...article, media_type: canPlayVideo ? 2 : (article.media_type || 1), media: canPlayVideo ? effectiveVideoUri : shareImageUrl, video: canPlayVideo ? effectiveVideoUri : article.video, image: canPlayVideo ? article.image : shareImageUrl });
       const kind = shareMediaKind || 'none';
-      const mediaUrl = kind === 'video' ? (brandedVideo || effectiveVideoUri) : (kind === 'image' ? shareImageUrl : '');
-      const exportOpts = exportOptsFromStory(article);
-      const imgFrame = imageFrameOptsFromStory(article);
+      const mediaUrl = kind === 'video' ? effectiveVideoUri : (kind === 'image' ? shareImageUrl : '');
       const r = await shareNewsPackage({
         story: article,
         postLink: articleLink,
         language: appLanguage,
         kind,
         mediaUrl,
-        opts: brandedVideo ? {} : exportOpts,
-        frame: imgFrame,
-        getNativeImageFile: kind === 'image' && imgFrame ? () => captureFramedImage(mediaUrl, imgFrame) : undefined,
+        opts: {},
+        frame: null,
         confirm: () => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
-          showPopup('Your post is ready with frame & music. Tap Share to send it with the news link.', 'success', {
+          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
             title: 'Share',
             primaryLabel: 'Share',
             onPrimaryPress: () => { clearTimeout(t); resolve(true); },
@@ -1135,7 +1131,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
         await handleShareSuccess();
       }
     } catch { showToast('Could not share this article', 'error'); }
-  }, [article, shareMediaKind, shareImageUrl, effectiveVideoUri, appLanguage, showPopup, captureFramedImage, handleShareSuccess, showToast]);
+  }, [article, canPlayVideo, shareMediaKind, shareImageUrl, effectiveVideoUri, appLanguage, showPopup, handleShareSuccess, showToast]);
 
   const handleAddComment = useCallback(async () => {
     const trimmed = commentText.replace(/[\r\n]+/g, ' ').trim();
@@ -1278,9 +1274,13 @@ export default function NewsDetailsScreen({ route, navigation }) {
     return result;
   }, [article, navigation]);
 
-  const postLink = useMemo(() => (
-    getBackendShareUrl(article) || `https://rtinews.in/news/${encodeURIComponent(article.id || 'story')}`
-  ), [article, article.id]);
+  const postLink = useMemo(() => getPublicNewsUrl({
+    ...article,
+    media_type: canPlayVideo ? 2 : (article.media_type || 1),
+    media: canPlayVideo ? effectiveVideoUri : shareImageUrl,
+    video: canPlayVideo ? effectiveVideoUri : article.video,
+    image: canPlayVideo ? article.image : shareImageUrl,
+  }), [article, canPlayVideo, effectiveVideoUri, shareImageUrl]);
 
   const closeMoreMenu = useCallback(() => {
     setShowMoreMenu(false);
@@ -1652,7 +1652,6 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       key={effectiveVideoUri}
                       images={[]}
                       video={effectiveVideoUri}
-                      brandedVideo={article.branded_video || article.brandedVideo || ''}
                       musicUrl={article.musicUrl}
                       voiceUri={article.voiceUri || article.voice_url || null}
                       musicVolume={article.musicVolume}
@@ -1661,8 +1660,6 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       maxHeight={heroFrameHeight}
                       // frame overlay ho to seek bar / controls banner ke UPAR rahein, neeche chhupein nahi
                       bannerH={article.useFrame && article.frameTemplate && heroWrapWidth > 0 ? getLowerBannerHeight(getFrameTemplate(article.frameTemplate), heroWrapWidth) : 0}
-                      // download me frame + music dono judein
-                      frame={frameOptsFromStory(article)}
                       downloadable
                     />
                   ) : isFilePost ? (
@@ -1692,7 +1689,6 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       maxHeight={heroFrameHeight}
                       radius={5}
                       downloadable
-                      frame={imageFrameOptsFromStory(article)}
                     />
                   ) : heroImageSource?.uri ? (
                     <>
@@ -1704,7 +1700,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       />
                       {heroImageSource?.uri ? (
                         <View pointerEvents="box-none" style={{ position: 'absolute', top: 10, right: 10, zIndex: 8, elevation: 8 }}>
-                          <MediaDownloadButton uri={heroImageSource.uri} type="image" size={32} frame={imageFrameOptsFromStory(article)} />
+                          <MediaDownloadButton uri={heroImageSource.uri} type="image" size={32} />
                         </View>
                       ) : null}
                     </>
@@ -1717,7 +1713,6 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       <Text style={styles.noMediaDetailsSub}>Is post me koi image ya video nahi hai</Text>
                     </View>
                   )}
-                  {framedCaptureHost}
                   {/* Frame: image par hamesha; video par tab jab user ne useFrame choose kiya ho */}
                   {article.useFrame && article.frameTemplate && !isFilePost && heroWrapWidth > 0 && (canPlayVideo || Boolean(heroImageSource?.uri)) ? (
                     <NewsFrameOverlay
@@ -1736,16 +1731,16 @@ export default function NewsDetailsScreen({ route, navigation }) {
                 {/* ✅ Stats in Single Line - Fixed */}
                 <View style={styles.storyStatsRow}>
                   <View style={styles.storyStatItem}>
-                    <Ionicons name="eye-outline" size={21} color="#64748b" />
-                    <Text style={styles.storyStatText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{viewCount.toLocaleString()} Views</Text>
+                    <Ionicons name="eye-outline" size={21} color={nativeDark ? theme.textMuted : '#64748b'} />
+                    <Text style={[styles.storyStatText, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{viewCount.toLocaleString()} Views</Text>
                   </View>
                   <TouchableOpacity style={styles.storyStatItem} onPress={handleLike} activeOpacity={0.7}>
                     <Ionicons
                       name={isLiked ? "heart" : "heart-outline"}
                       size={21}
-                      color={isLiked ? "#ef4444" : "#64748b"}
+                      color={isLiked ? "#ef4444" : (nativeDark ? theme.textMuted : "#64748b")}
                     />
-                    <Text style={[styles.storyStatText, isLiked && styles.likedText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    <Text style={[styles.storyStatText, nativeDark && { color: theme.text }, isLiked && styles.likedText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {likeCount.toLocaleString()} {likeCount === 1 ? 'Like' : 'Likes'}
                     </Text>
                   </TouchableOpacity>
@@ -1765,14 +1760,14 @@ export default function NewsDetailsScreen({ route, navigation }) {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="chatbubble-outline" size={21} color="#64748b" />
-                    <Text style={styles.storyStatText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    <Ionicons name="chatbubble-outline" size={21} color={nativeDark ? theme.textMuted : '#64748b'} />
+                    <Text style={[styles.storyStatText, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {commentCount.toLocaleString()} {commentCount === 1 ? 'Comment' : 'Comments'}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.storyStatItem} onPress={handleShare} activeOpacity={0.7}>
-                    <Ionicons name="share-social-outline" size={21} color="#64748b" />
-                    <Text style={styles.storyStatText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    <Ionicons name="share-social-outline" size={21} color={nativeDark ? theme.textMuted : '#64748b'} />
+                    <Text style={[styles.storyStatText, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {shareCount.toLocaleString()} {shareCount === 1 ? 'Share' : 'Shares'}
                     </Text>
                   </TouchableOpacity>
@@ -1786,6 +1781,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       style={[
                         styles.articleBodyParagraph,
                         index === articleParagraphs.length - 1 && styles.articleBodyParagraphLast,
+                        nativeDark && { color: theme.text },
                       ]}
                     >
                       {paragraph}
@@ -1902,18 +1898,18 @@ export default function NewsDetailsScreen({ route, navigation }) {
         transparent={false}
         onRequestClose={handleCloseCommentsModal}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalContainer, nativeDark && { backgroundColor: theme.pageBg }]}>
+          <View style={[styles.modalHeader, nativeDark && { backgroundColor: theme.pageBg, borderBottomColor: theme.cardBorder }]}>
             <TouchableOpacity onPress={handleCloseCommentsModal} style={styles.modalCloseButton}>
-              <Ionicons name="close" size={24} color="#0f172a" />
+            <Ionicons name="close" size={24} color={nativeDark ? theme.text : '#0f172a'} />
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>Comments ({commentCount})</Text>
+            <Text style={[styles.modalTitle, nativeDark && { color: theme.text }]}>Comments ({commentCount})</Text>
             <View style={{ width: 40 }} />
           </View>
 
-          <View style={styles.commentInputContainer}>
+          <View style={[styles.commentInputContainer, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
             <TextInput
-              style={styles.commentInput}
+              style={[styles.commentInput, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
               placeholder="Write a comment..."
               placeholderTextColor="#94a3b8"
               value={commentText}
@@ -1939,18 +1935,19 @@ export default function NewsDetailsScreen({ route, navigation }) {
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.commentsList}>
+          <ScrollView style={[styles.commentsList, nativeDark && { backgroundColor: theme.pageBg }]}>
             {comments.length === 0 ? (
               <View style={styles.noCommentsContainer}>
                 <Ionicons name="chatbubble-outline" size={64} color="#cbd5e1" />
-                <Text style={styles.noCommentsText}>No comments yet</Text>
-                <Text style={styles.noCommentsSubtext}>Be the first to comment on this article</Text>
+                <Text style={[styles.noCommentsText, nativeDark && { color: theme.text }]}>No comments yet</Text>
+                <Text style={[styles.noCommentsSubtext, nativeDark && { color: theme.textMuted }]}>Be the first to comment on this article</Text>
               </View>
             ) : (
               comments.map((comment) => (
                 <CommentThreadItem
                   key={comment.id}
                   comment={comment}
+                  darkComment={nativeDark}
                   currentUserEmail={currentUserEmail}
                   currentUserName={currentUserName}
                   currentUserId={currentUser?.id}

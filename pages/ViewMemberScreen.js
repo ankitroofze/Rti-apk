@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { decodeVerificationData, getVerificationStatus, fmtDisplayDate, fmtDisplayDateTime } from '../utils/verificationHelpers';
 import { getResponsiveWindowWidth } from '../utils/webDevice';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Fixed organisation info — same for every member, so it isn't encoded in
 // the QR (keeps the QR small). Update these here if the org details change. ──
@@ -30,29 +31,30 @@ const GREEN = '#16a34a';
 const RED = '#dc2626';
 const ORANGE = '#F97316';
 
-function SectionCard({ title, icon, children }) {
+function SectionCard({ title, icon, children, dark, theme }) {
   return (
-    <View style={{ backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', padding: 16, marginBottom: 14 }}>
+    <View style={[{ backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', padding: 16, marginBottom: 14 }, dark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         {icon}
-        <Text style={{ fontSize: 15, fontWeight: '800', color: '#0f172a' }}>{title}</Text>
+        <Text style={[{ fontSize: 15, fontWeight: '800', color: '#0f172a' }, dark && { color: theme.text }]}>{title}</Text>
       </View>
       {children}
     </View>
   );
 }
 
-function Row({ label, value }) {
+function Row({ label, value, dark, theme }) {
   if (!value) return null;
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}>
-      <Text style={{ fontSize: 13, color: '#64748b' }}>{label}</Text>
-      <Text style={{ fontSize: 13, color: '#0f172a', fontWeight: '700', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
+      <Text style={[{ fontSize: 13, color: '#64748b' }, dark && { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[{ fontSize: 13, color: '#0f172a', fontWeight: '700', maxWidth: '60%', textAlign: 'right' }, dark && { color: theme.text }]}>{value}</Text>
     </View>
   );
 }
 
 export default function VerifyMemberScreen({ route }) {
+  const { isDark, theme } = useTheme();
   const { width } = useWindowDimensions();
   const colWidth = Math.min(getResponsiveWindowWidth(width), 480);
 
@@ -78,7 +80,7 @@ export default function VerifyMemberScreen({ route }) {
 
   if (!encoded || !payload || !isValid) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View style={[{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }, isDark && { backgroundColor: theme.pageBg }]}>
         <Feather name="alert-triangle" size={48} color={RED} />
         <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 12 }}>Invalid QR Code</Text>
         <Text style={{ fontSize: 13, color: '#64748b', marginTop: 6, textAlign: 'center' }}>
@@ -92,7 +94,7 @@ export default function VerifyMemberScreen({ route }) {
   const statusBg = status.active ? '#f0fdf4' : '#fef2f2';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#f8fafc' }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12 }}>
+    <ScrollView style={[{ flex: 1, backgroundColor: '#f8fafc' }, isDark && { backgroundColor: theme.pageBg }]} contentContainerStyle={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12 }}>
       <View style={{ width: colWidth, maxWidth: '100%' }}>
 
         {/* 1. Live Verification Status */}
@@ -103,15 +105,15 @@ export default function VerifyMemberScreen({ route }) {
               {status.active ? 'ID VERIFIED' : 'ID EXPIRED'}
             </Text>
           </View>
-          <Text style={{ fontSize: 13, color: '#334155', marginTop: 6 }}>ID Status: <Text style={{ fontWeight: '800', color: statusColor }}>{status.label}</Text></Text>
-          <Text style={{ fontSize: 13, color: '#334155', marginTop: 2 }}>
+          <Text style={[{ fontSize: 13, color: '#334155', marginTop: 6 }, isDark && { color: theme.textSecondary }]}>ID Status: <Text style={{ fontWeight: '800', color: statusColor }}>{status.label}</Text></Text>
+          <Text style={[{ fontSize: 13, color: '#334155', marginTop: 2 }, isDark && { color: theme.textSecondary }]}>
             Verification: {status.active ? 'Successfully Verified' : 'Card Validity Has Expired'}
           </Text>
           <Text style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Last Verified: {fmtDisplayDateTime(now.toISOString())}</Text>
         </View>
 
         {/* 2. Digital ID Card */}
-        <SectionCard title="Digital ID Card" icon={<Feather name="credit-card" size={16} color={ORANGE} />}>
+        <SectionCard dark={isDark} theme={theme} title="Digital ID Card" icon={<Feather name="credit-card" size={16} color={ORANGE} />}>
           <View style={{ alignItems: 'center', paddingVertical: 8 }}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: statusBg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: statusColor, marginBottom: 8 }}>
               <Feather name={status.active ? 'check' : 'x'} size={28} color={statusColor} />
@@ -124,53 +126,53 @@ export default function VerifyMemberScreen({ route }) {
         </SectionCard>
 
         {/* 3. Member Profile */}
-        <SectionCard title="Member Profile" icon={<Feather name="user" size={16} color={ORANGE} />}>
-          <Row label="Full Name" value={payload.n} />
-          <Row label="ID Number" value={payload.id} />
-          <Row label="Designation" value={payload.d} />
-          <Row label="Area / State" value={payload.a} />
-          <Row label="Joining Date" value={fmtDisplayDate(payload.id_dt)} />
-          <Row label="Valid Upto" value={fmtDisplayDate(payload.vu)} />
-          <Row label="Member Type" value={payload.mt} />
+        <SectionCard dark={isDark} theme={theme} title="Member Profile" icon={<Feather name="user" size={16} color={ORANGE} />}>
+          <Row dark={isDark} theme={theme} label="Full Name" value={payload.n} />
+          <Row dark={isDark} theme={theme} label="ID Number" value={payload.id} />
+          <Row dark={isDark} theme={theme} label="Designation" value={payload.d} />
+          <Row dark={isDark} theme={theme} label="Area / State" value={payload.a} />
+          <Row dark={isDark} theme={theme} label="Joining Date" value={fmtDisplayDate(payload.id_dt)} />
+          <Row dark={isDark} theme={theme} label="Valid Upto" value={fmtDisplayDate(payload.vu)} />
+          <Row dark={isDark} theme={theme} label="Member Type" value={payload.mt} />
         </SectionCard>
 
         {/* 4. Organization Information */}
-        <SectionCard title="Organization Information" icon={<Feather name="briefcase" size={16} color={ORANGE} />}>
-          <Row label="Organization Name" value={ORG_INFO.name} />
-          <Row label="Registration Number" value={ORG_INFO.registrationNumber} />
-          <Row label="UDYAM Number" value={ORG_INFO.udyamNumber} />
-          <Row label="Official Website" value={ORG_INFO.website} />
-          <Row label="Office Contact" value={ORG_INFO.phone} />
-          <Row label="Official Email" value={ORG_INFO.email} />
+        <SectionCard dark={isDark} theme={theme} title="Organization Information" icon={<Feather name="briefcase" size={16} color={ORANGE} />}>
+          <Row dark={isDark} theme={theme} label="Organization Name" value={ORG_INFO.name} />
+          <Row dark={isDark} theme={theme} label="Registration Number" value={ORG_INFO.registrationNumber} />
+          <Row dark={isDark} theme={theme} label="UDYAM Number" value={ORG_INFO.udyamNumber} />
+          <Row dark={isDark} theme={theme} label="Official Website" value={ORG_INFO.website} />
+          <Row dark={isDark} theme={theme} label="Office Contact" value={ORG_INFO.phone} />
+          <Row dark={isDark} theme={theme} label="Official Email" value={ORG_INFO.email} />
         </SectionCard>
 
         {/* 5. Authority / Approval */}
-        <SectionCard title="Authority / Approval" icon={<Feather name="award" size={16} color={ORANGE} />}>
-          <Row label="Approved By" value={ORG_INFO.approvedBy} />
-          <Row label="Approval Date" value={fmtDisplayDate(payload.id_dt)} />
-          <Row label="Authorized Signature" value="On File" />
-          <Row label="Organization Seal" value="On File" />
+        <SectionCard dark={isDark} theme={theme} title="Authority / Approval" icon={<Feather name="award" size={16} color={ORANGE} />}>
+          <Row dark={isDark} theme={theme} label="Approved By" value={ORG_INFO.approvedBy} />
+          <Row dark={isDark} theme={theme} label="Approval Date" value={fmtDisplayDate(payload.id_dt)} />
+          <Row dark={isDark} theme={theme} label="Authorized Signature" value="On File" />
+          <Row dark={isDark} theme={theme} label="Organization Seal" value="On File" />
         </SectionCard>
 
         {/* 6. ID History */}
-        <SectionCard title="ID History" icon={<Feather name="clock" size={16} color={ORANGE} />}>
-          <Row label="ID Issued" value={fmtDisplayDate(payload.id_dt)} />
-          <Row label="Last Updated" value={fmtDisplayDate(payload.id_dt)} />
-          <Row label="Renewal Date" value={fmtDisplayDate(payload.vu)} />
+        <SectionCard dark={isDark} theme={theme} title="ID History" icon={<Feather name="clock" size={16} color={ORANGE} />}>
+          <Row dark={isDark} theme={theme} label="ID Issued" value={fmtDisplayDate(payload.id_dt)} />
+          <Row dark={isDark} theme={theme} label="Last Updated" value={fmtDisplayDate(payload.id_dt)} />
+          <Row dark={isDark} theme={theme} label="Renewal Date" value={fmtDisplayDate(payload.vu)} />
         </SectionCard>
 
         {/* 7. QR Security Information */}
-        <SectionCard title="QR Security Information" icon={<Feather name="shield" size={16} color={ORANGE} />}>
-          <Row label="Unique Verification ID" value={payload.id} />
-          <Row label="QR Generated Date" value={fmtDisplayDateTime(payload.gen)} />
-          <Row label="Verification Token" value={payload.tok} />
+        <SectionCard dark={isDark} theme={theme} title="QR Security Information" icon={<Feather name="shield" size={16} color={ORANGE} />}>
+          <Row dark={isDark} theme={theme} label="Unique Verification ID" value={payload.id} />
+          <Row dark={isDark} theme={theme} label="QR Generated Date" value={fmtDisplayDateTime(payload.gen)} />
+          <Row dark={isDark} theme={theme} label="Verification Token" value={payload.tok} />
           <Text style={{ fontSize: 11, color: '#94a3b8', marginTop: 8, fontStyle: 'italic' }}>
             This QR code is digitally linked to our verification system.
           </Text>
         </SectionCard>
 
         {/* 8. Contact Options */}
-        <SectionCard title="Contact Options" icon={<Feather name="phone-call" size={16} color={ORANGE} />}>
+        <SectionCard dark={isDark} theme={theme} title="Contact Options" icon={<Feather name="phone-call" size={16} color={ORANGE} />}>
           <View style={{ gap: 10 }}>
             <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} onPress={() => Linking.openURL(`tel:${ORG_INFO.phone}`)}>
               <Text style={{ fontSize: 14 }}>📞 Call Organization</Text>

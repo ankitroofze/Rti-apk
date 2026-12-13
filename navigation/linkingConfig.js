@@ -301,7 +301,6 @@ export const linkingConfig = {
       else if (mappedPath === '/contact-us') mappedPath = '/contact';
       else if (mappedPath === '/feed' || mappedPath === '/feeds' || mappedPath === '/reels') mappedPath = '/reel';
       else if (mappedPath.startsWith('/feed/')) mappedPath = `/reel/${mappedPath.slice(6)}`;
-      else if (mappedPath.startsWith('/news-details/')) mappedPath = `/news/${mappedPath.slice(14)}`;
       else if (mappedPath === '/UserPublicProfile') mappedPath = '/user';
       else if (mappedPath === '/privacy' || mappedPath === '/privacy-policy') mappedPath = '/info/privacy';
       else if (mappedPath === '/terms' || mappedPath === '/terms-and-conditions') mappedPath = '/info/terms';

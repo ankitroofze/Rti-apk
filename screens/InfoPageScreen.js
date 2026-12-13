@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';
 import WebLayout from '../components/WebLayout';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -90,6 +91,8 @@ const INFO_PAGE_CONTENT = {
 };
 
 export default function InfoPageScreen({ route, navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const pageKey = String(route?.params?.pageKey || 'terms').trim().toLowerCase();
   const pageContent = useMemo(
     () => INFO_PAGE_CONTENT[pageKey] || INFO_PAGE_CONTENT.terms,
@@ -97,7 +100,7 @@ export default function InfoPageScreen({ route, navigation }) {
   );
 
   const page = (
-    <View style={styles.screenShell}>
+    <View style={[styles.screenShell, nativeDark && { backgroundColor: theme.pageBg }]}>
       {IS_WEB ? <AppNavbar navigation={navigation} activeScreen={null} /> : null}
 
       <ScrollView
@@ -130,16 +133,16 @@ export default function InfoPageScreen({ route, navigation }) {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.contentCard}>
+            <View style={[styles.contentCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <Text style={styles.contentEyebrow}>Footer Information</Text>
-              <Text style={styles.contentTitle}>{pageContent.title}</Text>
-              <Text style={styles.contentSubtitle}>{pageContent.subtitle}</Text>
+              <Text style={[styles.contentTitle, nativeDark && { color: theme.text }]}>{pageContent.title}</Text>
+              <Text style={[styles.contentSubtitle, nativeDark && { color: theme.textSecondary }]}>{pageContent.subtitle}</Text>
 
               <View style={styles.sectionStack}>
                 {pageContent.sections.map((section) => (
-                  <View key={section.title} style={styles.sectionCard}>
-                    <Text style={styles.sectionTitle}>{section.title}</Text>
-                    <Text style={styles.sectionBody}>{section.body}</Text>
+                  <View key={section.title} style={[styles.sectionCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                    <Text style={[styles.sectionTitle, nativeDark && { color: theme.text }]}>{section.title}</Text>
+                    <Text style={[styles.sectionBody, nativeDark && { color: theme.textSecondary }]}>{section.body}</Text>
                   </View>
                 ))}
               </View>

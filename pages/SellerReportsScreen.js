@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { UserStore } from '../store/UserStore';
+import { useTheme } from '../contexts/ThemeContext';
 
 const money = (val) => {
   if (!val) return '₹0';
@@ -77,6 +78,7 @@ const ProductRow = ({ product }) => (
 );
 
 function SellerReportsScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalListings: 0,
@@ -170,7 +172,7 @@ function SellerReportsScreen__Inner({ navigation }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.root}>
+      <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading reports...</Text>
         </View>
@@ -179,7 +181,7 @@ function SellerReportsScreen__Inner({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="Your Reports" subtitle="Seller Analytics" onBack={() => navigation?.goBack?.()}
   rightExtra={<TouchableOpacity onPress={loadData} activeOpacity={0.8} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>

@@ -23,6 +23,7 @@ import { UserStore } from '../store/UserStore';
 import { navigateFromNotification } from '../utils/Notificationnavigation';
 import { subscribePushEvents, refreshBadge } from '../utils/Pushnotifications';
 import useLiveRefresh from '../utils/useLiveRefresh';
+import { useTheme } from '../contexts/ThemeContext';
 
 const getNotificationAccent = (item = {}) => {
   const haystack = `${item.title || ''} ${item.message || ''}`.toLowerCase();
@@ -85,6 +86,11 @@ const WebContentWrapper = ({ children, isMobile }) => {
 };
 
 export default function NotificationsScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  const darkSurface = nativeDark ? { backgroundColor: theme.card, borderColor: theme.cardBorder } : null;
+  const darkText = nativeDark ? { color: theme.text } : null;
+  const darkSecondary = nativeDark ? { color: theme.textSecondary } : null;
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Notifications');
   const { width: windowWidth } = useWindowDimensions();
   const isMobileWeb = Platform.OS === 'web' && windowWidth <= 760;
@@ -256,8 +262,8 @@ export default function NotificationsScreen({ navigation }) {
   if (redirectingToSidebar) return null; // standalone (bina sidebar) khula to QuickMenu me redirect ho raha hai
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.root}>
+    <SafeAreaView style={[styles.safeArea, nativeDark && { backgroundColor: theme.pageBg }]}>
+      <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
         {/* Header */}
         {Platform.OS === 'web' ? (
 <ModuleWebHeader title="Notifications" navigation={navigation} onBack={() => smartGoBack(navigation, 'Home')} />
@@ -290,7 +296,7 @@ export default function NotificationsScreen({ navigation }) {
 )}
 
         <ScrollView
-          style={styles.scrollView}
+          style={[styles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
           contentContainerStyle={[
             styles.scrollContent,
             Platform.OS === 'web' && { paddingHorizontal: 0, alignItems: 'stretch' },
@@ -300,63 +306,63 @@ export default function NotificationsScreen({ navigation }) {
         >
           <WebContentWrapper isMobile={isMobileWeb}>
             {/* Hero card */}
-            <View style={[styles.heroCard, isCompact && styles.heroCardCompact]}>
+            <View style={[styles.heroCard, isCompact && styles.heroCardCompact, darkSurface]}>
               <View style={styles.heroMainRow}>
                 <View style={styles.heroIconWrap}>
                   <Feather name="bell" size={22} color={C.accent} />
                 </View>
                 <View style={styles.heroTextWrap}>
                   <Text style={styles.heroEyebrow}>INBOX CENTER</Text>
-                  <Text style={[styles.heroTitle, isCompact && styles.heroTitleCompact]}>Stay updated with every activity</Text>
-                  <Text style={styles.heroSubtitle}>Account alerts, plan updates</Text>
+                  <Text style={[styles.heroTitle, isCompact && styles.heroTitleCompact, darkText]}>Stay updated with every activity</Text>
+                  <Text style={[styles.heroSubtitle, darkSecondary]}>Account alerts, plan updates</Text>
                 </View>
               </View>
               {!isMobileWeb && (currentUser?.name || currentUser?.email) ? (
                 <View style={[styles.heroOwner, isCompact && styles.heroOwnerCompact]}>
-                  <Text style={styles.ownerName} numberOfLines={1}>{currentUser?.name || 'RTI User'}</Text>
-                  <Text style={styles.ownerEmail} numberOfLines={1}>{currentUser?.email || ''}</Text>
+                  <Text style={[styles.ownerName, darkText]} numberOfLines={1}>{currentUser?.name || 'RTI User'}</Text>
+                  <Text style={[styles.ownerEmail, darkSecondary]} numberOfLines={1}>{currentUser?.email || ''}</Text>
                 </View>
               ) : null}
             </View>
 
             {/* Stats row */}
             <View style={[styles.statsRow, isCompact && styles.statsRowCompact]}>
-              <View style={[styles.statCard, styles.statCardMessages, isCompact && styles.statCardCompact]}>
+              <View style={[styles.statCard, styles.statCardMessages, isCompact && styles.statCardCompact, darkSurface]}>
                 <View style={[styles.statIconWrap, styles.statIconMessages]}>
                   <Feather name="inbox" size={20} color={C.blue} />
                 </View>
                 <View style={[styles.statTextWrap, isCompact && styles.statTextCompact]}>
-                  <Text style={styles.statValue}>{notificationData.items.length}</Text>
-                  <Text style={styles.statLabel}>Total</Text>
+                  <Text style={[styles.statValue, darkText]}>{notificationData.items.length}</Text>
+                  <Text style={[styles.statLabel, darkSecondary]}>Total</Text>
                 </View>
               </View>
-              <View style={[styles.statCard, styles.statCardUnread, isCompact && styles.statCardCompact]}>
+              <View style={[styles.statCard, styles.statCardUnread, isCompact && styles.statCardCompact, darkSurface]}>
                 <View style={[styles.statIconWrap, styles.statIconUnread]}>
                   <Feather name="bell" size={20} color={C.red} />
                 </View>
                 <View style={[styles.statTextWrap, isCompact && styles.statTextCompact]}>
-                  <Text style={styles.statValue}>{notificationData.unreadCount}</Text>
-                  <Text style={styles.statLabel}>Unread</Text>
+                  <Text style={[styles.statValue, darkText]}>{notificationData.unreadCount}</Text>
+                  <Text style={[styles.statLabel, darkSecondary]}>Unread</Text>
                 </View>
               </View>
-              <View style={[styles.statCard, styles.statCardRead, isCompact && styles.statCardCompact]}>
+              <View style={[styles.statCard, styles.statCardRead, isCompact && styles.statCardCompact, darkSurface]}>
                 <View style={[styles.statIconWrap, styles.statIconRead]}>
                   <Feather name="check-circle" size={20} color={C.green} />
                 </View>
                 <View style={[styles.statTextWrap, isCompact && styles.statTextCompact]}>
-                  <Text style={styles.statValue}>{notificationData.readCount}</Text>
-                  <Text style={styles.statLabel}>Read</Text>
+                  <Text style={[styles.statValue, darkText]}>{notificationData.readCount}</Text>
+                  <Text style={[styles.statLabel, darkSecondary]}>Read</Text>
                 </View>
               </View>
             </View>
 
             {/* Notifications list card */}
-            <View style={[styles.listCard, isCompact && styles.listCardCompact]}>
+            <View style={[styles.listCard, isCompact && styles.listCardCompact, darkSurface]}>
               <View style={styles.listHeaderRow}>
                 <View style={styles.listTitleWrap}>
-                  <Text style={styles.listTitle}>Recent Notifications</Text>
+                  <Text style={[styles.listTitle, darkText]}>Recent Notifications</Text>
                   <View style={styles.listTitleUnderline} />
-                  <Text style={styles.listSubtitle}>
+                  <Text style={[styles.listSubtitle, darkSecondary]}>
                     Unread notifications are shown at the top. Tap a notification to mark it as read.
                   </Text>
                 </View>
@@ -397,6 +403,7 @@ export default function NotificationsScreen({ navigation }) {
                         <TouchableOpacity
                           style={[
                             styles.notificationRow,
+                            nativeDark && { backgroundColor: 'transparent', borderColor: theme.cardBorder },
                             unread && styles.notificationRowUnread,
                             isLast && { borderBottomWidth: 0 },
                           ]}
@@ -415,14 +422,14 @@ export default function NotificationsScreen({ navigation }) {
 
                           <View style={styles.notificationContent}>
                             <View style={styles.notificationTitleRow}>
-                              <Text style={styles.notificationTitle}>{item.title}</Text>
+                              <Text style={[styles.notificationTitle, darkText]}>{item.title}</Text>
                               {unread ? (
                                 <View style={styles.newBadge}>
                                   <Text style={styles.newBadgeText}>NEW</Text>
                                 </View>
                               ) : null}
                             </View>
-                            <Text style={styles.notificationMessage}>{item.message}</Text>
+                            <Text style={[styles.notificationMessage, darkSecondary]}>{item.message}</Text>
 
                             {isLeadForm ? (
                               <View style={styles.rowAction}>
@@ -434,7 +441,7 @@ export default function NotificationsScreen({ navigation }) {
 
                           <View style={styles.notificationRight}>
                             <View style={styles.notificationTimeRow}>
-                              <Text style={styles.notificationTime}>
+                              <Text style={[styles.notificationTime, darkSecondary]}>
                                 {formatNotificationDate(item.date)}
                               </Text>
                               {unread ? <View style={styles.unreadDot} /> : null}

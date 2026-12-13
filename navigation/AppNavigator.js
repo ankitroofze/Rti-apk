@@ -305,7 +305,7 @@ export default function AppNavigator() {
         screenOptions={{
           headerShown: false,
           // Native pages ke transparent/root areas bhi theme background follow karein.
-          ...(Platform.OS !== 'web' ? { contentStyle: { backgroundColor: isDark ? '#0f172a' : '#f8fafc' } } : {}),
+          ...(Platform.OS !== 'web' ? { contentStyle: { backgroundColor: isDark ? '#131c31' : '#f8fafc' } } : {}),
         }}
         screenLayout={Platform.OS === 'web' ? webScreenLayout : undefined}
       >

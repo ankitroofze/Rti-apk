@@ -33,6 +33,7 @@ const { useToast } = ToastKit;
 const useBusy = ToastKit.useBusy || (() => {});
 import { getDistricts } from '../pages/locationData';
 import { storeWebUriToIdbMedia } from '../utils/webMediaStore';
+import { useTheme } from '../contexts/ThemeContext';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * SHURU DESIGN TOKENS
@@ -407,19 +408,20 @@ function useSellForm(navigation, editListing) {
 
 // ─── Stock Toggle (shared) ────────────────────────────────────────────────────
 // ON = In Stock (buyers ko normal dikhega) · OFF = Out of Stock (buyers ko "Out of Stock" dikhega)
-function StockToggle({ inStock, onChange }) {
+function StockToggle({ inStock, onChange, isDark = false, theme }) {
   return (
     <View style={{
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       borderWidth: 1, borderColor: inStock ? '#bbf7d0' : '#fecaca',
-      backgroundColor: inStock ? '#f0fdf4' : '#fef2f2',
+      backgroundColor: isDark ? theme.card : (inStock ? '#f0fdf4' : '#fef2f2'),
+      borderColor: isDark ? theme.cardBorder : (inStock ? '#bbf7d0' : '#fecaca'),
       borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14, marginBottom: 4,
     }}>
       <View style={{ flex: 1, paddingRight: 10 }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: inStock ? '#166534' : '#b91c1c' }}>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? theme.text : (inStock ? '#166534' : '#b91c1c') }}>
           {inStock ? 'In Stock' : 'Out of Stock'}
         </Text>
-        <Text style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+        <Text style={{ fontSize: 11.5, color: isDark ? theme.textSecondary : '#64748b', marginTop: 2 }}>
           {inStock ? 'Product is available. If you turn this off, buyers will see Out of Stock.' : 'Buyers currently see "Out of Stock". Turn this on when stock is available again.'}
         </Text>
       </View>
@@ -469,6 +471,7 @@ function ConfirmPlanModal({ plan, onConfirm, onCancel }) {
 // ─── Mobile Layout ────────────────────────────────────────────────────────────
 
 function EcomeSellMobile({ navigation, editListing }) {
+  const { isDark, theme } = useTheme();
   const insets = useSafeAreaInsets();
   const form = useSellForm(navigation, editListing);
     const [kbHeight, setKbHeight] = useState(0);
@@ -498,7 +501,7 @@ function EcomeSellMobile({ navigation, editListing }) {
   }, []);
 
   return (
-        <View style={styles.root}>
+        <View style={[styles.root, isDark && { backgroundColor: theme.pageBg }]}>
        {Platform.OS === 'android' ? null : <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />}
 
       {form.showSubscriptionAlert && (
@@ -539,22 +542,22 @@ function EcomeSellMobile({ navigation, editListing }) {
       <KeyboardAwareScroll
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.formContainer, { paddingBottom: insets.bottom + 120 }]}
+        contentContainerStyle={[styles.formContainer, { paddingBottom: insets.bottom + 120 }, isDark && { backgroundColor: theme.pageBg }]}
         keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
     
 
         {/* 1. Category */}
-        <Text style={styles.fieldLabel}>1. Category<Text style={styles.required}> *</Text></Text>
-        <TouchableOpacity style={styles.selectBox} onPress={() => form.setSectorOpen(!form.sectorOpen)} activeOpacity={0.8}>
-          <Text style={form.sector ? styles.selectValue : styles.selectPlaceholder}>
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>1. Category<Text style={styles.required}> *</Text></Text>
+        <TouchableOpacity style={[styles.selectBox, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={() => form.setSectorOpen(!form.sectorOpen)} activeOpacity={0.8}>
+          <Text style={[form.sector ? styles.selectValue : styles.selectPlaceholder, isDark && { color: theme.textSecondary }]}>
             {form.sector || 'Select Category'}
           </Text>
           <Ionicons name={form.sectorOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#94a3b8" />
         </TouchableOpacity>
         {form.sectorOpen && (
-          <View style={styles.dropdown}>
+          <View style={[styles.dropdown, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             {ECOME_SECTORS.map((s) => (
               <TouchableOpacity
                 key={s}
@@ -562,7 +565,7 @@ function EcomeSellMobile({ navigation, editListing }) {
                 onPress={() => { form.setSector(s); form.setSectorOpen(false); }}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.dropdownItemText, form.sector === s && styles.dropdownItemTextActive]}>{s}</Text>
+                <Text style={[styles.dropdownItemText, isDark && { color: theme.textSecondary }, form.sector === s && styles.dropdownItemTextActive]}>{s}</Text>
                 {form.sector === s && <Ionicons name="checkmark" size={16} color={SHURU.primary} />}
               </TouchableOpacity>
             ))}
@@ -570,20 +573,20 @@ function EcomeSellMobile({ navigation, editListing }) {
         )}
 
         {/* 2. What are you selling */}
-        <Text style={styles.fieldLabel}>2. What are you selling?<Text style={styles.required}> *</Text></Text>
-        <TextInput ref={form.whatSellingInputRef} style={styles.inputBox} placeholder="e.g. Laptop, mobile, sofa, washing machine" placeholderTextColor={SHURU.placeholder} value={form.whatSelling} onChangeText={form.setWhatSelling} multiline />
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>2. What are you selling?<Text style={styles.required}> *</Text></Text>
+        <TextInput ref={form.whatSellingInputRef} style={[styles.inputBox, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} placeholder="e.g. Laptop, mobile, sofa, washing machine" placeholderTextColor={SHURU.placeholder} value={form.whatSelling} onChangeText={form.setWhatSelling} multiline />
 
-        <StockToggle inStock={form.inStock} onChange={form.setInStock} />
+        <StockToggle inStock={form.inStock} onChange={form.setInStock} isDark={isDark} theme={theme} />
 
-        <Text style={styles.fieldLabel}>Price (₹)</Text>
-        <TextInput onSubmitEditing={form.handleSubmit} style={styles.inputBox} placeholder="Enter price amount" placeholderTextColor={SHURU.placeholder} value={form.price} onChangeText={form.setPrice} keyboardType="numeric" />
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>Price (₹)</Text>
+        <TextInput onSubmitEditing={form.handleSubmit} style={[styles.inputBox, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} placeholder="Enter price amount" placeholderTextColor={SHURU.placeholder} value={form.price} onChangeText={form.setPrice} keyboardType="numeric" />
 
-        <Text style={styles.fieldLabel}>City</Text>
-        <TextInput onSubmitEditing={form.handleSubmit} style={styles.inputBox} placeholder="Enter your city / town" placeholderTextColor={SHURU.placeholder} value={form.city} onChangeText={form.setCity} maxLength={60} autoCapitalize="words" />
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>City</Text>
+        <TextInput onSubmitEditing={form.handleSubmit} style={[styles.inputBox, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} placeholder="Enter your city / town" placeholderTextColor={SHURU.placeholder} value={form.city} onChangeText={form.setCity} maxLength={60} autoCapitalize="words" />
 
         {/* 3. Media */}
-        <Text style={styles.fieldLabel}>3. Select Photo or Video<Text style={styles.required}> *</Text></Text>
-        <Text style={styles.fieldSubLabel}>Add photo or video of the product</Text>
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>3. Select Photo or Video<Text style={styles.required}> *</Text></Text>
+        <Text style={[styles.fieldSubLabel, isDark && { color: theme.textSecondary }]}>Add photo or video of the product</Text>
             {form.mediaItems.length > 0 ? (
           <View style={styles.mediaBtn}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaThumbRow}>
@@ -607,17 +610,17 @@ function EcomeSellMobile({ navigation, editListing }) {
             </ScrollView>
           </View>
         ) : (
-          <TouchableOpacity style={styles.mediaBtn} onPress={form.openMediaPicker} activeOpacity={0.8}>
+          <TouchableOpacity style={[styles.mediaBtn, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={form.openMediaPicker} activeOpacity={0.8}>
             <Ionicons name="camera-outline" size={30} color={SHURU.primary} />
             <Text style={styles.mediaBtnText}>Add Photo or Video</Text>
           </TouchableOpacity>
         )}
 
-        <Text style={styles.fieldLabel}>Description<Text style={styles.required}> *</Text></Text>
-        <TextInput style={[styles.inputBox, styles.textArea]} placeholder="Add more detail" placeholderTextColor={SHURU.placeholder} value={form.description} onChangeText={form.setDescription} multiline numberOfLines={4} textAlignVertical="top" />
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>Description<Text style={styles.required}> *</Text></Text>
+        <TextInput style={[styles.inputBox, styles.textArea, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} placeholder="Add more detail" placeholderTextColor={SHURU.placeholder} value={form.description} onChangeText={form.setDescription} multiline numberOfLines={4} textAlignVertical="top" />
 
-        <Text style={styles.fieldLabel}>Contact</Text>
-        <TextInput onSubmitEditing={form.handleSubmit} style={styles.inputBox} placeholder="Enter your contact number" placeholderTextColor={SHURU.placeholder} value={form.contact} onChangeText={(v) => form.setContact(normalizeIndianMobileNumber(v))} keyboardType="phone-pad" maxLength={10} />
+        <Text style={[styles.fieldLabel, isDark && { color: theme.text }]}>Contact</Text>
+        <TextInput onSubmitEditing={form.handleSubmit} style={[styles.inputBox, isDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} placeholder="Enter your contact number" placeholderTextColor={SHURU.placeholder} value={form.contact} onChangeText={(v) => form.setContact(normalizeIndianMobileNumber(v))} keyboardType="phone-pad" maxLength={10} />
 
         <TouchableOpacity style={styles.submitBtnFull} onPress={form.handleSubmit} activeOpacity={0.85}>
           <Text style={styles.submitBtnFullText}>{form.isEditing ? 'Update Product' : 'Next'}</Text>

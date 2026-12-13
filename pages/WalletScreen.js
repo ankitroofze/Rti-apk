@@ -530,7 +530,7 @@ export default function WalletScreen({ navigation, route }) {
   // ══════════════════════════════════════════════════════════════════════════
   if (isWeb && !isMobileWeb) {
     return (
-      <View style={w.root}>
+      <View style={[w.root, isDark && { backgroundColor: theme.pageBg }]}>
         {/* ✅ Web header — design ek hi jagah (components/ModuleWebHeader.js) se aata hai */}
         <ModuleWebHeader title="Wallet" navigation={navigation} onBack={goBackToOrigin} />
 
@@ -777,36 +777,36 @@ export default function WalletScreen({ navigation, route }) {
       onBack={goBackToOrigin}
     />
       <ScrollView
-        style={m.scrollView}
-        contentContainerStyle={[m.scrollContent, isTablet && { maxWidth: 720, width: '100%', alignSelf: 'center' }, { paddingBottom: 90 }]}
+        style={[m.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
+        contentContainerStyle={[m.scrollContent, isTablet && { maxWidth: 720, width: '100%', alignSelf: 'center' }, { paddingBottom: 90 }, nativeDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── WALLET INTRO BANNER (web jaisa) ── */}
-        <View style={m.introCard}>
+        <View style={[m.introCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={m.introIconWrap}>
             <Feather name="credit-card" size={20} color="#C62828" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={m.introLabel}>WALLET</Text>
-            <Text style={m.introTitle}>Your Wallet</Text>
-            <Text style={m.introSub}>Manage your balance, credits and transactions</Text>
+            <Text style={[m.introTitle, nativeDark && { color: theme.text }]}>Your Wallet</Text>
+            <Text style={[m.introSub, nativeDark && { color: theme.textSecondary }]}>Manage your balance, credits and transactions</Text>
           </View>
         </View>
 
         {/* ── TOTAL BALANCE / CREDIT / DEBIT CARDS (web jaisa) ── */}
         <View style={m.statGrid}>
-          <View style={m.statCard}>
+          <View style={[m.statCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={m.statTop}>
               <View style={m.statIconWrapPink}>
                 <Feather name="credit-card" size={16} color="#C62828" />
               </View>
             </View>
-            <Text style={m.statLbl}>Total Balance</Text>
-            <Text style={m.statVal} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_balance.toLocaleString()}</Text>
-            <Text style={m.statHint}>Wallet balance + commission</Text>
+            <Text style={[m.statLbl, nativeDark && { color: theme.textSecondary }]}>Total Balance</Text>
+            <Text style={[m.statVal, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_balance.toLocaleString()}</Text>
+            <Text style={[m.statHint, nativeDark && { color: theme.textMuted }]}>Wallet balance + commission</Text>
           </View>
 
-          <View style={m.statCard}>
+          <View style={[m.statCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={m.statTop}>
               <View style={m.statIconWrapGreen}>
                 <Feather name="arrow-down-circle" size={16} color={O[400]} />
@@ -815,12 +815,12 @@ export default function WalletScreen({ navigation, route }) {
                 <Text style={m.statBadgeCreditTxt}>Received</Text>
               </View>
             </View>
-            <Text style={m.statTitle}>Total Credit</Text>
-            <Text style={m.statVal} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_credit.toLocaleString()}</Text>
-            <Text style={m.statHint}>Amount received</Text>
+            <Text style={[m.statTitle, nativeDark && { color: theme.textSecondary }]}>Total Credit</Text>
+            <Text style={[m.statVal, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_credit.toLocaleString()}</Text>
+            <Text style={[m.statHint, nativeDark && { color: theme.textMuted }]}>Amount received</Text>
           </View>
 
-          <View style={m.statCard}>
+          <View style={[m.statCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={m.statTop}>
               <View style={m.statIconWrapRed}>
                 <Feather name="arrow-up-circle" size={16} color="#E15252" />
@@ -829,12 +829,12 @@ export default function WalletScreen({ navigation, route }) {
                 <Text style={m.statBadgeDebitTxt}>Spent</Text>
               </View>
             </View>
-            <Text style={m.statTitle}>Total Debit</Text>
-            <Text style={m.statVal} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_debit.toLocaleString()}</Text>
-            <Text style={m.statHint}>Amount spent</Text>
+            <Text style={[m.statTitle, nativeDark && { color: theme.textSecondary }]}>Total Debit</Text>
+            <Text style={[m.statVal, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>₹{summary.total_debit.toLocaleString()}</Text>
+            <Text style={[m.statHint, nativeDark && { color: theme.textMuted }]}>Amount spent</Text>
           </View>
 
-          <View style={m.statCard}>
+          <View style={[m.statCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={m.statTop}>
               <View style={m.statIconWrapGreen}>
                 <Feather name="users" size={16} color="#7C3AED" />
@@ -843,20 +843,20 @@ export default function WalletScreen({ navigation, route }) {
                 <Text style={m.statBadgeCreditTxt}>Network</Text>
               </View>
             </View>
-            <Text style={m.statTitle}>Total Commission</Text>
-            <Text style={m.statVal} numberOfLines={1} adjustsFontSizeToFit>₹{(summary.expected_commission || 0).toLocaleString()}</Text>
-            <Text style={m.statHint}>Expected from your network</Text>
+            <Text style={[m.statTitle, nativeDark && { color: theme.textSecondary }]}>Total Commission</Text>
+            <Text style={[m.statVal, nativeDark && { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>₹{(summary.expected_commission || 0).toLocaleString()}</Text>
+            <Text style={[m.statHint, nativeDark && { color: theme.textMuted }]}>Expected from your network</Text>
           </View>
         </View>
 
         {/* ── PAYMENT HISTORY PROMO CARD (web jaisa) ── */}
-        <View style={m.promoCard}>
+        <View style={[m.promoCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={m.promoIconWrap}>
             <Feather name="file-text" size={20} color="#C62828" />
           </View>
           <Text style={m.promoLabel}>PAYMENT HISTORY</Text>
-          <Text style={m.promoTitle}>View Your Transactions</Text>
-          <Text style={m.promoSub}>Check your complete payment history, including credits, debits and more.</Text>
+          <Text style={[m.promoTitle, nativeDark && { color: theme.text }]}>View Your Transactions</Text>
+          <Text style={[m.promoSub, nativeDark && { color: theme.textSecondary }]}>Check your complete payment history, including credits, debits and more.</Text>
           <TouchableOpacity
             style={m.promoBtn}
             onPress={() => navigation.navigate('PaymentHistory')}

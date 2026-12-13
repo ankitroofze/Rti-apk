@@ -2481,7 +2481,7 @@ const handlePickImage = async () => {
   // ══════════════════════════════════════════════════════════════════
 
        return (
-    <View style={Platform.OS === 'web' ? { flex: 1, backgroundColor: '#ffffff', minHeight: '100vh', width: '100%' } : { flex: 1 }}>
+    <View style={Platform.OS === 'web' ? { flex: 1, backgroundColor: theme.pageBg, minHeight: '100vh', width: '100%' } : { flex: 1, backgroundColor: theme.pageBg }}>
     <View style={[ProfileStyles.root, nativeDark && { backgroundColor: theme.pageBg }, Platform.OS === 'web' && { maxWidth: 800, width: '100%', marginHorizontal: 'auto', minHeight: '100vh' }]}>
       <ScrollView style={ProfileStyles.scrollView} contentContainerStyle={ProfileStyles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <ImageBackground
@@ -2526,7 +2526,7 @@ const handlePickImage = async () => {
                 // ── Role Based Profile Look — profileTier/getProfileTier same
                 // rehta hai (Common/Premium/Verified/Representative/Executive/
                 // Chief), sirf UI ab reference design ke according hai ────────
-                <View style={ProfileStyles.summaryCard}>
+                <View style={[ProfileStyles.summaryCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                   <View style={ProfileStyles.profileCardAvatarWrap}>
                     <View style={ProfileStyles.profileCardAvatarRing}>
                       <Image
@@ -2558,7 +2558,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                   <View style={ProfileStyles.profileCardBody}>
                     <View style={[ProfileStyles.profileCardNameRow, { flexWrap: 'nowrap', paddingHorizontal: 16 }]}>
                       <Text
-                        style={[ProfileStyles.profileCardName, { flexShrink: 1, textAlign: 'center' }]}
+                        style={[ProfileStyles.profileCardName, nativeDark && { color: theme.text }, { flexShrink: 1, textAlign: 'center' }]}
                         numberOfLines={2}
                         adjustsFontSizeToFit
                         minimumFontScale={0.5}
@@ -2575,32 +2575,32 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
 
                                        {displayProfile.state ? (
                       <View style={ProfileStyles.profileCardLocation}>
-                        <MaterialIcons name="location-on" size={11} color="#555555" />
-                        <Text style={ProfileStyles.profileCardLocationText}>
+                        <MaterialIcons name="location-on" size={11} color={nativeDark ? theme.textMuted : '#555555'} />
+                        <Text style={[ProfileStyles.profileCardLocationText, nativeDark && { color: theme.textSecondary }]}>
                           {displayProfile.state}, India
                         </Text>
                       </View>
                     ) : null}
 
                     {displayProfile.bio ? (
-                      <Text style={ProfileStyles.profileCardBioText}>{displayProfile.bio}</Text>
+                      <Text style={[ProfileStyles.profileCardBioText, nativeDark && { color: theme.textSecondary }]}>{displayProfile.bio}</Text>
                     ) : null}
                   </View>
 
                   <View style={ProfileStyles.profileStatsExact}>
                     <View style={ProfileStyles.profileStatExact}>
-                      <Text style={ProfileStyles.profileStatNumberExact}>{contentCounts.post}</Text>
-                      <Text style={ProfileStyles.profileStatLabelExact}>Posts</Text>
+                      <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{contentCounts.post}</Text>
+                      <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Posts</Text>
                     </View>
 
                     <TouchableOpacity style={ProfileStyles.profileStatExact} onPress={() => openFollowList('followers')}>
-                      <Text style={ProfileStyles.profileStatNumberExact}>{profileStats.followers}</Text>
-                      <Text style={ProfileStyles.profileStatLabelExact}>Followers</Text>
+                      <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{profileStats.followers}</Text>
+                      <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Followers</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity style={ProfileStyles.profileStatExact} onPress={() => openFollowList('following')}>
-                      <Text style={ProfileStyles.profileStatNumberExact}>{profileStats.following}</Text>
-                      <Text style={ProfileStyles.profileStatLabelExact}>Following</Text>
+                      <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{profileStats.following}</Text>
+                      <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Following</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -2629,7 +2629,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                   </View>
                 </View>
               ) : (
-                <View style={ProfileStyles.summaryCard}>
+                <View style={[ProfileStyles.summaryCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                   <View style={ProfileStyles.summaryTopRow}>
                     <View style={ProfileStyles.avatarRing}>
                       <Image source={require('../assets/images/avatar.png')} style={ProfileStyles.avatar} />
@@ -2664,11 +2664,11 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                 </View>
               )}
               {!isLoggedIn ? (
-                <View style={ProfileStyles.loginPromptWrap}>
+                <View style={[ProfileStyles.loginPromptWrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                   <View style={ProfileStyles.loginPromptIconWrap}>
                     <Feather name="user" size={32} color="#F97316" />
                   </View>
-                  <Text style={ProfileStyles.loginPromptHeading}>Login</Text>
+                  <Text style={[ProfileStyles.loginPromptHeading, nativeDark && { color: theme.text }]}>Login</Text>
                   <Text style={ProfileStyles.loginPromptText}></Text>
                   <TouchableOpacity style={ProfileStyles.loginPromptBtn} onPress={() => navigation.navigate('Login')} activeOpacity={0.85}>
                     <Feather name="log-in" size={16} color="#ffffff" />
@@ -2676,25 +2676,25 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                   </TouchableOpacity>
                 </View>
               ) : (
-                            <View style={ProfileStyles.profileMenuExact}>
+                            <View style={[ProfileStyles.profileMenuExact, nativeDark && { backgroundColor: theme.card }]}>
                   <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => { setActiveMenu('posts'); setShowSavedProfile(false); }} activeOpacity={0.75}>
-                    <Feather name="file-text" size={20} color={activeMenu === 'posts' ? menuActiveColor : '#263238'} />
-                    <Text style={[ProfileStyles.profileMenuTextExact, activeMenu === 'posts' && { color: menuActiveColor, fontWeight: '700' }]}>My Posts</Text>
+                    <Feather name="file-text" size={20} color={activeMenu === 'posts' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
+                    <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'posts' && { color: menuActiveColor, fontWeight: '700' }]}>My Posts</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => { setActiveMenu('wallet'); navigation.navigate('Wallet', { returnTo: 'Profile' }); }} activeOpacity={0.75}>
-                    <Feather name="credit-card" size={20} color={activeMenu === 'wallet' ? menuActiveColor : '#263238'} />
-                    <Text style={[ProfileStyles.profileMenuTextExact, activeMenu === 'wallet' && { color: menuActiveColor, fontWeight: '700' }]}>Wallet</Text>
+                    <Feather name="credit-card" size={20} color={activeMenu === 'wallet' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
+                    <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'wallet' && { color: menuActiveColor, fontWeight: '700' }]}>Wallet</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity style={[ProfileStyles.profileMenuItemExact, !canSeeReferral && { display: 'none' }]} onPress={() => { setActiveMenu('referral'); navigation.navigate('Refer'); }} activeOpacity={0.75}>
-                    <Feather name="gift" size={20} color={activeMenu === 'referral' ? menuActiveColor : '#263238'} />
-                    <Text style={[ProfileStyles.profileMenuTextExact, activeMenu === 'referral' && { color: menuActiveColor, fontWeight: '700' }]}>Referral Program</Text>
+                    <Feather name="gift" size={20} color={activeMenu === 'referral' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
+                    <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'referral' && { color: menuActiveColor, fontWeight: '700' }]}>Referral Program</Text>
                   </TouchableOpacity>
 
                                       <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => navigation.navigate('My Subscriptions')} activeOpacity={0.75}>
                     <Feather name="star" size={20} color={profileTier.accent} />
-                    <Text style={[ProfileStyles.profileMenuTextExact, ProfileStyles.profileMenuPremiumTextExact, { color: profileTier.accent }]}>
+                    <Text style={[ProfileStyles.profileMenuTextExact, ProfileStyles.profileMenuPremiumTextExact, nativeDark && { color: theme.textSecondary }, { color: profileTier.accent }]}>
                       {realPlanName(savedProfile?.subscription_plan?.plan_name) || 'Premium Features'}
                     </Text>
                   </TouchableOpacity>

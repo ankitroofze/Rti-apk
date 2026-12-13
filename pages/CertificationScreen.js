@@ -23,13 +23,14 @@ import CertificationStyles from '../styles/CertificationStyles';
 import { UserStore } from '../store/UserStore';
 import { MODULE_HEADER_HEIGHT_WEB } from '../constants/subscriptionThemes';
 import ModuleWebHeader from '../components/Modulewebheader';
+import { useTheme } from '../contexts/ThemeContext';
 // Compact "input-style" dropdown — click to open a small anchored menu, not a full-screen modal.
-function DropdownField({ label, value, options, onChange, placeholder = 'Select', disabled = false, icon = 'chevron-down', stacked = false }) {
+function DropdownField({ label, value, options, onChange, placeholder = 'Select', disabled = false, icon = 'chevron-down', stacked = false, isDark = false, theme }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   return (
     <View style={[stacked ? { width: '100%' } : { flex: 1 }, { zIndex: open ? 50 : 1 }]}>
-      <Text style={{ fontSize: 14, fontWeight: '800', color: '#111111', marginBottom: 8 }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '800', color: isDark ? theme.text : '#111111', marginBottom: 8 }}>{label}</Text>
       <TouchableOpacity
         activeOpacity={disabled ? 1 : 0.7}
         onPress={() => !disabled && setOpen((o) => !o)}
@@ -37,11 +38,11 @@ function DropdownField({ label, value, options, onChange, placeholder = 'Select'
           flexDirection: 'row',
           alignItems: 'center',
           borderWidth: 1,
-          borderColor: '#EDE8E1',
           borderRadius: 10,
           paddingHorizontal: 12,
           paddingVertical: 10,
-          backgroundColor: disabled ? '#F9FAFB' : '#fff',
+          backgroundColor: isDark ? theme.inputBg : disabled ? '#F9FAFB' : '#fff',
+          borderColor: isDark ? theme.cardBorder : '#EDE8E1',
         }}
       >
         <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: '#FDECEC', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
@@ -49,7 +50,7 @@ function DropdownField({ label, value, options, onChange, placeholder = 'Select'
         </View>
         <Text
           numberOfLines={1}
-          style={{ flex: 1, color: selected ? '#111827' : '#9CA3AF', fontSize: 13, fontWeight: '600', marginRight: 6 }}
+          style={{ flex: 1, color: isDark ? theme.text : selected ? '#111827' : '#9CA3AF', fontSize: 13, fontWeight: '600', marginRight: 6 }}
         >
           {selected ? selected.label : placeholder}
         </Text>
@@ -64,9 +65,9 @@ function DropdownField({ label, value, options, onChange, placeholder = 'Select'
             left: 0,
             right: 0,
             zIndex: 30,
-            backgroundColor: '#fff',
+            backgroundColor: isDark ? theme.card : '#fff',
             borderWidth: 1,
-            borderColor: '#E5E7EB',
+            borderColor: isDark ? theme.cardBorder : '#E5E7EB',
             borderRadius: 8,
             paddingVertical: 4,
             shadowColor: '#000',
@@ -82,7 +83,7 @@ function DropdownField({ label, value, options, onChange, placeholder = 'Select'
               style={{ paddingVertical: 9, paddingHorizontal: 14 }}
               onPress={() => { onChange(o.value); setOpen(false); }}
             >
-              <Text style={{ fontSize: 13, color: o.value === value ? '#dc2626' : '#374151', fontWeight: o.value === value ? '700' : '500' }}>
+              <Text style={{ fontSize: 13, color: o.value === value ? '#dc2626' : isDark ? theme.textSecondary : '#374151', fontWeight: o.value === value ? '700' : '500' }}>
                 {o.label}
               </Text>
             </TouchableOpacity>
@@ -108,6 +109,8 @@ const buildPageList = (total, current) => {
 };
 
 export default function CertificationScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Certification');
   const { showToast } = useToast();
@@ -278,7 +281,7 @@ const handleAttemptQuiz = useCallback((item) => {
   if (redirectingToSidebar) return null;
 
    return (
-    <View style={[CertificationStyles.root]}>
+    <View style={[CertificationStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 {Platform.OS === 'web' ? (
   /* ✅ Web header — design ek hi jagah (components/ModuleWebHeader.js) se aata hai */
@@ -314,9 +317,10 @@ const handleAttemptQuiz = useCallback((item) => {
 )
 )}
       <ScrollView
-        style={CertificationStyles.scrollView}
+        style={[CertificationStyles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
         contentContainerStyle={[
           CertificationStyles.scrollContent,
+          nativeDark && { backgroundColor: theme.pageBg },
           { paddingBottom: insets.bottom + 110 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -383,9 +387,9 @@ const handleAttemptQuiz = useCallback((item) => {
 
         {/* Quiz subscription remaining attempts — only shown when a count is being tracked */}
         {quizAttemptsLeft !== null && (
-          <View style={[CertificationStyles.card, { paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <View style={[CertificationStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, { paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
             <Feather name={quizAttemptsLeft > 0 ? 'zap' : 'alert-circle'} size={16} color={quizAttemptsLeft > 0 ? '#16a34a' : '#F97316'} />
-            <Text style={{ fontSize: 12.5, color: '#374151', fontWeight: '500', flex: 1 }}>
+            <Text style={{ fontSize: 12.5, color: nativeDark ? theme.textSecondary : '#374151', fontWeight: '500', flex: 1 }}>
               {quizAttemptsLeft > 0
                 ? `${quizAttemptsLeft} quiz attempt${quizAttemptsLeft === 1 ? '' : 's'} remaining on your quiz subscription.`
                 : `Your quiz subscription attempts are used up. Buy a new plan to attempt more quizzes.`}
@@ -394,7 +398,7 @@ const handleAttemptQuiz = useCallback((item) => {
         )}
 
           {/* Subject + Test Type + Difficulty */}
-              <View style={{ width: '100%', maxWidth: 1100, alignSelf: 'center', backgroundColor: '#ffffff', borderRadius: 14, borderWidth: 1, borderColor: '#EDE8E1', padding: 20, marginBottom: 16, zIndex: 20, elevation: Platform.OS === 'android' ? 20 : 0 }}>
+              <View style={[{ width: '100%', maxWidth: 1100, alignSelf: 'center', backgroundColor: '#ffffff', borderRadius: 14, borderWidth: 1, borderColor: '#EDE8E1', padding: 20, marginBottom: 16, zIndex: 20, elevation: Platform.OS === 'android' ? 20 : 0 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                    <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 16, zIndex: 30, elevation: Platform.OS === 'android' ? 20 : 0 }}>
             <DropdownField
               label="Subject"
@@ -404,6 +408,7 @@ const handleAttemptQuiz = useCallback((item) => {
               onChange={setSubject}
               placeholder="Choose"
               icon="book-open"
+              isDark={nativeDark} theme={theme}
             />
 
             <DropdownField
@@ -414,6 +419,7 @@ const handleAttemptQuiz = useCallback((item) => {
               onChange={(v) => { setTestType(v); if (v !== 'practice') setDifficulty(null); }}
               placeholder="Choose"
               icon="file-text"
+              isDark={nativeDark} theme={theme}
             />
 
             <DropdownField
@@ -425,6 +431,7 @@ const handleAttemptQuiz = useCallback((item) => {
               placeholder={testType === 'practice' ? 'Choose' : 'N/A'}
               disabled={testType !== 'practice'}
               icon="activity"
+              isDark={nativeDark} theme={theme}
             />
           </View>
 
@@ -444,16 +451,16 @@ const handleAttemptQuiz = useCallback((item) => {
             {/* Records */}
                 <View style={{
           width: '100%', maxWidth: 1100, alignSelf: 'center',
-          backgroundColor: '#ffffff', borderRadius: 14, padding: 20,
+          backgroundColor: nativeDark ? theme.card : '#ffffff', borderRadius: 14, padding: 20,
           borderTopWidth: 3, borderTopColor: '#dc2626',
-          borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: '#EDE8E1',
+          borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#EDE8E1',
         }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: '#FDECEC', alignItems: 'center', justifyContent: 'center' }}>
                 <Feather name="award" size={16} color="#dc2626" />
               </View>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: '#111111' }}>Certification Records</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: nativeDark ? theme.text : '#111111' }}>Certification Records</Text>
             </View>
           </View>
 
@@ -461,11 +468,11 @@ const handleAttemptQuiz = useCallback((item) => {
             <Text style={CertificationStyles.loadingText}>Loading certification records...</Text>
           ) : certData.items.length ? (
             pagedItems.map((item) => (
-              <View key={item.id} style={CertificationStyles.certCard}>
+              <View key={item.id} style={[CertificationStyles.certCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
 
                 {/* Title + Badge */}
                 <View style={CertificationStyles.certTopRow}>
-                  <Text style={CertificationStyles.certTitle} numberOfLines={2}>
+                  <Text style={[CertificationStyles.certTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>
                     {item.quiz_title || `Quiz #${item.id}`}
                   </Text>
                   {item.result_type ? (
@@ -559,8 +566,8 @@ const handleAttemptQuiz = useCallback((item) => {
               <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#FDECEC', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
                 <Feather name="file-text" size={26} color="#dc2626" />
               </View>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111', marginBottom: 4 }}>No certification records found.</Text>
-              <Text style={{ fontSize: 13, color: '#888888' }}>Complete a test to see your certification records here.</Text>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: nativeDark ? theme.text : '#111111', marginBottom: 4 }}>No certification records found.</Text>
+              <Text style={{ fontSize: 13, color: nativeDark ? theme.textSecondary : '#888888' }}>Complete a test to see your certification records here.</Text>
             </View>
           )}
 

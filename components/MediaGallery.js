@@ -147,7 +147,6 @@ function AdVideoControls({ player, playing, ended, buffering, onToggle, onFullsc
 }
 
 function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, adAutoPlay = false, active = true, musicUrl = '', musicVolume = 0.6, muteOriginal = false, bannerH = 0 }) {
-  if (!uri) return null;
   const safeVideoUri = toCorsSafeMediaUrl(uri);
   const [ratio, setRatio] = useState(null);
   const [audioOnly, setAudioOnly] = useState(() => isAudioUrl(safeVideoUri));
@@ -230,6 +229,8 @@ function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, 
   const frameH = coverMode ? Math.round(width * 9 / 16) : getVideoBox(width, ratio, maxHeight).h;
   // frame banner video ke neeche se maxHeight tak aata hai — jitna hissa video par chadhta hai utna controls upar
   const ctlInset = bannerH ? Math.max(0, frameH - (maxHeight - bannerH)) : 0;
+
+  if (!uri) return null;
 
   return (
     <View style={{ width, height: frameH, backgroundColor: '#000', borderRadius: radius || 0, overflow: 'hidden' }}>
@@ -453,7 +454,7 @@ function VideoSlide(props) {
 }
 
 // images = [url, url...], video = 'url' (optional). Swipe + auto-slide (Android, iOS, web)
-export default function MediaGallery({ images = [], video = '', width, maxHeight = 420, onPressImage, radius = 0, fit = 'contain', adAutoPlay = false, downloadable = false, musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, bannerH = 0, frame = null, brandedVideo = '' }) {
+export default function MediaGallery({ images = [], video = '', width, maxHeight = 420, onPressImage, radius = 0, fit = 'contain', adAutoPlay = false, downloadable = false, downloadOriginal = false, musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, bannerH = 0, frame = null, brandedVideo = '' }) {
   const [page, setPage] = useState(0);
   const [failedUris, setFailedUris] = useState([]);
   const scrollRef = useRef(null);
@@ -597,7 +598,16 @@ export default function MediaGallery({ images = [], video = '', width, maxHeight
             pointerEvents="box-none"
             style={{ position: 'absolute', top: count > 1 ? 46 : 10, right: 10, zIndex: 8, elevation: 8 }}
           >
-            <MediaDownloadButton uri={currentSlide.type === 'video' && brandedVideo ? brandedVideo : currentSlide.uri} type={currentSlide.type} size={32} musicUrl={currentSlide.type === 'video' ? musicUrl : ''} voiceUri={currentSlide.type === 'video' ? voiceUri : null} musicVolume={musicVolume} muteOriginal={muteOriginal} frame={frame} />
+            <MediaDownloadButton
+              uri={downloadOriginal ? currentSlide.uri : currentSlide.type === 'video' && brandedVideo ? brandedVideo : currentSlide.uri}
+              type={currentSlide.type}
+              size={32}
+              musicUrl={!downloadOriginal && currentSlide.type === 'video' ? musicUrl : ''}
+              voiceUri={!downloadOriginal && currentSlide.type === 'video' ? voiceUri : null}
+              musicVolume={musicVolume}
+              muteOriginal={!downloadOriginal && muteOriginal}
+              frame={downloadOriginal ? null : frame}
+            />
           </View>
         ) : null}
 

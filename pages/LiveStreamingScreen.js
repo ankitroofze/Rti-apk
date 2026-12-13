@@ -56,7 +56,7 @@ const TABLET_CONTENT_WRAP = { maxWidth: 720, width: '100%', alignSelf: 'center' 
 
 export default function LiveStreamingScreen({ navigation }) {
   const { isDark, theme } = useTheme();
-  const nativeDark = Platform.OS !== 'web' && isDark;
+  const nativeDark = isDark;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Live Streaming');
   const insets = useSafeAreaInsets();
@@ -180,10 +180,10 @@ Platform.OS !== 'web' ? (
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Card – no user info */}
-        <View style={LiveStreamingStyles.heroCard}>
+        <View style={[LiveStreamingStyles.heroCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
           <Text style={[LiveStreamingStyles.heroEyebrow, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live TV</Text>
-          <Text style={[LiveStreamingStyles.heroTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Streaming</Text>
-          <Text style={[LiveStreamingStyles.heroSubtitle, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+          <Text style={[LiveStreamingStyles.heroTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Streaming</Text>
+          <Text style={[LiveStreamingStyles.heroSubtitle, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
             Watch the active bulletin inside the app and keep a single channel on screen at a time.
           </Text>
                   <TouchableOpacity
@@ -206,9 +206,9 @@ Platform.OS !== 'web' ? (
           </TouchableOpacity>
         </View>
 
-        <View style={LiveStreamingStyles.card}>
+        <View style={[LiveStreamingStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
           <View style={LiveStreamingStyles.playerHeaderRow}>
-            <Text style={[LiveStreamingStyles.sectionTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Player</Text>
+            <Text style={[LiveStreamingStyles.sectionTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Player</Text>
             {currentStream ? (
               <View style={LiveStreamingStyles.playerLivePill}>
                 <View style={LiveStreamingStyles.liveDotInline} />
@@ -240,36 +240,36 @@ Platform.OS !== 'web' ? (
             ) : null}
           </View>
 
-          <Text style={[LiveStreamingStyles.playerCaption, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+          <Text style={[LiveStreamingStyles.playerCaption, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
             {currentStream?.stream_title || 'Select an active stream to start playback.'}
           </Text>
         </View>
 
         {/* Metrics */}
         <View style={LiveStreamingStyles.metricsRow}>
-          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricLive]}>
+          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricLive, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={LiveStreamingStyles.liveMetricTop}>
               <View style={LiveStreamingStyles.liveDot} />
-              <Text style={[LiveStreamingStyles.metricValue, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.liveCount}</Text>
+              <Text style={[LiveStreamingStyles.metricValue, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.liveCount}</Text>
             </View>
-            <Text style={[LiveStreamingStyles.metricLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live</Text>
+            <Text style={[LiveStreamingStyles.metricLabel, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live</Text>
           </View>
-          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricUpcoming]}>
-            <Text style={[LiveStreamingStyles.metricValue, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.upcomingCount}</Text>
-            <Text style={[LiveStreamingStyles.metricLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Upcoming</Text>
+          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricUpcoming, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[LiveStreamingStyles.metricValue, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.upcomingCount}</Text>
+            <Text style={[LiveStreamingStyles.metricLabel, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Upcoming</Text>
           </View>
-          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricEnded]}>
-            <Text style={[LiveStreamingStyles.metricValue, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.endedCount}</Text>
-            <Text style={[LiveStreamingStyles.metricLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Ended</Text>
+          <View style={[LiveStreamingStyles.metricCard, LiveStreamingStyles.metricEnded, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[LiveStreamingStyles.metricValue, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>{streamData.endedCount}</Text>
+            <Text style={[LiveStreamingStyles.metricLabel, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Ended</Text>
           </View>
         </View>
 
         {/* Stream Records */}
-        <View style={LiveStreamingStyles.card}>
-          <Text style={[LiveStreamingStyles.sectionTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Records</Text>
+        <View style={[LiveStreamingStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
+          <Text style={[LiveStreamingStyles.sectionTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Records</Text>
 
           {loading ? (
-            <Text style={[LiveStreamingStyles.loadingText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+            <Text style={[LiveStreamingStyles.loadingText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
               Loading stream records...
             </Text>
           ) : streamData.items.length ? (
@@ -281,6 +281,7 @@ Platform.OS !== 'web' ? (
                   key={item.id}
                   style={[
                     LiveStreamingStyles.streamCard,
+                    nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
                     isLive && LiveStreamingStyles.streamCardLive,
                   ]}
                 >
@@ -288,7 +289,7 @@ Platform.OS !== 'web' ? (
                   <View style={LiveStreamingStyles.streamTopRow}>
                     <View style={LiveStreamingStyles.streamTitleWrap}>
                       {isLive ? <View style={LiveStreamingStyles.liveDotInline} /> : null}
-                      <Text style={[LiveStreamingStyles.streamTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]} numberOfLines={2}>
+                      <Text style={[LiveStreamingStyles.streamTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]} numberOfLines={2}>
                         {item.stream_title}
                       </Text>
                     </View>
@@ -302,7 +303,7 @@ Platform.OS !== 'web' ? (
                   {/* Playback URL */}
                   <View style={LiveStreamingStyles.linkRow}>
                     <Feather name="video" size={13} color="#dc2626" />
-                    <Text style={[LiveStreamingStyles.linkText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]} numberOfLines={1}>
+                      <Text style={[LiveStreamingStyles.linkText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]} numberOfLines={1}>
                       {item.stream_url || 'Playback URL not available'}
                     </Text>
                   </View>

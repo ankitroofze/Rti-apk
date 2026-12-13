@@ -1,10 +1,10 @@
 <?php
 /**
- * RTI Voice — shareable news link: https://rtinews.in/news/<id>
+ * Legacy news share endpoint. App sharing now uses direct API media URLs.
  *
  * 1) WhatsApp / Facebook / Telegram crawlers receive full Open Graph meta tags
  *    (og:image, og:video, og:title, og:description) => rich card preview with image/video is displayed.
- *    When GD is available, og:image serves the news image with the RTI logo composited at top-left.
+ *    OG image/video point to the original uploaded media through the public storage proxy.
  * 2) Real users are served the SPA (index.html) => opens the news directly.
  * 3) Mobile devices with app installed open deep link.
  */
@@ -16,6 +16,74 @@ $SITE  = 'https://rtinews.in';
 $index = __DIR__ . '/index.html';
 
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+
+function media_value($value) {
+    if (is_string($value)) return trim($value);
+    if (!is_array($value)) return '';
+    foreach (['uri', 'url', 'src', 'path', 'file', 'media_file', 'media_url', 'image_url', 'image_path', 'video_url', 'video_path'] as $key) {
+        if (!empty($value[$key])) {
+            $found = media_value($value[$key]);
+            if ($found !== '') return $found;
+        }
+    }
+    return '';
+}
+
+function first_media_value(...$values) {
+    foreach ($values as $value) {
+        if (is_array($value)) {
+            foreach ($value as $entry) {
+                $found = media_value($entry);
+                if ($found !== '') return $found;
+            }
+        } else {
+            $found = media_value($value);
+            if ($found !== '') return $found;
+        }
+    }
+    return '';
+}
+
+function is_video_media($url) {
+    return (bool)preg_match('/\.(mp4|m4v|webm|mov|3gp|m3u8)(?:$|[?#])/i', (string)$url);
+}
+
+function news_is_video($news) {
+    $type = strtolower(trim((string)($news['media_type'] ?? $news['mediaType'] ?? $news['type'] ?? '')));
+    return in_array($type, ['video', '2'], true);
+}
+
+function news_image_media($news) {
+    $candidates = [
+        $news['thumbnail_url'] ?? null,
+        $news['video_thumbnail_url'] ?? null,
+        $news['video_thumbnail'] ?? null,
+        $news['thumbnail_image'] ?? null,
+        $news['thumbnail'] ?? null,
+        $news['image_path'] ?? null,
+        $news['image_url'] ?? null,
+        $news['image'] ?? null,
+        $news['images'] ?? null,
+        $news['photos'] ?? null,
+    ];
+    foreach ($candidates as $candidate) {
+        $url = first_media_value($candidate);
+        if ($url !== '' && !is_video_media($url)) return $url;
+    }
+    foreach (['media_url', 'media'] as $key) {
+        $url = first_media_value($news[$key] ?? null);
+        if ($url !== '' && !is_video_media($url) && !news_is_video($news)) return $url;
+    }
+    return '';
+}
+
+function news_video_media($news) {
+    foreach (['video_url', 'videoUrl', 'video', 'media_url', 'media', 'branded_video', 'brandedVideo'] as $key) {
+        $url = first_media_value($news[$key] ?? null);
+        if ($url !== '' && (in_array($key, ['video_url', 'videoUrl', 'branded_video', 'brandedVideo', 'video'], true) || is_video_media($url) || (news_is_video($news) && in_array($key, ['media_url', 'media'], true)))) return $url;
+    }
+    return '';
+}
 
 function fetch_url_bytes($url, $accept = '*/*', $timeout = 8) {
     if (empty($url)) return '';
@@ -128,7 +196,7 @@ $gdAvailable = function_exists('imagecreatefromstring') && function_exists('imag
 $logoPath = __DIR__ . '/assets/images/certificate_logo.jpg';
 $hasLogo = is_file($logoPath);
 
-// Match /news/123 or /reel/123 (with optional query string)
+// Legacy route matcher retained for compatibility with old links.
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
 $id = '';
 if (isset($_GET['id']) && ctype_digit((string)$_GET['id'])) {
@@ -139,12 +207,9 @@ if (isset($_GET['id']) && ctype_digit((string)$_GET['id'])) {
 
 $news = fetch_news_by_id($id, $API);
 
-// ── Serve OG preview image with RTI logo at top-left corner ──────────────────
+// ── Legacy branded OG image endpoint (new share links use original media) ───
 if (isset($_GET['og_img'])) {
-    $rawImg = '';
-    if (is_array($news)) {
-        $rawImg = $news['image'] ?? ($news['images'][0] ?? ($news['media'] && !preg_match('#\.(mp4|webm|mov|3gp)$#i', $news['media']) ? $news['media'] : ''));
-    }
+    $rawImg = is_array($news) ? news_image_media($news) : '';
     $publicImg = resolve_share_media($rawImg, $SITE);
     $backendImg = resolve_backend_media($rawImg);
 
@@ -200,17 +265,15 @@ if (is_array($news)) {
     $desc  = mb_substr($desc, 0, 200);
 
     // Image & Video
-    $rawImg = $news['image'] ?? ($news['images'][0] ?? ($news['media'] && !preg_match('#\.(mp4|webm|mov|3gp)$#i', $news['media']) ? $news['media'] : ''));
-    $rawVid = is_array($news['video'] ?? null)
-        ? ($news['video']['uri'] ?? '')
-        : ($news['branded_video'] ?? ($news['media'] && preg_match('#\.(mp4|webm|mov|3gp)$#i', $news['media']) ? $news['media'] : ($news['video'] ?? '')));
+    $rawImg = news_image_media($news);
+    $rawVid = news_video_media($news);
 
     $image = resolve_share_media($rawImg, $SITE);
-    $ogImage = ($image && $gdAvailable && $hasLogo)
-        ? ($SITE . '/news-share.php?og_img=1&id=' . rawurlencode($id) . '&v=2')
-        : $image;
+    // Link previews show the original uploaded media; branding is not baked
+    // into the share/downloaded image.
+    $ogImage = $image;
     $video = resolve_share_media($rawVid, $SITE);
-    $url   = $SITE . '/news/' . rawurlencode($id);
+    $url   = $SITE;
 
     $tags  = "\n    <title>" . h($title) . " | RTI Voice</title>\n";
     $tags .= '    <meta property="og:site_name" content="RTI Voice" />' . "\n";
@@ -232,8 +295,11 @@ if (is_array($news)) {
     }
     if ($video) {
         $tags .= '    <meta property="og:video" content="' . h($video) . '" />' . "\n";
+        $tags .= '    <meta property="og:video:url" content="' . h($video) . '" />' . "\n";
         $tags .= '    <meta property="og:video:secure_url" content="' . h($video) . '" />' . "\n";
-        $tags .= '    <meta property="og:video:type" content="video/mp4" />' . "\n";
+        $videoExt = strtolower(pathinfo((string)parse_url($rawVid, PHP_URL_PATH), PATHINFO_EXTENSION));
+        $videoMime = $videoExt === 'webm' ? 'video/webm' : ($videoExt === 'mov' ? 'video/quicktime' : 'video/mp4');
+        $tags .= '    <meta property="og:video:type" content="' . h($videoMime) . '" />' . "\n";
         $tags .= '    <meta property="og:video:width" content="1280" />' . "\n";
         $tags .= '    <meta property="og:video:height" content="720" />' . "\n";
     }

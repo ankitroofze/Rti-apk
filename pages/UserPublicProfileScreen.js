@@ -33,6 +33,7 @@ import PostMenuButton from '../components/PostMenuButton';
 import DocumentThumb, { getPostFile, isImageFile } from '../components/DocumentThumb';
 import { CONTENT_TABS, getPostKind } from '../components/profileContent';
 import { getProfilePhotoUri, resolveMediaUrl } from '../utils/storyHelpers';
+import { useTheme } from '../contexts/ThemeContext';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from '../utils/webMediaStore';
 import styles from '../styles/UserPublicProfileStyles';
 import ProfileStyles from '../styles/ProfileStyles';
@@ -376,6 +377,7 @@ const ExpandableDescription = ({ text }) => {
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
 export default function UserPublicProfileScreen({ route, navigation }) {
+  const { isDark, theme } = useTheme();
   const { showToast } = useToast();
   // showToast ki identity har toast ke baad badal sakti hai — usse effect dobara chalta tha,
   // stale backend data aata tha aur followers count achanak 0 ho jata tha. Ref se stable rakho.
@@ -2192,7 +2194,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
     const MOB_THUMB = Math.floor((windowWidth - 2) / 3);
 
     return (
-      <View style={[styles.root, { backgroundColor: '#fafafa' }]}>
+      <View style={[styles.root, { backgroundColor: '#fafafa' }, isDark && { backgroundColor: theme.pageBg }]}>
         {sharedModals}
 
         {/* Top Bar */}
@@ -2644,7 +2646,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   const followedBg = '#E5E7EB';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={[{ flex: 1, backgroundColor: '#FFFFFF' }, isDark && { backgroundColor: theme.pageBg }]}>
       {sharedModals}
 
       <ScrollView style={ProfileStyles.scrollView} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
@@ -2667,7 +2669,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
         </ImageBackground>
 
         {/* ── Profile card ── */}
-        <View style={ProfileStyles.summaryCard}>
+        <View style={[ProfileStyles.summaryCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={ProfileStyles.profileCardAvatarWrap}>
             <TouchableOpacity
               style={ProfileStyles.profileCardAvatarRing}

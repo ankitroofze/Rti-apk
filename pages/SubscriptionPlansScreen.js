@@ -35,7 +35,7 @@ import { useTheme } from '../contexts/ThemeContext';
 // LocationFilterDropdown — State/District/Taluka filter chip
 // (web/Android/iOS teeno par same dikhta hai, koi Platform check nahi)
 // ─────────────────────────────────────────────
-function LocationFilterDropdown({ label, value, options, onChange, placeholder = 'All', disabled = false, cellStyle }) {
+function LocationFilterDropdown({ label, value, options, onChange, placeholder = 'All', disabled = false, cellStyle, isDark = false, theme }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const active = !!value;
@@ -51,16 +51,17 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
           height: 42, paddingHorizontal: 10,
           borderWidth: 1, borderRadius: 10,
           borderColor: open ? '#dc2626' : active ? '#fecaca' : '#E5E7EB',
-          backgroundColor: disabled ? '#F3F4F6' : active ? '#FEF2F2' : '#fff',
+          backgroundColor: isDark ? theme.inputBg : disabled ? '#F3F4F6' : active ? '#FEF2F2' : '#fff',
+          borderColor: isDark ? theme.cardBorder : (open ? '#dc2626' : active ? '#fecaca' : '#E5E7EB'),
         }}
       >
         <View style={{ flex: 1, marginRight: 6 }}>
-          <Text style={{ fontSize: 9, lineHeight: 11, color: '#9CA3AF', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+          <Text style={{ fontSize: 9, lineHeight: 11, color: isDark ? theme.textMuted : '#9CA3AF', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 }}>
             {label}
           </Text>
           <Text
             numberOfLines={1}
-            style={{ fontSize: 12.5, lineHeight: 17, fontWeight: '600', color: disabled ? '#C0C5CE' : value ? '#111827' : '#6B7280' }}
+            style={{ fontSize: 12.5, lineHeight: 17, fontWeight: '600', color: isDark ? theme.text : disabled ? '#C0C5CE' : value ? '#111827' : '#6B7280' }}
           >
             {value || placeholder}
           </Text>
@@ -73,7 +74,7 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
           style={{
             position: 'absolute', top: 46, left: 0, right: 0, zIndex: 40, elevation: 40,
             maxHeight: 250,
-            backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10,
+            backgroundColor: isDark ? theme.card : '#fff', borderWidth: 1, borderColor: isDark ? theme.cardBorder : '#E5E7EB', borderRadius: 10,
             paddingVertical: 4, overflow: 'hidden',
             shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
           }}
@@ -653,6 +654,7 @@ const handleBuyPlan = (plan) => {
             options={INDIAN_STATES}
             placeholder="All States"
             cellStyle={filterCellStyle}
+            isDark={nativeDark} theme={appTheme}
             onChange={(v) => { setFilterState(v); setFilterDistrict(''); setFilterTaluka(''); setFilterVillage(''); }}
           />
           <LocationFilterDropdown
@@ -662,6 +664,7 @@ const handleBuyPlan = (plan) => {
             placeholder="All Districts"
             disabled={!filterState}
             cellStyle={filterCellStyle}
+            isDark={nativeDark} theme={appTheme}
             onChange={(v) => { setFilterDistrict(v); setFilterTaluka(''); setFilterVillage(''); }}
           />
           <LocationFilterDropdown
@@ -671,6 +674,7 @@ const handleBuyPlan = (plan) => {
             placeholder="All Talukas"
             disabled={!filterDistrict}
             cellStyle={filterCellStyle}
+            isDark={nativeDark} theme={appTheme}
             onChange={(v) => { setFilterTaluka(v); setFilterVillage(''); }}
           />
           <LocationFilterDropdown
@@ -680,6 +684,7 @@ const handleBuyPlan = (plan) => {
             placeholder="All Villages"
             disabled={!filterTaluka}
             cellStyle={filterCellStyle}
+            isDark={nativeDark} theme={appTheme}
             onChange={setFilterVillage}
           />
         </View>

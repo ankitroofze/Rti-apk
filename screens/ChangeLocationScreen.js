@@ -11,6 +11,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { UserStore } from '../store/UserStore';
 import { INDIAN_STATES, getDistricts, getTalukas, getVillages } from '../pages/locationData';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Step Indicator (Clickable) ────────────────────────────────────────────────
 function StepIndicator({ current, locState, locDistrict, onStepPress }) {
@@ -71,14 +72,14 @@ const si = StyleSheet.create({
 });
 
 // ── Location Card ─────────────────────────────────────────────────────────────
-function LocationCard({ nameEn, selected, onPress }) {
+function LocationCard({ nameEn, selected, onPress, isDark = false, theme }) {
   return (
     <TouchableOpacity
-      style={[lc.card, selected && lc.cardSelected]}
+      style={[lc.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, selected && lc.cardSelected]}
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <Text style={[lc.nameEn, selected && lc.nameEnSelected]}>{nameEn}</Text>
+      <Text style={[lc.nameEn, isDark && { color: theme.text }, selected && lc.nameEnSelected]}>{nameEn}</Text>
       {selected && <Ionicons name="checkmark-circle" size={22} color="#16a34a" />}
     </TouchableOpacity>
   );
@@ -96,6 +97,8 @@ const lc = StyleSheet.create({
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 export default function ChangeLocationScreen({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast } = useToast();
   const { t } = useLanguage();
 
@@ -282,8 +285,8 @@ export default function ChangeLocationScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+      <StatusBar barStyle={nativeDark ? 'light-content' : 'dark-content'} backgroundColor={nativeDark ? theme.pageBg : '#fff'} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -308,10 +311,10 @@ export default function ChangeLocationScreen({ navigation }) {
       </View>
 
       {/* Search */}
-      <View style={styles.searchWrap}>
+      <View style={[styles.searchWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
         <Ionicons name="search-outline" size={16} color="#16a34a" />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, nativeDark && { color: theme.text }]}
           placeholder={cfg.placeholder}
           placeholderTextColor="#CCCCCC"
           value={search}
@@ -340,6 +343,8 @@ export default function ChangeLocationScreen({ navigation }) {
               locVillage === item
             }
             onPress={() => handleSelect(item)}
+            isDark={nativeDark}
+            theme={theme}
           />
         )}
         ListEmptyComponent={

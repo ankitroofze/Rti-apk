@@ -512,7 +512,7 @@ export default function WithdrawScreen({ navigation }) {
   // ═══════════════════════════════════════════════════════════════════════════
   if (isWeb && !isMobileWeb) {
     return (
-      <View style={WithdrawStyles.root}>
+      <View style={[WithdrawStyles.root, isDark && { backgroundColor: theme.pageBg }]}>
         {/* ── Top Bar — red image header, subscription screen jaisa ── */}
         {/* ✅ Web header — design ek hi jagah (components/ModuleWebHeader.js) se aata hai */}
         <ModuleWebHeader title="Withdraw Earnings" navigation={navigation} />
@@ -932,7 +932,7 @@ export default function WithdrawScreen({ navigation }) {
   // MOBILE — Same layout, Shuru red theme
   // ═══════════════════════════════════════════════════════════════════════════
   return (
-    <View style={[WithdrawStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+    <View style={[WithdrawStyles.root, isDark && { backgroundColor: theme.pageBg }]}>
 
          {/* Top Bar — ek hi common header (components/ModuleMobileHeader.js) */}
       <ModuleMobileHeader
@@ -943,7 +943,7 @@ export default function WithdrawScreen({ navigation }) {
 
       <ScrollView
         style={WithdrawStyles.scrollView}
-        contentContainerStyle={[WithdrawStyles.scrollContent, isTablet && TABLET_CONTENT_WRAP, { paddingBottom: 90 }]}
+        contentContainerStyle={[WithdrawStyles.scrollContent, isTablet && TABLET_CONTENT_WRAP, { paddingBottom: 90 }, nativeDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -992,16 +992,16 @@ export default function WithdrawScreen({ navigation }) {
         <View style={{ paddingHorizontal: 4 }}>
 
           {/* 1. Amount */}
-          <View style={FS.section}>
+          <View style={[FS.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={FS.labelRow}>
-              <Text style={FS.labelText}>1. Enter Withdrawal Amount</Text>
+              <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>1. Enter Withdrawal Amount</Text>
               <Text style={FS.required}> *</Text>
             </View>
             <Text style={FS.subtitle}>
               Available balance: ₹{withdrawData.available_balance}
             </Text>
             <TextInput onSubmitEditing={handleSubmit}
-              style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
               value={form.amount}
               onChangeText={(v) => handleChange('amount', v)}
               placeholder="₹0"
@@ -1019,19 +1019,19 @@ export default function WithdrawScreen({ navigation }) {
           </View>
 
           {/* 2. Payment mode */}
-          <View style={FS.section}>
+          <View style={[FS.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={FS.labelRow}>
-              <Text style={FS.labelText}>2. Choose Payment Mode</Text>
+              <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>2. Choose Payment Mode</Text>
               <Text style={FS.required}> *</Text>
             </View>
 
             <TouchableOpacity
-              style={[FS.radioCard, form.payment_mode === 'bank' && FS.radioCardActive]}
+              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'bank' && FS.radioCardActive]}
               onPress={() => { handleChange('payment_mode', 'bank'); setErrors({}); }}
             >
               <View>
-                <Text style={FS.radioTitle}>Bank Transfer</Text>
-                <Text style={FS.radioDesc}>Amount will be sent directly to your bank account</Text>
+                  <Text style={[FS.radioTitle, nativeDark && { color: theme.text }]}>Bank Transfer</Text>
+                  <Text style={[FS.radioDesc, nativeDark && { color: theme.textSecondary }]}>Amount will be sent directly to your bank account</Text>
               </View>
               <View style={[FS.radioDot, form.payment_mode === 'bank' && FS.radioDotActive]}>
                 {form.payment_mode === 'bank' && <View style={FS.radioDotFill} />}
@@ -1039,12 +1039,12 @@ export default function WithdrawScreen({ navigation }) {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[FS.radioCard, form.payment_mode === 'upi' && FS.radioCardActive]}
+              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'upi' && FS.radioCardActive]}
               onPress={() => { handleChange('payment_mode', 'upi'); setErrors({}); }}
             >
               <View>
-                <Text style={FS.radioTitle}>UPI</Text>
-                <Text style={FS.radioDesc}>Amount will be sent to your UPI ID instantly</Text>
+                  <Text style={[FS.radioTitle, nativeDark && { color: theme.text }]}>UPI</Text>
+                  <Text style={[FS.radioDesc, nativeDark && { color: theme.textSecondary }]}>Amount will be sent to your UPI ID instantly</Text>
               </View>
               <View style={[FS.radioDot, form.payment_mode === 'upi' && FS.radioDotActive]}>
                 {form.payment_mode === 'upi' && <View style={FS.radioDotFill} />}
@@ -1053,14 +1053,14 @@ export default function WithdrawScreen({ navigation }) {
           </View>
 
           {/* PAN — backend har withdrawal (bank ya UPI dono) me pan_number maangta hai */}
-          <View style={FS.section}>
+          <View style={[FS.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={FS.labelRow}>
-              <Text style={FS.labelText}>PAN Number</Text>
+              <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>PAN Number</Text>
               <Text style={FS.required}> *</Text>
             </View>
             <Text style={FS.subtitle}>Required — a withdrawal request cannot be submitted without a PAN</Text>
             <TextInput onSubmitEditing={handleSubmit}
-              style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
               value={form.pan_number}
               onChangeText={(v) => handleChange('pan_number', v.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               placeholder="e.g. ABCDE1234F"
@@ -1073,15 +1073,15 @@ export default function WithdrawScreen({ navigation }) {
 
           {/* 3. Bank details */}
           {form.payment_mode === 'bank' && (
-            <View style={FS.section}>
+            <View style={[FS.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={FS.labelRow}>
-                <Text style={FS.labelText}>3. Bank Account Details</Text>
+                <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>3. Bank Account Details</Text>
                 <Text style={FS.required}> *</Text>
               </View>
               <Text style={FS.subtitle}>Add your bank name, account number and IFSC code</Text>
 
               <TextInput onSubmitEditing={handleSubmit}
-                style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 value={form.account_holder_name}
                 onChangeText={(v) => handleChange('account_holder_name', v)}
                 placeholder="Account Holder Name"
@@ -1090,7 +1090,7 @@ export default function WithdrawScreen({ navigation }) {
               {errors.account_holder_name ? <Text style={FS.errorText}>{errors.account_holder_name}</Text> : null}
 
               <TextInput onSubmitEditing={handleSubmit}
-                style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 value={form.bank_name}
                 onChangeText={(v) => handleChange('bank_name', v)}
                 placeholder="Bank Name — e.g. State Bank of India"
@@ -1099,7 +1099,7 @@ export default function WithdrawScreen({ navigation }) {
               {errors.bank_name ? <Text style={FS.errorText}>{errors.bank_name}</Text> : null}
 
               <TextInput onSubmitEditing={handleSubmit}
-                style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 value={form.account_number}
                 onChangeText={(v) => handleChange('account_number', v.replace(/\D/g, ''))}
                 placeholder="Account Number (9–18 digits)"
@@ -1110,7 +1110,7 @@ export default function WithdrawScreen({ navigation }) {
               {errors.account_number ? <Text style={FS.errorText}>{errors.account_number}</Text> : null}
 
               <TextInput onSubmitEditing={handleSubmit}
-                style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 value={form.ifsc}
                 onChangeText={(v) => handleChange('ifsc', v.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                 placeholder="IFSC Code — e.g. SBIN0001234"
@@ -1128,14 +1128,14 @@ export default function WithdrawScreen({ navigation }) {
 
           {/* 3. UPI details */}
           {form.payment_mode === 'upi' && (
-            <View style={FS.section}>
+            <View style={[FS.section, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={FS.labelRow}>
-                <Text style={FS.labelText}>3. UPI ID</Text>
+                <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>3. UPI ID</Text>
                 <Text style={FS.required}> *</Text>
               </View>
               <Text style={FS.subtitle}>Amount will be transferred to this UPI ID</Text>
               <TextInput onSubmitEditing={handleSubmit}
-                style={FS.input}
+              style={[FS.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 value={form.upi_id}
                 onChangeText={(v) => handleChange('upi_id', v)}
                 placeholder="e.g. name@upi"
@@ -1168,7 +1168,7 @@ export default function WithdrawScreen({ navigation }) {
 
         {/* ── Withdrawal Status — sirf tab dikhega jab kam se kam 1 request ho ── */}
         {!loading && withdrawData.requests.length > 0 ? (
-        <View style={WithdrawStyles.card}>
+        <View style={[WithdrawStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={WithdrawStyles.tableTopRow}>
             <Text style={WithdrawStyles.sectionTitle}>Withdrawal Status</Text>
             <Text style={WithdrawStyles.recordCount}>

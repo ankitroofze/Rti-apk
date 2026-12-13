@@ -9,6 +9,7 @@ import {
   ActivityIndicator, Animated, useWindowDimensions, Share, Linking, BackHandler,
 } from 'react-native';
 import styles from './FeedScreenStyles';
+import { getPublicNewsUrl } from '../utils/shareNews';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useEvent } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -119,8 +120,9 @@ function getReelVideoSources(item) {
 
 // Share Handler
 function handleSharePost(post) {
-  const shareText = `📰 ${post.headline}\n\n${post.caption}\n\n📍 ${post.location}\n\n🗞️ Read more on RTI News`;
-  const shareUrl  = `https://rtinews.in/news/${post.id}`;
+  const shareText = `📰 ${post.headline}\n\n${post.caption}\n\n📍 ${post.location}`;
+  const shareUrl  = getPublicNewsUrl({ ...post, media_type: post.type === 'video' ? 2 : 1, media: post.media, video: post.video, image: post.image });
+  if (!shareUrl) return null;
   const fullMsg   = `${shareText}\n${shareUrl}`;
 
   if (Platform.OS === 'web') {
@@ -603,8 +605,10 @@ function ShareModal({ visible, onClose, post, onShareAction }) {
     } catch (_) {}
   };
 
+  const rawShareUrl = getPublicNewsUrl({ ...post, media_type: post.type === 'video' ? 2 : 1, media: post.media, video: post.video, image: post.image });
   const shareText = encodeURIComponent(`📰 ${post.headline}\n\n${post.caption}\n\n📍 ${post.location}`);
-  const shareUrl  = encodeURIComponent(`https://rtinews.in/news/${post.id}`);
+  if (!rawShareUrl) return null;
+  const shareUrl  = encodeURIComponent(rawShareUrl);
 
   const platforms = [
     {
@@ -680,7 +684,7 @@ function ShareModal({ visible, onClose, post, onShareAction }) {
       color: '#6b7280',
       action: async () => {
         triggerShareRecord();
-        const link = `https://rtinews.in/news/${post.id}`;
+        const link = rawShareUrl;
         try {
           if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(link);

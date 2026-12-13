@@ -215,23 +215,23 @@ function EcomeImageGallery({ item, style }) {
   );
 }
 
-const EcomeGridCard = React.memo(function EcomeGridCard({ item, navigation, style }) {
+const EcomeGridCard = React.memo(function EcomeGridCard({ item, navigation, style, isDark = false, theme }) {
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const commonCopy = copy.common;
   return (
-    <TouchableOpacity style={[ecomeRowStyles.cell, style]} activeOpacity={0.88} onPress={() => navigation.navigate('FarmingBuy', { openListingId: item.ecomId ? String(item.ecomId) : undefined })}>
+    <TouchableOpacity style={[ecomeRowStyles.cell, style, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} activeOpacity={0.88} onPress={() => navigation.navigate('FarmingBuy', { openListingId: item.ecomId ? String(item.ecomId) : undefined })}>
       <EcomeImageGallery item={item} style={ecomeRowStyles.image} />
       <View style={ecomeRowStyles.body}>
         <View style={ecomeRowStyles.topRow}>
           <Text style={ecomeRowStyles.badge}>{commonCopy?.ecom || 'ECOME'}</Text>
-          <Text style={ecomeRowStyles.category} numberOfLines={1}>{item.category}</Text>
+          <Text style={[ecomeRowStyles.category, Platform.OS !== 'web' && isDark && { color: theme.textMuted }]} numberOfLines={1}>{item.category}</Text>
         </View>
-        <Text style={ecomeRowStyles.title} numberOfLines={2}>{item.title}</Text>
+        <Text style={[ecomeRowStyles.title, Platform.OS !== 'web' && isDark && { color: theme.text }]} numberOfLines={2}>{item.title}</Text>
         <Text style={ecomeRowStyles.price} numberOfLines={1}>{item.price ? `₹${item.price}` : (commonCopy?.contactForPrice || 'Contact for price')}</Text>
         {item.inStock === false ? <Text style={{ color: '#dc2626', fontSize: 11, fontWeight: '800', marginTop: 2 }}>{commonCopy?.outOfStock || 'Out of Stock'}</Text> : null}
-        <View style={ecomeRowStyles.footer}>
-          <Text style={ecomeRowStyles.seller} numberOfLines={1}>{item.city || item.sellerName}</Text>
+        <View style={[ecomeRowStyles.footer, Platform.OS !== 'web' && isDark && { borderTopColor: theme.cardBorder }]}>
+          <Text style={[ecomeRowStyles.seller, Platform.OS !== 'web' && isDark && { color: theme.textMuted }]} numberOfLines={1}>{item.city || item.sellerName}</Text>
           <Ionicons name="arrow-forward" size={13} color="#dc2626" />
         </View>
       </View>
@@ -258,7 +258,7 @@ function EcomeHomeRow({ story, index, list, navigation, compact }) {
 const ECOME_CARD_W = 165;
 const ECOME_CARD_GAP = 10;
 const ECOME_SPEED = 32; // px per second — constant speed (marquee), koi ruk-ruk nahi
-function EcomeTopSection({ items = [], navigation, compact }) {
+function EcomeTopSection({ items = [], navigation, compact, isDark, theme }) {
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const commonCopy = copy.common;
@@ -298,9 +298,9 @@ function EcomeTopSection({ items = [], navigation, compact }) {
     pausedUntilRef.current = Date.now() + 3000;
   };
   return (
-    <View style={[ecomeTopStyles.wrap, compact && ecomeTopStyles.wrapCompact]}>
+    <View style={[ecomeTopStyles.wrap, compact && ecomeTopStyles.wrapCompact, Platform.OS !== 'web' && isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={ecomeTopStyles.headRow}>
-        <Text style={ecomeTopStyles.heading}>{commonCopy?.topEcomProducts || 'Top Ecom Products'}</Text>
+        <Text style={[ecomeTopStyles.heading, Platform.OS !== 'web' && isDark && { color: theme.text }]}>{commonCopy?.topEcomProducts || 'Top Ecom Products'}</Text>
         <TouchableOpacity onPress={() => navigation.navigate('FarmingBuy', { openListingId: undefined })} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={ecomeTopStyles.viewAll}>{commonCopy?.viewAll || 'View All'}</Text>
         </TouchableOpacity>
@@ -319,7 +319,7 @@ function EcomeTopSection({ items = [], navigation, compact }) {
         onMomentumScrollEnd={resumeAuto}
       >
         {loopItems.map((item) => (
-          <EcomeGridCard key={item.__k} item={item} navigation={navigation} style={ecomeTopStyles.card} />
+          <EcomeGridCard key={item.__k} item={item} navigation={navigation} style={ecomeTopStyles.card} isDark={isDark} theme={theme} />
         ))}
       </ScrollView>
     </View>
@@ -1844,7 +1844,7 @@ const handleOpenLeadForm = useCallback(async (story) => {
                           })()
                         ) : story.isEcome ? (
                       (visibleStories.findIndex((x) => x.isEcome) === index
-                        ? <EcomeTopSection items={visibleStories.filter((x) => x.isEcome)} navigation={navigation} compact={isMobileLayout} />
+                        ? <EcomeTopSection items={visibleStories.filter((x) => x.isEcome)} navigation={navigation} compact={isMobileLayout} isDark={isDark} theme={theme} />
                         : null)
                       ) : (
                                             <NewsFeedCard

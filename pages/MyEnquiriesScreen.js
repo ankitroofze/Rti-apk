@@ -33,6 +33,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 const FONT = { regular: 'Roboto_400Regular', medium: 'Roboto_500Medium', bold: 'Roboto_700Bold', black: 'Roboto_900Black' };
@@ -374,6 +375,7 @@ const EnquiryCard = React.memo(({ item, mode, onOpen, onCall, onWhatsApp, onClos
     </TouchableOpacity>
   );
 });
+EnquiryCard.displayName = 'EnquiryCard';
 
 // ─── Detail modal ─────────────────────────────────────────────────────────────
 const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail, onCloseEnquiry }) => {
@@ -500,6 +502,7 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function MyEnquiriesScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: winWidth } = useWindowDimensions();
   const isTablet = !IS_WEB && winWidth >= 768;
@@ -758,7 +761,7 @@ export default function MyEnquiriesScreen({ navigation, route }) {
   );
 
   return (
-    <SafeAreaView style={s.root}>
+    <SafeAreaView style={[s.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
       {header}
       <FlatList
         data={data}
@@ -779,6 +782,7 @@ export default function MyEnquiriesScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           s.container,
+          Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg },
           { paddingBottom: insets.bottom + 32 },
           isTablet && { maxWidth: 720, alignSelf: 'center', width: '100%' },
         ]}
