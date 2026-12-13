@@ -2192,11 +2192,14 @@ const handleLike = async () => {
           <TouchableWithoutFeedback onPress={closeActionMenu}>
             <View style={(Platform.OS === 'web' || menuAnchor) ? styles.storyMoreMenuBackdropWeb : styles.storyMoreMenuBackdrop}>
               <TouchableWithoutFeedback onPress={(e) => { e?.stopPropagation?.(); }}>
-                <View style={(Platform.OS === 'web' || menuAnchor) ? [styles.storyMoreMenu, { position: 'absolute', top: menuAnchor?.top || 80, left: menuAnchor?.left || 80 }] : styles.storyMoreMenuSheet}>
+                <View style={[
+                  (Platform.OS === 'web' || menuAnchor) ? [styles.storyMoreMenu, { position: 'absolute', top: menuAnchor?.top || 80, left: menuAnchor?.left || 80 }] : styles.storyMoreMenuSheet,
+                  nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                ]}>
                   {(!menuAnchor && Platform.OS !== 'web') ? <View style={styles.storyMoreMenuHandle} /> : null}
                   <TouchableOpacity style={styles.storyMoreMenuItem} onPress={handleMenuShare} activeOpacity={0.82}>
                     <Ionicons name="share-social-outline" size={18} color="#0ea5e9" />
-                    <Text style={styles.storyMoreMenuText}>{commonCopy?.share || 'Share'}</Text>
+                    <Text style={[styles.storyMoreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.share || 'Share'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.storyMoreMenuItem}
@@ -2204,12 +2207,12 @@ const handleLike = async () => {
                     activeOpacity={0.82}
                   >
                     <Ionicons name="link-outline" size={18} color="#0ea5e9" />
-                    <Text style={styles.storyMoreMenuText}>{commonCopy?.shareLink || 'Share link'}</Text>
+                    <Text style={[styles.storyMoreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.shareLink || 'Share link'}</Text>
                   </TouchableOpacity>
                   {!isOwnStory && !isAdStory ? (
                     <TouchableOpacity style={styles.storyMoreMenuItem} onPress={handleReport} activeOpacity={0.82}>
                       <Ionicons name="flag-outline" size={18} color="#f59e0b" />
-                      <Text style={styles.storyMoreMenuText}>{commonCopy?.reportPost || 'Report post'}</Text>
+                      <Text style={[styles.storyMoreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.reportPost || 'Report post'}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {(isOwnStory || isCurrentUserAdmin) ? (
@@ -2221,12 +2224,12 @@ const handleLike = async () => {
                   {hasFollowTarget && !isOwnStory && !isAdStory ? (
                     <TouchableOpacity style={styles.storyMoreMenuItem} onPress={handleBlockAuthor} activeOpacity={0.82}>
                       <Ionicons name="ban-outline" size={18} color="#ef4444" />
-                      <Text style={styles.storyMoreMenuText}>{commonCopy?.block || 'Block'}</Text>
+                      <Text style={[styles.storyMoreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.block || 'Block'}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {(!menuAnchor && Platform.OS !== 'web') ? (
                     <TouchableOpacity style={[styles.storyMoreMenuItem, { borderBottomWidth: 0, justifyContent: 'center' }]} onPress={closeActionMenu} activeOpacity={0.82}>
-                      <Text style={[styles.storyMoreMenuText, { color: '#64748b' }]}>{commonCopy?.cancel || 'Cancel'}</Text>
+                      <Text style={[styles.storyMoreMenuText, { color: nativeDark ? theme.textSecondary : '#64748b' }]}>{commonCopy?.cancel || 'Cancel'}</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>

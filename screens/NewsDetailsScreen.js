@@ -1531,7 +1531,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                     </TouchableOpacity>
                     <View style={styles.storyAuthorTextWrap}>
                       <View style={styles.storyAuthorNameRow}>
-                        <Text style={styles.storyAuthorName}>{article.author_name}</Text>
+                        <Text style={[styles.storyAuthorName, nativeDark && { color: theme.text }]}>{article.author_name}</Text>
                         {authorVerified ? <VerifiedBadge size={20} /> : null}
                       </View>
                       {(() => {

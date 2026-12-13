@@ -175,9 +175,11 @@ const FONT = {
 
 // ── Section label — "1. Title *" style used throughout the Ads screen ─────────
 function SectionLabel({ number, title, hint, optional }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <View style={st.wrap}>
-      <Text style={st.title}>
+      <Text style={[st.title, nativeDark && { color: theme.text }]}>
         {number ? `${number}. ` : ''}<Text>{title}</Text>
         {optional ? (
           <Text style={st.optional}> (optional)</Text>
@@ -185,7 +187,7 @@ function SectionLabel({ number, title, hint, optional }) {
           <Text style={st.req}> *</Text>
         )}
       </Text>
-      {hint ? <Text style={st.hint}>{hint}</Text> : null}
+      {hint ? <Text style={[st.hint, nativeDark && { color: theme.textSecondary }]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -216,6 +218,10 @@ const ih = StyleSheet.create({
 function ListPickerModal({ visible, title, options, selected, onSelect, onClose, searchable }) {
   const [search, setSearch] = useState('');
   const isWeb = Platform.OS === 'web';
+  const { isDark, theme } = useTheme();
+  const nativeDark = !isWeb && isDark;
+  const darkSheet = nativeDark ? { backgroundColor: theme.card, borderColor: theme.cardBorder } : null;
+  const darkText = nativeDark ? { color: theme.text } : null;
   const filtered = searchable
     ? options.filter((opt) => opt.toLowerCase().includes(search.toLowerCase()))
     : options;
@@ -223,10 +229,10 @@ function ListPickerModal({ visible, title, options, selected, onSelect, onClose,
   const body = (
     <>
       {searchable ? (
-        <View style={ms.searchWrap}>
-          <Feather name="search" size={15} color={C.textSub} />
+        <View style={[ms.searchWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+          <Feather name="search" size={15} color={nativeDark ? theme.textSecondary : C.textSub} />
           <TextInput
-            style={ms.searchInput}
+          style={[ms.searchInput, darkText, nativeDark && { backgroundColor: theme.inputBg }]}
             placeholder="Search..."
             placeholderTextColor={C.neutral400}
             value={search}
@@ -234,14 +240,14 @@ function ListPickerModal({ visible, title, options, selected, onSelect, onClose,
           />
         </View>
       ) : null}
-      <ScrollView showsVerticalScrollIndicator={false} style={ms.list}>
+      <ScrollView showsVerticalScrollIndicator={false} style={[ms.list, nativeDark && { backgroundColor: theme.card }]}>
         {filtered.map((opt) => (
           <TouchableOpacity
             key={opt}
-            style={[ms.item, selected === opt && ms.itemActive]}
+            style={[ms.item, nativeDark && { borderBottomColor: theme.cardBorder }, selected === opt && (nativeDark ? { backgroundColor: theme.inputBg } : ms.itemActive)]}
             onPress={() => { onSelect(opt); onClose(); }}
           >
-            <Text style={[ms.itemText, selected === opt && ms.itemTextActive]}>{opt}</Text>
+            <Text style={[ms.itemText, darkText, selected === opt && ms.itemTextActive]}>{opt}</Text>
             {selected === opt ? <Ionicons name="checkmark" size={16} color={C.primary} /> : null}
           </TouchableOpacity>
         ))}
@@ -272,13 +278,13 @@ function ListPickerModal({ visible, title, options, selected, onSelect, onClose,
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={ms.overlay}>
-        <View style={ms.sheet}>
+        <View style={[ms.sheet, darkSheet]}>
           <View style={ms.handle} />
-          <View style={ms.header}>
-            <TouchableOpacity onPress={onClose} style={ms.backBtn}>
-              <Ionicons name="arrow-back" size={20} color={C.textBody} />
+          <View style={[ms.header, nativeDark && { borderBottomColor: theme.cardBorder }]}>
+            <TouchableOpacity onPress={onClose} style={[ms.backBtn, nativeDark && { backgroundColor: theme.inputBg }]}>
+              <Ionicons name="arrow-back" size={20} color={nativeDark ? theme.text : C.textBody} />
             </TouchableOpacity>
-            <Text style={ms.headerTitle}>{title}</Text>
+            <Text style={[ms.headerTitle, darkText]}>{title}</Text>
           </View>
           {body}
         </View>
@@ -366,6 +372,12 @@ const VIDEO_TOO_LARGE_MSG = `Video size is too large. Please post a video of ${M
 export default function AddNewsScreen({ navigation, route }) {
   const { isDark, theme } = useTheme();
   const nativeDark = Platform.OS !== 'web' && isDark;
+  const darkEditorStyle = nativeDark ? {
+    ...s.richEditorInner,
+    backgroundColor: theme.inputBg,
+    color: theme.text,
+    contentCSSText: 'font-size: 13px; font-family: sans-serif; padding: 10px; color: #f8fafc; caret-color: #f8fafc;',
+  } : s.richEditorInner;
   const [fontsLoaded] = useFonts({
     Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black,
   });
@@ -1200,9 +1212,9 @@ console.log("Platform:", Platform.OS);
                 <Text style={[T.chipText, T.chipTextOn]}>{label}</Text>
               </LinearGradient>
             ) : (
-              <View style={T.chip}>
-                <Feather name={icon} size={13} color={C.textSub} />
-                <Text style={T.chipText}>{label}</Text>
+                <View style={[T.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                <Feather name={icon} size={13} color={nativeDark ? theme.textSecondary : C.textSub} />
+                <Text style={[T.chipText, nativeDark && { color: theme.textSecondary }]}>{label}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -1229,9 +1241,9 @@ console.log("Platform:", Platform.OS);
                 <Text style={[T.chipText, T.chipTextOn]}>{type}</Text>
               </LinearGradient>
             ) : (
-              <View style={T.chip}>
-                <Feather name={iconName} size={13} color={C.textSub} />
-                <Text style={T.chipText}>{type}</Text>
+              <View style={[T.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                <Feather name={iconName} size={13} color={nativeDark ? theme.textSecondary : C.textSub} />
+                <Text style={[T.chipText, nativeDark && { color: theme.textSecondary }]}>{type}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -1560,12 +1572,12 @@ console.log("Platform:", Platform.OS);
               ) : null}
             </View>
                             {editorReady ? (
-              <View style={s.editorBox}>
+              <View style={[s.editorBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                 {Platform.OS === 'web' ? (
                   <WebRichEditor
                     ref={titleEditorRef}
                     initialHtml={isEditMode ? (editItem?.title || '') : ''}
-                    style={[s.richEditor, titleExpanded && s.richEditorExpanded]}
+                    style={[s.richEditor, titleExpanded && s.richEditorExpanded, nativeDark && { backgroundColor: theme.inputBg }]}
                     placeholder="Enter news title..."
                     onChange={(html) => { titleHtmlRef.current = html; setTitle(htmlToPlain(html)); }}
                   />
@@ -1576,7 +1588,7 @@ console.log("Platform:", Platform.OS);
                     placeholder="Enter news title..."
                     initialContentHTML=""
                     onChange={(html) => { titleHtmlRef.current = html; setTitle(htmlToPlain(html)); }}
-                    editorStyle={s.richEditorInner}
+                    editorStyle={darkEditorStyle}
                     useContainer={false}
                   />
                 )}
@@ -1596,11 +1608,11 @@ console.log("Platform:", Platform.OS);
             </View>
             <Text style={s.subLabel}>Optional short subtitle.</Text>
                              {editorReady ? (
-              <View style={s.editorBox}>
+              <View style={[s.editorBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                 {Platform.OS === 'web' ? (
                   <WebRichEditor
                     ref={subtitleEditorRef}
-                    style={[s.richEditor, subtitleExpanded && s.richEditorExpanded]}
+                    style={[s.richEditor, subtitleExpanded && s.richEditorExpanded, nativeDark && { backgroundColor: theme.inputBg }]}
                     placeholder="Enter subtitle (optional)..."
                     onChange={(html) => { subtitleHtmlRef.current = html; setSubtitle(htmlToPlain(html)); }}
                   />
@@ -1611,7 +1623,7 @@ console.log("Platform:", Platform.OS);
                     placeholder="Enter subtitle (optional)..."
                     initialContentHTML=""
                     onChange={(html) => { subtitleHtmlRef.current = html; setSubtitle(htmlToPlain(html)); }}
-                    editorStyle={s.richEditorInner}
+                    editorStyle={darkEditorStyle}
                     useContainer={false}
                   />
                 )}
@@ -1624,12 +1636,12 @@ console.log("Platform:", Platform.OS);
 <SectionLabel number="2" title="Write Description For News" />
             <Text style={s.subLabel}>Write the full report description.</Text>
                               {editorReady ? (
-              <View style={s.editorBox}>
+              <View style={[s.editorBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                 {Platform.OS === 'web' ? (
                   <WebRichEditor
                     ref={descriptionEditorRef}
                     initialHtml={isEditMode ? (editItem?.description || editItem?.full_description || editItem?.fullDescription || '') : ''}
-                    style={[s.richEditor, { minHeight: 140 }]}
+                    style={[s.richEditor, { minHeight: 140 }, nativeDark && { backgroundColor: theme.inputBg }]}
                     placeholder="Enter description..."
                     onChange={(html) => {
                       descriptionHtmlRef.current = html;
@@ -1639,14 +1651,14 @@ console.log("Platform:", Platform.OS);
                 ) : (
                   <RichEditor
                     ref={descriptionEditorRef}
-                    style={[s.richEditor, { minHeight: 140 }]}
+                    style={[s.richEditor, { minHeight: 140 }, nativeDark && { backgroundColor: theme.inputBg }]}
                     placeholder="Enter description..."
                     initialContentHTML=""
                     onChange={(html) => {
                       descriptionHtmlRef.current = html;
                       setDescriptionText(decodeHtmlEntities(htmlToPlain(html)));
                     }}
-                    editorStyle={s.richEditorInner}
+                    editorStyle={darkEditorStyle}
                     useContainer={false}
                   />
                 )}
@@ -1657,12 +1669,12 @@ console.log("Platform:", Platform.OS);
           {/* 4. Report Type */}
           <View style={s.section}>
             <SectionLabel number="3" title="Select Report Type" />
-                        <TouchableOpacity style={s.select} onPress={() => setReportPickerVisible(true)}>
-              <Feather name="tag" size={16} color={C.textSub} />
-              <Text style={[s.selectText, !reportType && s.selectPlaceholder]}>
+                        <TouchableOpacity style={[s.select, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={() => setReportPickerVisible(true)}>
+              <Feather name="tag" size={16} color={nativeDark ? theme.textSecondary : C.textSub} />
+              <Text style={[s.selectText, !reportType && s.selectPlaceholder, nativeDark && { color: reportType ? theme.text : theme.textMuted }]}>
                 {reportType || 'Select report type...'}
               </Text>
-              <Feather name="chevron-down" size={16} color={C.textSub} />
+              <Feather name="chevron-down" size={16} color={nativeDark ? theme.textSecondary : C.textSub} />
             </TouchableOpacity>
           </View>
 
