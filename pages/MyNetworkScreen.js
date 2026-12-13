@@ -590,10 +590,10 @@ export default function MyNetworkScreen({ navigation }) {
 
     return (
       <>
-        <View style={MyNetworkStyles.searchWrap}>
+        <View style={[MyNetworkStyles.searchWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
           <Feather name="search" size={16} color={PINK} />
           <TextInput
-            style={MyNetworkStyles.searchInput}
+            style={[MyNetworkStyles.searchInput, nativeDark && { color: theme.text }]}
             placeholder="Search by name, ID, level..."
             placeholderTextColor="#AAAAAA"
             value={searchQuery}
@@ -608,22 +608,22 @@ export default function MyNetworkScreen({ navigation }) {
         </View>
 
         {!loading && (
-          <Text style={MyNetworkStyles.resultsInfo}>
+          <Text style={[MyNetworkStyles.resultsInfo, nativeDark && { color: theme.textSecondary, backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             Showing {pagedRows.length} of {filteredRows.length} records
             {searchQuery ? ` matching "${searchQuery}"` : ''}
           </Text>
         )}
 
         {loading ? (
-          <Text style={MyNetworkStyles.loadingText}>Loading network data...</Text>
+          <Text style={[MyNetworkStyles.loadingText, nativeDark && { color: theme.textSecondary }]}>Loading network data...</Text>
         ) : pagedRows.length ? (
           <>
-            <View style={MyNetworkStyles.tableWrap}>
-              <View style={MyNetworkStyles.tableHeader}>
-                <Text style={[MyNetworkStyles.headerCell, colUser]} numberOfLines={1}>User</Text>
-                <Text style={[MyNetworkStyles.headerCell, colReferred]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Referred By</Text>
-                <Text style={[MyNetworkStyles.headerCell, colLevel, MyNetworkStyles.headerCellCenter]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Level</Text>
-                <Text style={[MyNetworkStyles.headerCell, colCommission, MyNetworkStyles.headerCellCenter]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Commission</Text>
+            <View style={[MyNetworkStyles.tableWrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+              <View style={[MyNetworkStyles.tableHeader, nativeDark && { backgroundColor: theme.inputBg, borderBottomColor: theme.cardBorder }]}>
+                <Text style={[MyNetworkStyles.headerCell, colUser, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>User</Text>
+                <Text style={[MyNetworkStyles.headerCell, colReferred, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Referred By</Text>
+                <Text style={[MyNetworkStyles.headerCell, colLevel, MyNetworkStyles.headerCellCenter, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Level</Text>
+                <Text style={[MyNetworkStyles.headerCell, colCommission, MyNetworkStyles.headerCellCenter, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Commission</Text>
               </View>
 
               {pagedRows.map((row, index) => {
@@ -632,29 +632,33 @@ export default function MyNetworkScreen({ navigation }) {
                   MyNetworkStyles.tableRow,
                   index % 2 === 0 && MyNetworkStyles.tableRowEven,
                   isCurrentUser && MyNetworkStyles.currentUserRow,
+                  nativeDark && { backgroundColor: index % 2 === 0 ? theme.inputBg : theme.card, borderBottomColor: theme.cardBorder },
+                  nativeDark && isCurrentUser && { backgroundColor: '#3a2733' },
                 ];
                 return (
                   <View key={`${row.user_id}-${index}`} style={rowStyle}>
                     <View style={colUser}>
                       <View style={MyNetworkStyles.rowTitleWrap}>
-                        <NameWithTick name={row.name} show={UserStore.hasBlueTick(row)} style={MyNetworkStyles.rowTitle} badgeSize={14} />
+                        <NameWithTick name={row.name} show={UserStore.hasBlueTick(row)} style={[MyNetworkStyles.rowTitle, nativeDark && { color: theme.text }]} badgeSize={14} />
                       </View>
-                      <Text style={MyNetworkStyles.rowSubText} numberOfLines={1}>
+                      <Text style={[MyNetworkStyles.rowSubText, nativeDark && { color: theme.textMuted }]} numberOfLines={1}>
                         {row.user_id}
                       </Text>
                     </View>
                     <View style={colReferred}>
-                      <Text style={MyNetworkStyles.rowText} numberOfLines={1}>
+                      <Text style={[MyNetworkStyles.rowText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>
                         {row.referred_by || '—'}
                       </Text>
                     </View>
                     <View style={colLevel}>
                       <View style={[
                         MyNetworkStyles.levelBadge,
+                        nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
                         isCurrentUser && MyNetworkStyles.currentLevelBadge,
                       ]}>
                         <Text style={[
                           MyNetworkStyles.levelBadgeText,
+                          nativeDark && { color: theme.textSecondary },
                           isCurrentUser && MyNetworkStyles.currentLevelBadgeText,
                         ]}>
                           {row.level}
@@ -662,7 +666,7 @@ export default function MyNetworkScreen({ navigation }) {
                       </View>
                     </View>
                     <View style={colCommission}>
-                      <Text style={MyNetworkStyles.commissionText}>
+                      <Text style={[MyNetworkStyles.commissionText, nativeDark && { color: theme.text }]}>
                         ₹{row.commission?.toLocaleString() ?? '0'}
                       </Text>
                     </View>
@@ -673,7 +677,7 @@ export default function MyNetworkScreen({ navigation }) {
 
             <View style={MyNetworkStyles.paginationWrap}>
               <TouchableOpacity
-                style={[MyNetworkStyles.pageBtn, safePage === 1 && MyNetworkStyles.pageBtnDisabled]}
+                style={[MyNetworkStyles.pageBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, safePage === 1 && MyNetworkStyles.pageBtnDisabled]}
                 onPress={() => goToPage(safePage - 1)} disabled={safePage === 1}
               >
                 <Feather name="chevron-left" size={16} color={safePage === 1 ? '#FCA5A5' : PINK} />
@@ -681,25 +685,25 @@ export default function MyNetworkScreen({ navigation }) {
               {pageNumbers.map((page) => (
                 <TouchableOpacity
                   key={page}
-                  style={[MyNetworkStyles.pageBtn, page === safePage && MyNetworkStyles.pageBtnActive]}
+                  style={[MyNetworkStyles.pageBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, page === safePage && MyNetworkStyles.pageBtnActive]}
                   onPress={() => goToPage(page)}
                 >
-                  <Text style={[MyNetworkStyles.pageBtnText, page === safePage && MyNetworkStyles.pageBtnTextActive]}>
+                  <Text style={[MyNetworkStyles.pageBtnText, nativeDark && { color: theme.textSecondary }, page === safePage && MyNetworkStyles.pageBtnTextActive]}>
                     {page}
                   </Text>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
-                style={[MyNetworkStyles.pageBtn, safePage === totalPages && MyNetworkStyles.pageBtnDisabled]}
+                style={[MyNetworkStyles.pageBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, safePage === totalPages && MyNetworkStyles.pageBtnDisabled]}
                 onPress={() => goToPage(safePage + 1)} disabled={safePage === totalPages}
               >
                 <Feather name="chevron-right" size={16} color={safePage === totalPages ? '#FCA5A5' : PINK} />
               </TouchableOpacity>
             </View>
-            <Text style={MyNetworkStyles.pageInfo}>Page {safePage} of {totalPages}</Text>
+            <Text style={[MyNetworkStyles.pageInfo, nativeDark && { color: theme.textSecondary }]}>Page {safePage} of {totalPages}</Text>
           </>
         ) : (
-          <Text style={MyNetworkStyles.emptyText}>
+          <Text style={[MyNetworkStyles.emptyText, nativeDark && { color: theme.textSecondary }]}>
             {searchQuery ? `No results found for "${searchQuery}"` : 'No network data found yet.'}
           </Text>
         )}
@@ -708,7 +712,7 @@ export default function MyNetworkScreen({ navigation }) {
   };
 
   return (
-    <View style={[MyNetworkStyles.root, isDark && { backgroundColor: theme.pageBg }]}>
+    <View style={[MyNetworkStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
        {/* Top Bar — ek hi common header (components/ModuleMobileHeader.js) */}
       <ModuleMobileHeader
         title="My Network"
@@ -716,23 +720,23 @@ export default function MyNetworkScreen({ navigation }) {
         onBack={() => smartGoBack(navigation, 'QuickMenu')}
       />
       <ScrollView
-        style={MyNetworkStyles.scrollView}
+        style={[MyNetworkStyles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
         contentContainerStyle={[MyNetworkStyles.scrollContent, isTablet && TABLET_CONTENT_WRAP]}
         showsVerticalScrollIndicator={false}
       >
         <View style={MyNetworkStyles.metricsRow}>
           <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricPrimary, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={MyNetworkStyles.metricValue}>{networkData?.totalMembers ?? 0}</Text>
-            <Text style={MyNetworkStyles.metricLabel}>Total Members</Text>
+            <Text style={[MyNetworkStyles.metricValue, nativeDark && { color: theme.text }]}>{networkData?.totalMembers ?? 0}</Text>
+            <Text style={[MyNetworkStyles.metricLabel, nativeDark && { color: theme.textSecondary }]}>Total Members</Text>
           </View>
           <View style={[MyNetworkStyles.metricCard, MyNetworkStyles.metricAccent, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={MyNetworkStyles.metricValue}>{networkData?.linkedMembers ?? 0}</Text>
-            <Text style={MyNetworkStyles.metricLabel}>Linked Members</Text>
+            <Text style={[MyNetworkStyles.metricValue, nativeDark && { color: theme.text }]}>{networkData?.linkedMembers ?? 0}</Text>
+            <Text style={[MyNetworkStyles.metricLabel, nativeDark && { color: theme.textSecondary }]}>Linked Members</Text>
           </View>
         </View>
 
         <View style={[MyNetworkStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={MyNetworkStyles.sectionTitle}>Member Records</Text>
+          <Text style={[MyNetworkStyles.sectionTitle, nativeDark && { color: theme.text }]}>Member Records</Text>
           {mobileTableContent()}
         </View>
       </ScrollView>

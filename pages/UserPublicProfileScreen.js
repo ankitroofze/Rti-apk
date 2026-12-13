@@ -378,6 +378,7 @@ const ExpandableDescription = ({ text }) => {
 
 export default function UserPublicProfileScreen({ route, navigation }) {
   const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast } = useToast();
   // showToast ki identity har toast ke baad badal sakti hai — usse effect dobara chalta tha,
   // stale backend data aata tha aur followers count achanak 0 ho jata tha. Ref se stable rakho.
@@ -1317,13 +1318,13 @@ export default function UserPublicProfileScreen({ route, navigation }) {
           <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pillTheme.bg || '#f1f5f9' }}>
             <Feather name={r.icon} size={14} color={profileTier.accent} />
           </View>
-          <Text style={{ flexShrink: 1, fontSize: 13.5, fontWeight: '600', color: '#0f172a' }} numberOfLines={2}>{r.value}</Text>
+          <Text style={{ flexShrink: 1, fontSize: 13.5, fontWeight: '600', color: nativeDark ? theme.text : '#0f172a' }} numberOfLines={2}>{r.value}</Text>
         </TouchableOpacity>
       ))}
     </View>
   );
   const renderContactCard = (extraStyle) => (hasContactCard ? (
-    <View style={[{ marginHorizontal: 12, marginTop: 12, backgroundColor: '#ffffff', borderRadius: 14, borderWidth: 1, borderColor: '#eef0f3', paddingVertical: 14, paddingHorizontal: 14 }, extraStyle]}>
+    <View style={[{ marginHorizontal: 12, marginTop: 12, backgroundColor: '#ffffff', borderRadius: 14, borderWidth: 1, borderColor: '#eef0f3', paddingVertical: 14, paddingHorizontal: 14 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, extraStyle]}>
       {renderDetailRows(1)}
     </View>
   ) : null);
@@ -2069,11 +2070,11 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       <Modal visible={Boolean(followModalType)} transparent animationType="slide" onRequestClose={() => setFollowModalType('')}>
         <TouchableOpacity style={styles.followModalOverlay} activeOpacity={1} onPress={() => setFollowModalType('')}>
           <TouchableWithoutFeedback>
-            <View style={styles.followModalCard}>
-              <View style={styles.followModalHeader}>
-                <Text style={styles.followModalTitle}>{followModalType === 'followers' ? 'Followers' : 'Following'}</Text>
-                <TouchableOpacity style={styles.followModalClose} onPress={() => setFollowModalType('')} activeOpacity={0.75}>
-                  <Feather name="x" size={18} color="#0f172a" />
+            <View style={[styles.followModalCard, nativeDark && { backgroundColor: theme.card }]}>
+              <View style={[styles.followModalHeader, nativeDark && { borderBottomColor: theme.border }]}>
+                <Text style={[styles.followModalTitle, nativeDark && { color: theme.text }]}>{followModalType === 'followers' ? 'Followers' : 'Following'}</Text>
+                <TouchableOpacity style={[styles.followModalClose, nativeDark && { backgroundColor: theme.inputBg }]} onPress={() => setFollowModalType('')} activeOpacity={0.75}>
+                  <Feather name="x" size={18} color={nativeDark ? theme.text : '#0f172a'} />
                 </TouchableOpacity>
               </View>
               <ScrollView style={styles.followModalList} contentContainerStyle={styles.followModalListContent}>
@@ -2083,7 +2084,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                     <Text style={[styles.followEmptyText, { marginTop: 8 }]}>Loading...</Text>
                   </View>
                 ) : followModalError ? (
-                  <Text style={styles.followEmptyText}>{followModalError}</Text>
+                  <Text style={[styles.followEmptyText, nativeDark && { color: theme.textSecondary }]}>{followModalError}</Text>
                 ) : (followLists[followModalType] || []).length ? (
                   (followLists[followModalType] || []).map((item) => {
                     const itemUid = item.id != null ? String(item.id).trim() : (item.user_id != null ? String(item.user_id).trim() : '');
@@ -2113,7 +2114,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                     );
 
                     return (
-                      <View key={itKey} style={styles.followUserRow}>
+                      <View key={itKey} style={[styles.followUserRow, nativeDark && { borderBottomColor: theme.border }]}>
                         <TouchableOpacity
                           style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                           activeOpacity={0.8}
@@ -2130,9 +2131,9 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                             <ProfileAvatar uri={item.profile_image || ''} size={44} style={styles.followUserAvatar} />
                           </View>
                           <View style={styles.followUserInfo}>
-                            <NameWithTick name={item.name || 'User'} user={item} style={styles.followUserName} />
+                            <NameWithTick name={item.name || 'User'} user={item} style={[styles.followUserName, nativeDark && { color: theme.text }]} />
                             {item.email && (viewerId || viewerEmail) ? (
-                              <Text style={styles.followUserEmail} numberOfLines={1}>{item.email}</Text>
+                              <Text style={[styles.followUserEmail, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.email}</Text>
                             ) : null}
                           </View>
                         </TouchableOpacity>
@@ -2156,7 +2157,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                     );
                   })
                 ) : (
-                  <Text style={styles.followEmptyText}>{followModalType === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</Text>
+                  <Text style={[styles.followEmptyText, nativeDark && { color: theme.textSecondary }]}>{followModalType === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</Text>
                 )}
               </ScrollView>
             </View>
@@ -2646,7 +2647,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
   const followedBg = '#E5E7EB';
 
   return (
-    <View style={[{ flex: 1, backgroundColor: '#FFFFFF' }, isDark && { backgroundColor: theme.pageBg }]}>
+    <View style={[{ flex: 1, backgroundColor: '#FFFFFF' }, nativeDark && { backgroundColor: theme.pageBg }]}>
       {sharedModals}
 
       <ScrollView style={ProfileStyles.scrollView} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
@@ -2669,7 +2670,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
         </ImageBackground>
 
         {/* ── Profile card ── */}
-        <View style={[ProfileStyles.summaryCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <View style={[ProfileStyles.summaryCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={ProfileStyles.profileCardAvatarWrap}>
             <TouchableOpacity
               style={ProfileStyles.profileCardAvatarRing}
@@ -2689,7 +2690,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
           <View style={ProfileStyles.profileCardBody}>
             <View style={[ProfileStyles.profileCardNameRow, Platform.OS !== 'web' && { flexWrap: 'nowrap', paddingHorizontal: 16 }]}>
               <Text
-                style={[ProfileStyles.profileCardName, Platform.OS !== 'web' && { flexShrink: 1, textAlign: 'center' }]}
+                style={[ProfileStyles.profileCardName, nativeDark && { color: theme.text }, Platform.OS !== 'web' && { flexShrink: 1, textAlign: 'center' }]}
                 numberOfLines={2}
                 {...(Platform.OS !== 'web' ? { adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : null)}
               >{name}</Text>
@@ -2697,25 +2698,25 @@ export default function UserPublicProfileScreen({ route, navigation }) {
             </View>
             {shownState || shownLocationLine ? (
               <View style={ProfileStyles.profileCardLocation}>
-                <MaterialIcons name="location-on" size={11} color="#555555" />
-                <Text style={ProfileStyles.profileCardLocationText}>{shownState ? `${shownState}, India` : shownLocationLine}</Text>
+                <MaterialIcons name="location-on" size={11} color={nativeDark ? theme.textSecondary : '#555555'} />
+                <Text style={[ProfileStyles.profileCardLocationText, nativeDark && { color: theme.textSecondary }]}>{shownState ? `${shownState}, India` : shownLocationLine}</Text>
               </View>
             ) : null}
-            {shownBio ? <Text style={ProfileStyles.profileCardBioText} numberOfLines={4}>{shownBio}</Text> : null}
+            {shownBio ? <Text style={[ProfileStyles.profileCardBioText, nativeDark && { color: theme.textSecondary }]} numberOfLines={4}>{shownBio}</Text> : null}
           </View>
 
           <View style={ProfileStyles.profileStatsExact}>
             <View style={ProfileStyles.profileStatExact}>
-              <Text style={ProfileStyles.profileStatNumberExact}>{postsCount}</Text>
-              <Text style={ProfileStyles.profileStatLabelExact}>Posts</Text>
+              <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{postsCount}</Text>
+              <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Posts</Text>
             </View>
             <TouchableOpacity style={ProfileStyles.profileStatExact} onPress={() => openFollowListModal('followers')} activeOpacity={0.75}>
-              <Text style={ProfileStyles.profileStatNumberExact}>{followersCount}</Text>
-              <Text style={ProfileStyles.profileStatLabelExact}>Followers</Text>
+              <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{followersCount}</Text>
+              <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Followers</Text>
             </TouchableOpacity>
             <TouchableOpacity style={ProfileStyles.profileStatExact} onPress={() => openFollowListModal('following')} activeOpacity={0.75}>
-              <Text style={ProfileStyles.profileStatNumberExact}>{String(followingCount)}</Text>
-              <Text style={ProfileStyles.profileStatLabelExact}>Following</Text>
+              <Text style={[ProfileStyles.profileStatNumberExact, nativeDark && { color: theme.text }]}>{String(followingCount)}</Text>
+              <Text style={[ProfileStyles.profileStatLabelExact, nativeDark && { color: theme.textSecondary }]}>Following</Text>
             </TouchableOpacity>
           </View>
 
@@ -2755,7 +2756,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[ProfileStyles.addPersonExact, { height: 40, width: 44, borderColor: profileTier.accent }]}
+              style={[ProfileStyles.addPersonExact, { height: 40, width: 44, borderColor: profileTier.accent }, nativeDark && { backgroundColor: theme.inputBg }]}
               onPress={handleShareProfile}
               activeOpacity={0.85}
             >
@@ -2766,12 +2767,12 @@ export default function UserPublicProfileScreen({ route, navigation }) {
 
         {/* ── Referral code (sirf jab owner ne role/subscription liya ho) — code red, label black ── */}
         {referralCode ? (
-          <View style={[ProfileStyles.metricRowCard, { marginTop: 12 }]}>
+          <View style={[ProfileStyles.metricRowCard, { marginTop: 12 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={[ProfileStyles.metricIconWrap, { backgroundColor: '#FEF2F2' }]}>
               <Feather name="gift" size={17} color={REFERRAL_RED} />
             </View>
             <View style={ProfileStyles.metricBody}>
-              <Text style={[ProfileStyles.metricLabel, { color: '#111111' }]}>Referral Code</Text>
+              <Text style={[ProfileStyles.metricLabel, { color: nativeDark ? theme.textSecondary : '#111111' }]}>Referral Code</Text>
               <Text style={[ProfileStyles.metricValue, { color: REFERRAL_RED }]}>{referralCode}</Text>
             </View>
             <TouchableOpacity style={ProfileStyles.metricCopyBtn} onPress={handleCopyReferralCode} activeOpacity={0.8}>
@@ -2784,7 +2785,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
         {renderContactCard()}
 
         {/* ── Tabs: Posts | ID & Letter ── */}
-        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', marginTop: 12 }}>
+        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: nativeDark ? theme.border : '#E5E7EB', marginTop: 12 }}>
           {[{ key: 'posts', label: 'Posts' }, ...(showDocuments ? [{ key: 'documents', label: 'ID & Letter' }] : [])].map((t) => {
             const active = activeTab === t.key;
             return (
@@ -2794,7 +2795,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                 onPress={() => setActiveTab(t.key)}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: active ? profileTier.accent : '#64748B' }}>{t.label}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: active ? profileTier.accent : (nativeDark ? theme.textSecondary : '#64748B') }}>{t.label}</Text>
               </TouchableOpacity>
             );
           })}
@@ -2831,8 +2832,8 @@ export default function UserPublicProfileScreen({ route, navigation }) {
             </View>
           )
         ) : (
-          <View style={styles.activityCard}>
-            <Text style={styles.mutedText}>{allSortedPosts.length ? contentEmptyText : 'No posts found.'}</Text>
+          <View style={[styles.activityCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.mutedText, nativeDark && { color: theme.textSecondary }]}>{allSortedPosts.length ? contentEmptyText : 'No posts found.'}</Text>
           </View>
         )}
 

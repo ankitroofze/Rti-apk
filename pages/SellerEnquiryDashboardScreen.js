@@ -46,46 +46,48 @@ const getDate         = (p = {}) => {
 
 // ─── Enquiry card inside expanded product ─────────────────────────────────────
 const EnquiryBuyerCard = ({ enquiry, product, onCall, onWhatsApp, index }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const initials = getBuyerName(enquiry).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <View style={styles.buyerCard}>
+    <View style={[styles.buyerCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
       {/* buyer avatar + name */}
       <View style={styles.buyerTop}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials || '?'}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.buyerName}>{getBuyerName(enquiry)}</Text>
-          <Text style={styles.buyerEmail} numberOfLines={1}>{getBuyerEmail(enquiry)}</Text>
+          <Text style={[styles.buyerName, nativeDark && { color: theme.text }]}>{getBuyerName(enquiry)}</Text>
+          <Text style={[styles.buyerEmail, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{getBuyerEmail(enquiry)}</Text>
         </View>
-        <View style={styles.buyerIndexBadge}>
-          <Text style={styles.buyerIndexText}>#{index + 1}</Text>
+        <View style={[styles.buyerIndexBadge, nativeDark && { backgroundColor: theme.card }]}>
+          <Text style={[styles.buyerIndexText, nativeDark && { color: theme.textSecondary }]}>#{index + 1}</Text>
         </View>
       </View>
 
       {/* info chips */}
       <View style={styles.buyerChips}>
-        <View style={styles.chip}>
+        <View style={[styles.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <Ionicons name="layers-outline" size={12} color="#ea580c" />
           <Text style={styles.chipText}>Qty: {getQty(enquiry)}</Text>
         </View>
-        <View style={styles.chip}>
-          <Ionicons name="calendar-outline" size={12} color="#64748b" />
-          <Text style={[styles.chipText, { color: '#64748b' }]}>{getDate(enquiry)}</Text>
+        <View style={[styles.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Ionicons name="calendar-outline" size={12} color={nativeDark ? theme.textSecondary : '#64748b'} />
+          <Text style={[styles.chipText, { color: nativeDark ? theme.textSecondary : '#64748b' }]}>{getDate(enquiry)}</Text>
         </View>
         {getBuyerContact(enquiry) ? (
-          <View style={styles.chip}>
-            <Ionicons name="call-outline" size={12} color="#64748b" />
-            <Text style={[styles.chipText, { color: '#64748b' }]}>{getBuyerContact(enquiry)}</Text>
+          <View style={[styles.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Ionicons name="call-outline" size={12} color={nativeDark ? theme.textSecondary : '#64748b'} />
+            <Text style={[styles.chipText, { color: nativeDark ? theme.textSecondary : '#64748b' }]}>{getBuyerContact(enquiry)}</Text>
           </View>
         ) : null}
       </View>
 
       {/* message */}
       {enquiry.message ? (
-        <View style={styles.messageBox}>
+        <View style={[styles.messageBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <Ionicons name="chatbubble-outline" size={12} color="#94a3b8" style={{ marginTop: 1 }} />
-          <Text style={styles.messageText}>{enquiry.message}</Text>
+          <Text style={[styles.messageText, nativeDark && { color: theme.textSecondary }]}>{enquiry.message}</Text>
         </View>
       ) : null}
 
@@ -115,6 +117,7 @@ const EnquiryBuyerCard = ({ enquiry, product, onCall, onWhatsApp, index }) => {
 // ─── Main screen ──────────────────────────────────────────────────────────────
 function SellerEnquiryDashboardScreen__Inner({ navigation }) {
   const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Roboto load (fonts load hone tak system font, phir Roboto apply hota hai)
   useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const insets = useSafeAreaInsets();
@@ -165,7 +168,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
+      <SafeAreaView style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
         <View style={styles.loadingWrap}>
           <View style={styles.loadingDot} />
           <Text style={styles.loadingText}>Loading enquiries...</Text>
@@ -175,7 +178,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
+      <SafeAreaView style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="Enquiries Received" onBack={() => navigation?.goBack?.()}
   rightExtra={<TouchableOpacity onPress={loadData} activeOpacity={0.8} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
@@ -201,7 +204,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[styles.container, nativeDark && { backgroundColor: theme.pageBg }, { paddingBottom: insets.bottom + 32 }]}
       >
         {/* ── Page title (web) ── */}
         {IS_WEB && (
@@ -214,35 +217,35 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
         {/* ── Stat row ── */}
         {listings.length > 0 && (
           <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statLabel}>Products</Text>
-              <Text style={styles.statVal}>{listings.length}</Text>
+            <View style={[styles.statBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+              <Text style={[styles.statLabel, nativeDark && { color: theme.textSecondary }]}>Products</Text>
+              <Text style={[styles.statVal, nativeDark && { color: theme.text }]}>{listings.length}</Text>
             </View>
-            <View style={[styles.statBox, { borderColor: '#fed7aa' }]}>
-              <Text style={[styles.statLabel, { color: '#9a3412' }]}>Total Enquiries</Text>
+            <View style={[styles.statBox, { borderColor: '#fed7aa' }, nativeDark && { backgroundColor: theme.card }]}>
+              <Text style={[styles.statLabel, { color: nativeDark ? '#fdba74' : '#9a3412' }]}>Total Enquiries</Text>
               <Text style={[styles.statVal, { color: '#ea580c' }]}>{totalEnquiries}</Text>
             </View>
-            <View style={[styles.statBox, { borderColor: '#bbf7d0' }]}>
-              <Text style={[styles.statLabel, { color: '#166534' }]}>Active</Text>
+            <View style={[styles.statBox, { borderColor: '#bbf7d0' }, nativeDark && { backgroundColor: theme.card }]}>
+              <Text style={[styles.statLabel, { color: nativeDark ? '#86efac' : '#166534' }]}>Active</Text>
               <Text style={[styles.statVal, { color: '#16a34a' }]}>{productsWithEnquiries}</Text>
             </View>
           </View>
         )}
 
         {listings.length === 0 ? (
-          <View style={styles.emptyBox}>
+          <View style={[styles.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.emptyIconWrap}>
               <Ionicons name="inbox-outline" size={32} color="#fed7aa" />
             </View>
-            <Text style={styles.emptyTitle}>No enquiries yet</Text>
-            <Text style={styles.emptySub}>Buyers will appear here when they enquire about your listings</Text>
+            <Text style={[styles.emptyTitle, nativeDark && { color: theme.text }]}>No enquiries yet</Text>
+            <Text style={[styles.emptySub, nativeDark && { color: theme.textSecondary }]}>Buyers will appear here when they enquire about your listings</Text>
           </View>
         ) : (
           listings.map((product) => {
             const isOpen   = expandedId === product.id;
             const eCount   = product.enquiries?.length || 0;
             return (
-              <View key={String(product.id)} style={styles.productCard}>
+              <View key={String(product.id)} style={[styles.productCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 {/* left accent */}
                 <View style={[styles.productAccent, eCount === 0 && { backgroundColor: '#e2e8f0' }]} />
 
@@ -253,19 +256,19 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
                     onPress={() => setExpandedId(isOpen ? null : product.id)}
                     activeOpacity={0.8}
                   >
-                    <View style={styles.productIconWrap}>
+                    <View style={[styles.productIconWrap, nativeDark && { backgroundColor: theme.inputBg }]}>
                       <Ionicons name="cube-outline" size={18} color={eCount > 0 ? '#ea580c' : '#94a3b8'} />
                     </View>
 
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.productTitle} numberOfLines={1}>{product.title}</Text>
+                      <Text style={[styles.productTitle, nativeDark && { color: theme.text }]} numberOfLines={1}>{product.title}</Text>
                       <View style={styles.productMetaRow}>
                         <Text style={styles.productPrice}>{money(product.price)}</Text>
                         {product.city ? (
                           <>
                             <Text style={styles.metaDot}>·</Text>
                             <Ionicons name="location-outline" size={11} color="#94a3b8" />
-                            <Text style={styles.productCity}>{product.city}</Text>
+                            <Text style={[styles.productCity, nativeDark && { color: theme.textSecondary }]}>{product.city}</Text>
                           </>
                         ) : null}
                       </View>
@@ -277,7 +280,7 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
                     <Ionicons
                       name={isOpen ? 'chevron-up' : 'chevron-down'}
                       size={16}
-                      color="#94a3b8"
+                      color={nativeDark ? theme.textSecondary : '#94a3b8'}
                       style={{ marginLeft: 6 }}
                     />
                   </TouchableOpacity>
@@ -297,9 +300,9 @@ function SellerEnquiryDashboardScreen__Inner({ navigation }) {
                           />
                         ))
                       ) : (
-                        <View style={styles.noEnquiryWrap}>
+                        <View style={[styles.noEnquiryWrap, nativeDark && { borderTopColor: theme.border }]}>
                           <Ionicons name="chatbubbles-outline" size={22} color="#cbd5e1" />
-                          <Text style={styles.noEnquiryText}>No enquiries for this product yet</Text>
+                          <Text style={[styles.noEnquiryText, nativeDark && { color: theme.textSecondary }]}>No enquiries for this product yet</Text>
                         </View>
                       )}
                     </View>

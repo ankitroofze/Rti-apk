@@ -14,6 +14,7 @@ import RtmpBroadcaster from '../components/RtmpBroadcaster';
 import LiveStreamPlayer from '../components/LiveStreamPlayer';
 import { useToast } from '../components/ui/ToastProvider';
 import LiveStreamingStyles from '../styles/LiveStreamingStyles';
+import { useTheme } from '../contexts/ThemeContext';
 import { UserStore } from '../store/UserStore';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import {
@@ -65,6 +66,8 @@ export default function LiveBroadcastScreen({ navigation }) {
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: winWidth } = useWindowDimensions();
   const isTablet = winWidth >= 768;
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast, showPopup } = useToast();
  const [isPublishing, setIsPublishing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -311,7 +314,7 @@ setIsSaving(true);
   if (redirectingToSidebar) return null;
 
   return (
-    <SafeAreaView style={LiveStreamingStyles.root} edges={Platform.OS === 'android' ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={[LiveStreamingStyles.root, nativeDark && { backgroundColor: theme.pageBg }]} edges={Platform.OS === 'android' ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
       {/* Top Bar with Back Arrow — matches AdvertiseScreen header style */}
       {Platform.OS === 'web' ? (
 <ModuleWebHeader title="Start Live" navigation={navigation} onBack={async () => {
@@ -342,26 +345,26 @@ setIsSaving(true);
 )}
 
       <ScrollView
-        style={LiveStreamingStyles.scrollView}
+        style={[LiveStreamingStyles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
         contentContainerStyle={[LiveStreamingStyles.scrollContent, isTablet && TABLET_CONTENT_WRAP]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={LiveStreamingStyles.heroCard}>
-          <Text style={[LiveStreamingStyles.heroEyebrow, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Reporter Console</Text>
-          <Text style={[LiveStreamingStyles.heroTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Broadcast To YouTube RTMP</Text>
-          <Text style={[LiveStreamingStyles.heroSubtitle, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+        <View style={[LiveStreamingStyles.heroCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[LiveStreamingStyles.heroEyebrow, nativeDark && { color: theme.primary }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Reporter Console</Text>
+          <Text style={[LiveStreamingStyles.heroTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Broadcast To YouTube RTMP</Text>
+          <Text style={[LiveStreamingStyles.heroSubtitle, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }] }>
             Configure the YouTube Live encoder target and keep the demo playback URL ready for viewer-side testing.
           </Text>
         </View>
 
-      <View style={LiveStreamingStyles.card}>
+      <View style={[LiveStreamingStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {isYoutubeConnected ? (
             <View style={LiveStreamingStyles.youtubeConnectedBox}>
               <Ionicons name="checkmark-circle" size={22} color="#16a34a" />
               <View style={LiveStreamingStyles.youtubeConnectedCopy}>
-                <Text style={LiveStreamingStyles.youtubeConnectedTitle}>YouTube account connected</Text>
-                <Text style={LiveStreamingStyles.youtubeConnectedText}>Your YouTube account is successfully verified.</Text>
+              <Text style={[LiveStreamingStyles.youtubeConnectedTitle, nativeDark && { color: theme.text }]}>YouTube account connected</Text>
+                <Text style={[LiveStreamingStyles.youtubeConnectedText, nativeDark && { color: theme.textSecondary }]}>Your YouTube account is successfully verified.</Text>
               </View>
             </View>
           ) : (
@@ -381,16 +384,16 @@ setIsSaving(true);
           )}
         </View>
 
-        <View style={LiveStreamingStyles.card}>
-          <Text style={LiveStreamingStyles.sectionTitle}>Camera Preview</Text>
+        <View style={[LiveStreamingStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[LiveStreamingStyles.sectionTitle, nativeDark && { color: theme.text }]}>Camera Preview</Text>
           {!isExpoGo && hasNativePublisher && Platform.OS === 'android' && !cameraPermissionGranted ? (
-            <View style={LiveStreamingStyles.infoBox}>
-              <Text style={[LiveStreamingStyles.infoTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>
+            <View style={[LiveStreamingStyles.infoBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+              <Text style={[LiveStreamingStyles.infoTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }] }>
                 {permissionChecked ? 'Camera & microphone permission needed' : 'Checking camera permission...'}
               </Text>
               {permissionChecked ? (
                 <>
-                  <Text style={[LiveStreamingStyles.infoText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+                  <Text style={[LiveStreamingStyles.infoText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }] }>
                     Broadcasting needs camera and microphone access. Please allow it to continue.
                   </Text>
                   <TouchableOpacity style={LiveStreamingStyles.playBtn} onPress={handleRetryPermission} activeOpacity={0.85}>
@@ -505,75 +508,75 @@ setIsSaving(true);
           ) : null}
         </View>
 
-        <View style={LiveStreamingStyles.card}>
-          <Text style={[LiveStreamingStyles.sectionTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Settings</Text>
+        <View style={[LiveStreamingStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[LiveStreamingStyles.sectionTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Live Settings</Text>
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Title</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Title</Text>
           <TextInput
             value={form.stream_title}
             onChangeText={(value) => updateField('stream_title', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="RTI News Live Bulletin"
             placeholderTextColor="#94a3b8"
           />
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Privacy Status</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Privacy Status</Text>
           <TextInput
             value={form.privacy_status}
             onChangeText={(value) => updateField('privacy_status', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="unlisted"
             placeholderTextColor="#94a3b8"
             autoCapitalize="none"
           />
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Scheduled Start Time</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Scheduled Start Time</Text>
           <TextInput
             value={form.scheduled_start_time}
             onChangeText={(value) => updateField('scheduled_start_time', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="2026-08-06T11:00:00+05:30"
             placeholderTextColor="#94a3b8"
             autoCapitalize="none"
           />
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>RTMP Ingest URL</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>RTMP Ingest URL</Text>
           <TextInput
             value={form.ingest_url}
             onChangeText={(value) => updateField('ingest_url', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="rtmp://your-server/live"
             placeholderTextColor="#94a3b8"
             autoCapitalize="none"
           />
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Key</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Stream Key</Text>
           <TextInput
             value={form.stream_key}
             onChangeText={(value) => updateField('stream_key', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="stream"
             placeholderTextColor="#94a3b8"
             autoCapitalize="none"
           />
 
-          <Text style={[LiveStreamingStyles.fieldLabel, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Playback URL (.m3u8)</Text>
+          <Text style={[LiveStreamingStyles.fieldLabel, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Playback URL (.m3u8)</Text>
           <TextInput
             value={form.stream_url}
             onChangeText={(value) => updateField('stream_url', value)}
-            style={[LiveStreamingStyles.input, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
+            style={[LiveStreamingStyles.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}
             placeholder="https://your-server/live/stream.m3u8"
             placeholderTextColor="#94a3b8"
             autoCapitalize="none"
           />
 
-          <View style={LiveStreamingStyles.infoBox}>
-            <Text style={[LiveStreamingStyles.infoTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>YouTube setup</Text>
-            <Text style={[LiveStreamingStyles.infoText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>
+          <View style={[LiveStreamingStyles.infoBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+            <Text style={[LiveStreamingStyles.infoTitle, nativeDark && { color: theme.text }, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>YouTube setup</Text>
+            <Text style={[LiveStreamingStyles.infoText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }] }>
               Copy the stream key from YouTube Studio Live Control Room and paste it here. Replace the stream URL too if Studio shows a different RTMP or RTMPS target.
             </Text>
-            <Text style={[LiveStreamingStyles.infoText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>Publish target: {publishUrl || 'Not ready'}</Text>
-            <Text style={[LiveStreamingStyles.infoText, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>Demo playback: {DEFAULT_PLAYBACK_URL}</Text>
+            <Text style={[LiveStreamingStyles.infoText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>Publish target: {publishUrl || 'Not ready'}</Text>
+            <Text style={[LiveStreamingStyles.infoText, nativeDark && { color: theme.textSecondary }, fontsLoaded && { fontFamily: 'Roboto_400Regular' }]}>Demo playback: {DEFAULT_PLAYBACK_URL}</Text>
           </View>
 
           {isWeb && !broadcastId ? (

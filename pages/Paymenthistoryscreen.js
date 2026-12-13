@@ -109,6 +109,8 @@ const walletHistorySections = [
 ];
 
 function WalletHistorySection({ section, refreshVersion }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState(null);
   const [busy, setBusy] = useState(true);
@@ -138,25 +140,25 @@ function WalletHistorySection({ section, refreshVersion }) {
   const hasMore = meta && meta.current_page < meta.last_page;
   return (
     <>
-      <Text style={S.sectionTitle}>{section.title}</Text>
+      <Text style={[S.sectionTitle, nativeDark && { color: theme.text }]}>{section.title}</Text>
       {rows.map((row) => (
-        <View key={row.id} style={S.planCardRow}>
+        <View key={row.id} style={[S.planCardRow, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={[S.moduleIconWrap, { backgroundColor: '#FFF7ED' }]}>
             <Feather name={section.icon} size={19} color="#EA580C" />
           </View>
           <View style={S.planCardBody}>
-            {row.status ? <Text style={S.moduleLabel}>{row.status}</Text> : null}
-            <Text style={S.planCardPrice}>₹{row.amount}</Text>
+            {row.status ? <Text style={[S.moduleLabel, nativeDark && { color: theme.textSecondary }]}>{row.status}</Text> : null}
+            <Text style={[S.planCardPrice, nativeDark && { color: theme.text } ]}>₹{row.amount}</Text>
             {section.details(row).map((detail, index) => detail ? (
-              <Text key={index} style={S.planCardMetaValue}>{detail}</Text>
+              <Text key={index} style={[S.planCardMetaValue, nativeDark && { color: theme.text }]}>{detail}</Text>
             ) : null)}
           </View>
         </View>
       ))}
       {busy ? <ActivityIndicator color="#dc2626" /> : null}
       {!busy && (error || rows.length === 0) ? (
-        <View style={S.emptyBox}>
-          <Text style={S.emptyText}>{error || 'No records found.'}</Text>
+        <View style={[S.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[S.emptyText, nativeDark && { color: theme.textSecondary }]}>{error || 'No records found.'}</Text>
         </View>
       ) : null}
       {!busy && (error || hasMore) ? (

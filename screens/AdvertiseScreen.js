@@ -21,6 +21,7 @@ import AdVideoPlayer from '../components/AdVideoPlayer';
 import { getResponsiveWindowWidth } from '../utils/webDevice';
 import { UserStore } from '../store/UserStore';
 import { useToast } from '../components/ui/ToastProvider';
+import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { compressImage, compressVideo, getFileSize } from '../utils/mediaCompressor';
@@ -114,12 +115,14 @@ const buildNextExtraValues = (key, value, previous = {}) => ({
 
 // ── Section Label — matches source's "1. Title *" inline numbering (no circle) ─
 function SectionLabel({ number, title, hint }) {
+  const { isDark } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <View style={st.wrap}>
-      <Text style={st.title}>
+      <Text style={[st.title, nativeDark && { color: '#f8fafc' }]}>
         {number}. <Text>{title}</Text> <Text style={st.req}>*</Text>
       </Text>
-      {hint ? <Text style={st.hint}>{hint}</Text> : null}
+      {hint ? <Text style={[st.hint, nativeDark && { color: '#cbd5e1' }]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -133,10 +136,12 @@ const st = StyleSheet.create({
 
 // ── Helper "info" hint row (matches the info-icon caption under inputs) ────────
 function InfoHint({ text }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <View style={ih.row}>
-      <Ionicons name="information-circle-outline" size={14} color={C.textMuted} />
-      <Text style={ih.text}>{text}</Text>
+      <Ionicons name="information-circle-outline" size={14} color={nativeDark ? theme.textMuted : C.textMuted} />
+      <Text style={[ih.text, nativeDark && { color: theme.textSecondary }]}>{text}</Text>
     </View>
   );
 }
@@ -559,6 +564,8 @@ const editAd = route?.params?.editAd || null;
   const isEditing = Boolean(editAd?.id);
   const submittingAdRef = useRef(false);
   const { showToast } = useToast();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { isLoggedIn, isAuthLoading } = useAuth();
 
   // ── Agar subscription/credits nahi hai to form dikhane se pehle hi AdPlans pe bhej do ──
@@ -1115,13 +1122,13 @@ const editAd = route?.params?.editAd || null;
     return (
       <TouchableOpacity
         key={opt.id}
-        style={styles.radioCard}
+        style={[styles.radioCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
         onPress={() => setSelectedRedirect(opt.id)}
         activeOpacity={0.8}
       >
         <View style={{ flex: 1 }}>
-          <Text style={styles.radioTitle}>{opt.title}</Text>
-          <Text style={styles.radioDesc}>{opt.desc}</Text>
+          <Text style={[styles.radioTitle, nativeDark && { color: theme.text }]}>{opt.title}</Text>
+          <Text style={[styles.radioDesc, nativeDark && { color: theme.textSecondary }]}>{opt.desc}</Text>
 
           {sel && opt.extra && (
             <View style={styles.floatingWrap}>
@@ -1132,7 +1139,7 @@ const editAd = route?.params?.editAd || null;
                 </Text>
               </View>
               <TextInput
-                style={styles.floatingInput}
+                style={[styles.floatingInput, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
                 placeholder={opt.extra === 'whatsapp_number' ? 'Eg. 9999999999' : 'https://...'}
                 placeholderTextColor={C.neutral400}
                 value={extraValues[opt.extra] || ''}
@@ -1366,7 +1373,7 @@ const editAd = route?.params?.editAd || null;
   // ── MOBILE LAYOUT ─────────────────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
-      style={s.root}
+      style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={[s.header, adv.header]}>
@@ -1377,8 +1384,8 @@ const editAd = route?.params?.editAd || null;
        <Text style={[s.headerTitle, { color: '#fff' }]}>Fill advertisement information below</Text>
       </View>
 
-      <KeyboardAwareScroll ref={mobileScrollRef} style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
-        <View style={s.videoWrapper}>
+      <KeyboardAwareScroll ref={mobileScrollRef} style={[s.scroll, nativeDark && { backgroundColor: theme.pageBg }]} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
+        <View style={[s.videoWrapper, nativeDark && { borderColor: theme.cardBorder }]}>
           <VideoView player={tutorialPlayer} style={s.video} nativeControls contentFit="contain" />
           <View style={s.videoTag}>
             <Ionicons name="play-circle" size={13} color={C.primary} />
@@ -1389,8 +1396,8 @@ const editAd = route?.params?.editAd || null;
         {/* 1. Photo/Video */}
         <View style={s.section}>
           <SectionLabel number="1" title="Select Advertisement Photo or Video" />
-          <Text style={s.subLabel}>Add photo or video of visiting card, shop, pamphlet, or poster</Text>
-          <TouchableOpacity style={[s.uploadOuter, adv.uploadOuter]} onPress={adVideo ? undefined : handlePickMedia} activeOpacity={adVideo ? 1 : 0.85}>
+          <Text style={[s.subLabel, nativeDark && { color: theme.textSecondary }]}>Add photo or video of visiting card, shop, pamphlet, or poster</Text>
+          <TouchableOpacity style={[s.uploadOuter, adv.uploadOuter, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={adVideo ? undefined : handlePickMedia} activeOpacity={adVideo ? 1 : 0.85}>
             {photo || adVideo ? (
               <>
                 {adVideo ? (
@@ -1404,9 +1411,9 @@ const editAd = route?.params?.editAd || null;
                 </TouchableOpacity>
               </>
             ) : (
-              <View style={s.uploadInnerDashed}>
+              <View style={[s.uploadInnerDashed, nativeDark && { borderColor: theme.cardBorder }]}>
               <MaterialIcons name="add-photo-alternate" size={44} color={ADV_RED} />
-                <Text style={s.uploadCaption}>Add Advertisement Photo or Video (jpeg/png/mp4)</Text>
+                <Text style={[s.uploadCaption, nativeDark && { color: theme.textSecondary }]}>Add Advertisement Photo or Video (jpeg/png/mp4)</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -1415,10 +1422,10 @@ const editAd = route?.params?.editAd || null;
         {/* 2. Title */}
         <View style={s.section}>
           <SectionLabel number="2" title="Write Advertisement Title" />
-          <Text style={s.subLabel}>Add a main headline for your promotion or advertisement</Text>
+          <Text style={[s.subLabel, nativeDark && { color: theme.textSecondary }]}>Add a main headline for your promotion or advertisement</Text>
           <TextInput
             ref={titleInputRef}
-           	style={[s.input, adv.input]}
+            style={[s.input, adv.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
             placeholder="Eg. Best Electronics Shop in your area"
             placeholderTextColor={C.neutral400}
             value={title}
@@ -1433,10 +1440,10 @@ const editAd = route?.params?.editAd || null;
         {/* 3. Description */}
         <View style={s.section}>
           <SectionLabel number="3" title="Write Description For Advertisement" />
-          <Text style={s.subLabel}>Add promotional message for this advertisment</Text>
+          <Text style={[s.subLabel, nativeDark && { color: theme.textSecondary }]}>Add promotional message for this advertisment</Text>
           <TextInput
             ref={descriptionInputRef}
-            style={[s.inputMulti, adv.input]}
+            style={[s.inputMulti, adv.input, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]}
             placeholder="Eg. We sell washing machines, air conditioner and televisions."
             placeholderTextColor={C.neutral400}
             value={description}
@@ -1468,8 +1475,8 @@ const editAd = route?.params?.editAd || null;
             )}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.checkLabel}>Allow people to call you</Text>
-              <Text style={s.checkHint}>A call button will be shown under your advertisement</Text>
+              <Text style={[s.checkLabel, nativeDark && { color: theme.text }]}>Allow people to call you</Text>
+              <Text style={[s.checkHint, nativeDark && { color: theme.textSecondary }]}>A call button will be shown under your advertisement</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -1477,9 +1484,9 @@ const editAd = route?.params?.editAd || null;
         {/* 5. Starting date of promotion */}
         <View style={s.section}>
           <SectionLabel number="5" title="Starting date of promotion" />
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF7ED', borderWidth: 1.5, borderColor: '#FFE8D6', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
+          <View style={[{ marginTop: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF7ED', borderWidth: 1.5, borderColor: '#FFE8D6', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Ionicons name="calendar-outline" size={18} color="#ea580c" />
-            <Text style={{ fontSize: 14, fontWeight: '500', color: '#0f172a', marginLeft: 8 }}>{startDate}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '500', color: nativeDark ? theme.text : '#0f172a', marginLeft: 8 }}>{startDate}</Text>
             {Platform.OS === 'web' ? (
               <input
                 type="date"

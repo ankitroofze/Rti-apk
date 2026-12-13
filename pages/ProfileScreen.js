@@ -1324,11 +1324,11 @@ const handlePickImage = async () => {
     const pendingImage = savedProfile.pending_profile_image_url || savedProfile.pending_profile_image;
     if (!pendingPhone && !pendingBio && !pendingImage) return null;
     return (
-      <View style={{ marginTop: 14, borderWidth: 1, borderColor: profileRequestStatusMeta?.border || '#e2e8f0', backgroundColor: profileRequestStatusMeta?.bg || '#f8fafc', borderRadius: 5, padding: 14, gap: 8 }}>
+      <View style={[{ marginTop: 14, borderWidth: 1, borderColor: profileRequestStatusMeta?.border || '#e2e8f0', backgroundColor: profileRequestStatusMeta?.bg || '#f8fafc', borderRadius: 5, padding: 14, gap: 8 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Feather name="clock" size={15} color={profileRequestStatusMeta?.color || '#64748b'} />
-            <Text style={{ fontSize: 13, fontWeight: '800', color: '#0f172a', fontFamily: 'Roboto, sans-serif' }}>Profile Update Request</Text>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: nativeDark ? theme.text : '#0f172a', fontFamily: 'Roboto, sans-serif' }}>Profile Update Request</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 12, fontWeight: '800', color: profileRequestStatusMeta?.color || '#64748b', fontFamily: 'Roboto, sans-serif' }}>
@@ -1343,12 +1343,12 @@ const handlePickImage = async () => {
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="x" size={16} color="#64748b" />
+                <Feather name="x" size={16} color={nativeDark ? theme.textSecondary : '#64748b'} />
               </TouchableOpacity>
             ) : null}
           </View>
         </View>
-        <Text style={{ fontSize: 12, color: '#64748b', fontFamily: 'Roboto, sans-serif' }}>
+        <Text style={{ fontSize: 12, color: nativeDark ? theme.textSecondary : '#64748b', fontFamily: 'Roboto, sans-serif' }}>
           {profileRequestStatus === 'rejected'
             ? 'This request has been rejected by the admin. These changes will not be applied.'
             : profileRequestStatus === 'approved'
@@ -1357,17 +1357,17 @@ const handlePickImage = async () => {
         </Text>
         <View style={{ gap: 4 }}>
           {pendingPhone ? (
-            <Text style={{ fontSize: 12, color: '#334155', fontFamily: 'Roboto, sans-serif' }}>Phone: <Text style={{ fontWeight: '700' }}>{pendingPhone}</Text></Text>
+            <Text style={{ fontSize: 12, color: nativeDark ? theme.text : '#334155', fontFamily: 'Roboto, sans-serif' }}>Phone: <Text style={{ fontWeight: '700' }}>{pendingPhone}</Text></Text>
           ) : null}
           {pendingBio ? (
-            <Text style={{ fontSize: 12, color: '#334155', fontFamily: 'Roboto, sans-serif' }} numberOfLines={2}>Bio: <Text style={{ fontWeight: '700' }}>{pendingBio}</Text></Text>
+            <Text style={{ fontSize: 12, color: nativeDark ? theme.text : '#334155', fontFamily: 'Roboto, sans-serif' }} numberOfLines={2}>Bio: <Text style={{ fontWeight: '700' }}>{pendingBio}</Text></Text>
           ) : null}
           {pendingImage ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {savedProfile.pending_profile_image_url ? (
                 <Image source={{ uri: savedProfile.pending_profile_image_url }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#e2e8f0' }} />
               ) : null}
-              <Text style={{ fontSize: 12, color: '#334155', fontFamily: 'Roboto, sans-serif' }}>Photo: <Text style={{ fontWeight: '700' }}>Pending admin approval</Text></Text>
+              <Text style={{ fontSize: 12, color: nativeDark ? theme.text : '#334155', fontFamily: 'Roboto, sans-serif' }}>Photo: <Text style={{ fontWeight: '700' }}>Pending admin approval</Text></Text>
             </View>
           ) : null}
         </View>
@@ -1398,7 +1398,7 @@ const handlePickImage = async () => {
     : '0%';
 
   const editProfileForm = (
-    <View style={w.editFormContainer}>
+    <View style={[w.editFormContainer, nativeDark && { backgroundColor: theme.pageBg }]}>
       <View style={w.editTopCancel}>
         <Pressable
           style={({ pressed }) => [
@@ -1410,7 +1410,7 @@ const handlePickImage = async () => {
           <Text style={w.editTopCancelText}>Cancel</Text>
         </Pressable>
       </View>
-      <View style={ProfileStyles.formCard}>
+      <View style={[ProfileStyles.formCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
        <View style={{ alignItems: 'center', marginBottom: 20 }}>
           <View style={{ position: 'relative' }}>
             <View style={w.avatarWrap}>
@@ -1449,28 +1449,28 @@ const handlePickImage = async () => {
 
         <View style={ProfileStyles.sectionHeaderRow}>
           <View style={{ flex: 1 }}>
-            <Text style={ProfileStyles.sectionHeading}>Edit Profile</Text>
-            <Text style={ProfileStyles.sectionSubtitle}>
+          <Text style={[ProfileStyles.sectionHeading, nativeDark && { color: theme.text }]}>Edit Profile</Text>
+            <Text style={[ProfileStyles.sectionSubtitle, nativeDark && { color: theme.textSecondary }]}>
               {!isSubscribedUser && profileEditCount === 0
                 ? 'First-time profile setup is free. Subsequent updates require a subscription.'
                 : 'Update your basic details.'}
             </Text>
-            {successMessage ? <Text style={ProfileStyles.successText}>{successMessage}</Text> : null}
+            {successMessage ? <Text style={[ProfileStyles.successText, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>{successMessage}</Text> : null}
           </View>
         </View>
         <View style={ProfileStyles.fieldGrid}>
                <View style={ProfileStyles.inputGroup}>
-            <Text style={ProfileStyles.inputLabel}>Mobile Number</Text>
-            <View style={ProfileStyles.inputWrap}>
-              <Feather name="smartphone" size={16} color="#8a94a6" />
-              <TextInput editable={canEditProfile} onSubmitEditing={handleSave} style={ProfileStyles.input} value={form.contact_number} onChangeText={(v) => handleChange('contact_number', v)} placeholder="10-digit mobile" placeholderTextColor="#94a3b8" keyboardType="phone-pad" maxLength={14} />
+            <Text style={[ProfileStyles.inputLabel, nativeDark && { color: theme.textSecondary }]}>Mobile Number</Text>
+            <View style={[ProfileStyles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+              <Feather name="smartphone" size={16} color={nativeDark ? theme.textSecondary : '#8a94a6'} />
+              <TextInput editable={canEditProfile} onSubmitEditing={handleSave} style={[ProfileStyles.input, nativeDark && { color: theme.text }]} value={form.contact_number} onChangeText={(v) => handleChange('contact_number', v)} placeholder="10-digit mobile" placeholderTextColor="#94a3b8" keyboardType="phone-pad" maxLength={14} />
             </View>
           </View>
           <View style={ProfileStyles.fullWidthGroup}>
-            <Text style={ProfileStyles.inputLabel}>Bio</Text>
-            <View style={[ProfileStyles.inputWrap, ProfileStyles.textAreaWrap]}>
+            <Text style={[ProfileStyles.inputLabel, nativeDark && { color: theme.textSecondary }]}>Bio</Text>
+            <View style={[ProfileStyles.inputWrap, ProfileStyles.textAreaWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Feather name="file-text" size={16} color="#8a94a6" style={ProfileStyles.textAreaIcon} />
-              <TextInput editable={canEditProfile} style={[ProfileStyles.input, ProfileStyles.textArea]} value={form.bio} onChangeText={(v) => handleChange('bio', v)} placeholder="Write something about you" placeholderTextColor="#94a3b8" multiline />
+              <TextInput editable={canEditProfile} style={[ProfileStyles.input, ProfileStyles.textArea, nativeDark && { color: theme.text }]} value={form.bio} onChangeText={(v) => handleChange('bio', v)} placeholder="Write something about you" placeholderTextColor="#94a3b8" multiline />
             </View>
           </View>
         </View>
@@ -1503,13 +1503,13 @@ const handlePickImage = async () => {
       <View style={[ProfileStyles.followModalOverlay, Platform.OS === 'web' && { justifyContent: 'center', alignItems: 'center' }]}>
         {/* web par bahar click se band ho */}
         {Platform.OS === 'web' ? <TouchableOpacity style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} activeOpacity={1} onPress={closeFollowList} /> : null}
-        <View style={[ProfileStyles.followModalCard, Platform.OS === 'web' && { width: 440, maxWidth: '92%', borderRadius: 12 }]}>
+          <View style={[ProfileStyles.followModalCard, Platform.OS === 'web' && { width: 440, maxWidth: '92%', borderRadius: 12 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={ProfileStyles.followModalHeader}>
-            <Text style={ProfileStyles.followModalTitle}>
+            <Text style={[ProfileStyles.followModalTitle, nativeDark && { color: theme.text }]}>
               {followModalType === 'followers' ? 'Followers' : 'Following'}
             </Text>
             <TouchableOpacity style={ProfileStyles.followModalClose} onPress={closeFollowList} activeOpacity={0.75}>
-              <Feather name="x" size={18} color="#111111" />
+              <Feather name="x" size={18} color={nativeDark ? theme.text : '#111111'} />
             </TouchableOpacity>
           </View>
           <ScrollView style={ProfileStyles.followModalList} contentContainerStyle={ProfileStyles.followModalListContent}>
@@ -1551,7 +1551,7 @@ const handlePickImage = async () => {
                       </View>
                       <View style={ProfileStyles.followUserInfo}>
                         <NameWithTick name={item.name || 'User'} user={item} style={ProfileStyles.followUserName} />
-                        <Text style={ProfileStyles.followUserEmail} numberOfLines={1}>{item.email || ''}</Text>
+                        <Text style={[ProfileStyles.followUserEmail, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.email || ''}</Text>
                       </View>
                     </TouchableOpacity>
                     {!isMe ? (
@@ -1574,7 +1574,7 @@ const handlePickImage = async () => {
                 );
               })
             ) : (
-              <Text style={ProfileStyles.followEmptyText}>
+              <Text style={[ProfileStyles.followEmptyText, nativeDark && { color: theme.textSecondary }]}>
                 {followModalType === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
               </Text>
             )}
@@ -1994,12 +1994,12 @@ const handlePickImage = async () => {
             activeOpacity={0.8}
           >
             <LinearGradient
-              colors={isGrid ? profileTier.gradient : ['#f8fafc', '#f8fafc']}
+              colors={isGrid ? profileTier.gradient : (nativeDark ? [theme.card, theme.card] : ['#f8fafc', '#f8fafc'])}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[w.postViewGradientBtn, isGrid && w.postViewGradientBtnActive]}
             >
-              <Feather name="grid" size={18} color={isGrid ? '#ffffff' : '#64748b'} />
+              <Feather name="grid" size={18} color={isGrid ? '#ffffff' : (nativeDark ? theme.textSecondary : '#64748b')} />
             </LinearGradient>
           </TouchableOpacity>
           <TouchableOpacity
@@ -2007,12 +2007,12 @@ const handlePickImage = async () => {
             activeOpacity={0.8}
           >
             <LinearGradient
-              colors={!isGrid ? profileTier.gradient : ['#f8fafc', '#f8fafc']}
+              colors={!isGrid ? profileTier.gradient : (nativeDark ? [theme.card, theme.card] : ['#f8fafc', '#f8fafc'])}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[w.postViewGradientBtn, !isGrid && w.postViewGradientBtnActive]}
             >
-              <Feather name="list" size={18} color={!isGrid ? '#ffffff' : '#64748b'} />
+              <Feather name="list" size={18} color={!isGrid ? '#ffffff' : (nativeDark ? theme.textSecondary : '#64748b')} />
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -2022,7 +2022,7 @@ const handlePickImage = async () => {
         {shownPosts.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 32 }}>
             <Ionicons name={(CONTENT_TABS.find((t) => t.key === contentTab) || CONTENT_TABS[0]).ioIcon} size={34} color="#cbd5e1" />
-            <Text style={{ marginTop: 8, color: '#64748b', fontSize: 14 }}>{tabEmptyText}</Text>
+            <Text style={{ marginTop: 8, color: nativeDark ? theme.textSecondary : '#64748b', fontSize: 14 }}>{tabEmptyText}</Text>
           </View>
         ) : isGrid ? (
           <View style={[w.postGrid, isNativeApp && { gap: 0, paddingHorizontal: 0 }]}>

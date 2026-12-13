@@ -30,18 +30,18 @@ const notify = (title, message) => {
   Alert.alert(title, message);
 };
 
-const StatCard = ({ icon, label, value, color, onPress, cardWidth }) => (
+const StatCard = ({ icon, label, value, color, onPress, cardWidth, nativeDark, theme }) => (
   <TouchableOpacity
-    style={[styles.statCard, { width: cardWidth }]}
+    style={[styles.statCard, { width: cardWidth }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
     onPress={onPress}
     activeOpacity={0.85}
   >
-    <View style={[styles.statIcon, { backgroundColor: '#fee2e2' }]}>
+    <View style={[styles.statIcon, { backgroundColor: '#fee2e2' }, nativeDark && { backgroundColor: theme.inputBg }]}>
       <Ionicons name={icon} size={26} color={color} />
     </View>
     <View style={{ flex: 1 }}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
+      <Text style={[styles.statLabel, nativeDark && { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[styles.statValue, nativeDark && { color: theme.text }]}>{value}</Text>
     </View>
     <View style={styles.statAccent} />
   </TouchableOpacity>
@@ -72,12 +72,12 @@ const priceLabel = (value) => {
   return raw ? `\u20B9${Number(raw).toLocaleString('en-IN')}` : 'Price N/A';
 };
 
-const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock, stockBusy }) => {
+const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock, stockBusy, nativeDark, theme }) => {
   const image = item.image || item.mediaItems?.[0]?.uri || '';
   const inStock = item.in_stock !== false;
   const meta = [item.sector, item.city].filter(Boolean).join('  \u2022  ');
   return (
-    <TouchableOpacity style={[styles.pCard, { width: cardWidth }]} activeOpacity={0.9} onPress={onOpen}>
+    <TouchableOpacity style={[styles.pCard, { width: cardWidth }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} activeOpacity={0.9} onPress={onOpen}>
       <View>
         {image ? (
           <Image source={{ uri: image }} style={styles.pImage} resizeMode="cover" />
@@ -95,12 +95,12 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
         ) : null}
       </View>
       <View style={styles.pBody}>
-        <Text style={styles.pTitle} numberOfLines={2}>{item.title || 'Untitled Product'}</Text>
-        {!!meta && <Text style={styles.pMeta} numberOfLines={1}>{meta}</Text>}
-        <Text style={styles.pPrice}>{priceLabel(item.price)}</Text>
+        <Text style={[styles.pTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{item.title || 'Untitled Product'}</Text>
+        {!!meta && <Text style={[styles.pMeta, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{meta}</Text>}
+        <Text style={[styles.pPrice, nativeDark && { color: '#fb7185' }]}>{priceLabel(item.price)}</Text>
 
         <View style={styles.pStockRow}>
-          <Text style={[styles.pStockText, { color: inStock ? '#166534' : '#b91c1c' }]}>
+          <Text style={[styles.pStockText, { color: nativeDark ? (inStock ? '#86efac' : '#fca5a5') : (inStock ? '#166534' : '#b91c1c') }]}>
             {inStock ? '\u25CF In Stock' : '\u25CF Out of Stock'}
           </Text>
           {/* Card ka onPress (popup) na chale, isliye alag touchable me */}
@@ -123,7 +123,7 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
           </TouchableOpacity>
           <TouchableOpacity style={[styles.deleteBtn, { flex: 1, justifyContent: 'center' }]} onPress={onDelete} activeOpacity={0.85}>
             <Ionicons name="trash-outline" size={15} color="#dc2626" />
-            <Text style={styles.deleteBtnText}>Delete</Text>
+              <Text style={[styles.deleteBtnText, nativeDark && { color: '#fca5a5' }]}>Delete</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -133,6 +133,7 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
 
 export default function CommerceAdsCenterScreen({ navigation, route }) {
   const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page sidebar wale shell ke andar hi khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'CommerceAdsCenter');
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_700Bold });
@@ -240,14 +241,14 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
 
   if (loading) {
     return (
-      <View style={[styles.root, isDark && { backgroundColor: theme.pageBg }, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color="#b91c1c" />
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.root, isDark && { backgroundColor: theme.pageBg }]}>
+    <SafeAreaView style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }] }>
          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* Web header — same shared red header as Settings/Wallet */}
@@ -283,8 +284,8 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
             { width: contentWidth, paddingHorizontal: horizontalPadding, paddingBottom: insets.bottom + 32 },
           ]}
         >
-          <View style={styles.welcomeCard}>
-            <View style={styles.welcomeIcon}>
+          <View style={[styles.welcomeCard, nativeDark && { backgroundColor: '#991b1b' }]}>
+            <View style={[styles.welcomeIcon, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, borderWidth: 1 }]}>
               <Ionicons name="storefront" size={32} color="#b91c1c" />
             </View>
             <View style={{ flex: 1 }}>
@@ -300,6 +301,8 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
               value={stats.myListings}
               color="#b91c1c"
               cardWidth={statCardWidth}
+              nativeDark={nativeDark}
+              theme={theme}
               onPress={() => navigation.navigate('MyListings')}
             />
           </View>
@@ -307,7 +310,7 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
           {/* ---- My Products (jitne add karoge sab yahin aate jayenge) ---- */}
           <View style={styles.section}>
             <View style={styles.sectionHeadRow}>
-              <Text style={styles.sectionTitle}>My Products ({products.length})</Text>
+              <Text style={[styles.sectionTitle, nativeDark && { color: theme.text }]}>My Products ({products.length})</Text>
               <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Sell')} activeOpacity={0.85}>
                 <Ionicons name="add" size={16} color="#fff" />
                 <Text style={styles.addBtnText}>Add Product</Text>
@@ -325,14 +328,16 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
                     onDelete={() => handleDeleteProduct(item)}
                     onToggleStock={(v) => handleToggleStock(item, v)}
                     stockBusy={String(stockBusyId) === String(item.id)}
+                    nativeDark={nativeDark}
+                    theme={theme}
                   />
                 ))}
               </View>
             ) : (
-              <View style={styles.emptyBox}>
+              <View style={[styles.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Ionicons name="cube-outline" size={34} color="#fca5a5" />
-                <Text style={styles.emptyTitle}>No products yet</Text>
-                <Text style={styles.emptyText2}>Jo product aap Sell page se add karoge, wo yahan dikhega.</Text>
+                <Text style={[styles.emptyTitle, nativeDark && { color: theme.text }]}>No products yet</Text>
+                <Text style={[styles.emptyText2, nativeDark && { color: theme.textSecondary }]}>Jo product aap Sell page se add karoge, wo yahan dikhega.</Text>
               </View>
             )}
           </View>
@@ -344,25 +349,25 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
         <Modal visible transparent animationType="fade" onRequestClose={() => setSelectedProductId(null)}>
           <View style={styles.pmBackdrop}>
             <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setSelectedProductId(null)} />
-            <View style={styles.pmCard}>
+            <View style={[styles.pmCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
               <View style={styles.pmHeader}>
-                <Text style={styles.pmTitle} numberOfLines={2}>{selectedProduct.title || 'Untitled Product'}</Text>
+                <Text style={[styles.pmTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{selectedProduct.title || 'Untitled Product'}</Text>
                 <TouchableOpacity onPress={() => setSelectedProductId(null)} style={styles.pmClose} activeOpacity={0.8}>
-                  <Ionicons name="close" size={18} color="#64748b" />
+                  <Ionicons name="close" size={18} color={nativeDark ? theme.textSecondary : '#64748b'} />
                 </TouchableOpacity>
               </View>
               {(selectedProduct.image || selectedProduct.mediaItems?.[0]?.uri) ? (
                 <Image source={{ uri: selectedProduct.image || selectedProduct.mediaItems?.[0]?.uri }} style={styles.pmImage} resizeMode="cover" />
               ) : null}
-              <Text style={styles.pmMeta}>{[selectedProduct.sector, selectedProduct.city].filter(Boolean).join('  \u2022  ')}</Text>
-              <Text style={styles.pmPrice}>{priceLabel(selectedProduct.price)}</Text>
+              <Text style={[styles.pmMeta, nativeDark && { color: theme.textSecondary }]}>{[selectedProduct.sector, selectedProduct.city].filter(Boolean).join('  \u2022  ')}</Text>
+              <Text style={[styles.pmPrice, nativeDark && { color: '#fb7185' }]}>{priceLabel(selectedProduct.price)}</Text>
 
-              <View style={[styles.pmStockBox, selectedProduct.in_stock === false ? styles.pmStockOut : styles.pmStockIn]}>
+              <View style={[styles.pmStockBox, selectedProduct.in_stock === false ? styles.pmStockOut : styles.pmStockIn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                 <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ fontSize: 15, fontWeight: '800', color: selectedProduct.in_stock === false ? '#b91c1c' : '#166534' }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: nativeDark ? (selectedProduct.in_stock === false ? '#fca5a5' : '#86efac') : (selectedProduct.in_stock === false ? '#b91c1c' : '#166534') }}>
                     {selectedProduct.in_stock === false ? 'Out of Stock' : 'In Stock'}
                   </Text>
-                  <Text style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                  <Text style={{ fontSize: 11.5, color: nativeDark ? theme.textSecondary : '#64748b', marginTop: 2 }}>
                     {selectedProduct.in_stock === false
                       ? 'Buyers ko "Out of Stock" dikh raha hai. Stock aane par ON karo.'
                       : 'Stock khatam ho jaye to toggle OFF karo.'}

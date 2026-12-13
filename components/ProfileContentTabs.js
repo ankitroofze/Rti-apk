@@ -2,6 +2,7 @@ import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons'; // Ionicons pehle se load hota hai (MaterialCommunityIcons 1.3 MB tha)
 import { CONTENT_TABS } from './profileContent';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * Instagram jaisa icon-tab bar: Posts · Reels · Ads · Ecom
@@ -12,8 +13,10 @@ import { CONTENT_TABS } from './profileContent';
  *  accent   : active icon + underline ka color
  */
 export default function ProfileContentTabs({ active = 'post', onChange, accent = '#F97316', style, counts }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
-    <View style={[s.row, style]}>
+    <View style={[s.row, style, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
       {CONTENT_TABS.map((tab) => {
         const isActive = active === tab.key;
         return (
@@ -26,8 +29,8 @@ export default function ProfileContentTabs({ active = 'post', onChange, accent =
             accessibilityLabel={counts ? `${tab.label}, ${counts[tab.key]}` : tab.label}
             accessibilityState={{ selected: isActive }}
           >
-            <Ionicons name={tab.ioIcon} size={26} color={isActive ? accent : '#94a3b8'} />
-            {counts?.[tab.key] > 0 && <Text style={s.count}>{counts[tab.key]}</Text>}
+            <Ionicons name={tab.ioIcon} size={26} color={isActive ? accent : (nativeDark ? theme.textSecondary : '#94a3b8')} />
+            {counts?.[tab.key] > 0 && <Text style={[s.count, nativeDark && { color: theme.textSecondary }]}>{counts[tab.key]}</Text>}
           </TouchableOpacity>
         );
       })}

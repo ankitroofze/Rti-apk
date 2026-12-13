@@ -90,6 +90,8 @@ function blurActiveElement() {
 // ─── Language Selector ─────────────────────────────────────────────────────
 function NavbarLanguageSelector({ compact = false }) {
   const { language, changeLanguage } = useLanguage();
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const hc = useMemo(() => getHeaderCopy(language), [language]);
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
@@ -151,7 +153,7 @@ function NavbarLanguageSelector({ compact = false }) {
         onPress={openDropdown}
         activeOpacity={0.85}
       >
-        <Ionicons name="globe-outline" size={compact ? 20 : 16} color="#0f172a" />
+        <Ionicons name="globe-outline" size={compact ? 20 : 16} color={nativeDark ? theme.text : '#0f172a'} />
         {!compact && (
           <>
             <Text style={styles.utilityPillText}>{selectedLanguage.label}</Text>
@@ -233,6 +235,8 @@ function NavbarLanguageSelector({ compact = false }) {
 
 // ─── Profile Dropdown ──────────────────────────────────────────────────────
 function NotificationBell({ navigation, style }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const [count, setCount] = useState(0);
   const aliveRef = useRef(true);
   const loadCount = useCallback(async () => {
@@ -259,7 +263,7 @@ function NotificationBell({ navigation, style }) {
       onPress={() => openWithSidebar(navigation, 'Notifications')}
       activeOpacity={0.85}
     >
-      <Ionicons name="notifications-outline" size={20} color="#0f172a" />
+      <Ionicons name="notifications-outline" size={20} color={nativeDark ? theme.text : '#0f172a'} />
       {count > 0 ? (
         <View style={styles.notificationBadge}>
           <Text style={styles.notificationBadgeText}>{count > 9 ? '9+' : count}</Text>
@@ -451,6 +455,8 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
 
 // ─── Brand ────────────────────────────────────────────────────────────────
 function NavbarBrand({ onPressHome, subtitle, compact, compactDesktop }) {
+  const { isDark } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   return (
     <TouchableOpacity
       style={[styles.brandLink, compact && styles.brandLinkCompact]}
@@ -460,14 +466,14 @@ function NavbarBrand({ onPressHome, subtitle, compact, compactDesktop }) {
     >
       <Image
         source={require('../assets/images/rti.png')}
-        style={[styles.brandLogo, compact && styles.brandLogoCompact, compactDesktop && styles.brandLogoDesktopCompact]}
+        style={[styles.brandLogo, compact && styles.brandLogoCompact, compactDesktop && styles.brandLogoDesktopCompact, nativeDark && { backgroundColor: '#fff', borderRadius: 999 }]}
         resizeMode="contain"
       />
       <View style={compact ? styles.brandTextCompact : styles.brandText}>
         <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>
           RTI <Text style={styles.brandTitleAccent}>VOICE</Text>
         </Text>
-        <Text style={styles.brandSubtitle}>{subtitle}</Text>
+        <Text style={[styles.brandSubtitle, nativeDark && { color: '#ffffff' }]}>{subtitle}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -578,7 +584,7 @@ function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
         <View style={styles.mobileTopHeaderActions}>
           <NavbarLanguageSelector compact />
           <ThemeToggle compact />
-          <RefreshButton style={styles.mobileRefreshBtn} />
+          <RefreshButton style={styles.mobileRefreshBtn} color={nativeDark ? theme.text : '#0f172a'} />
           <NotificationBell navigation={navigation} style={styles.mobileUtilityButton} />
           <ProfileDropdown navigation={navigation} iconOnly={isNarrow} />
         </View>

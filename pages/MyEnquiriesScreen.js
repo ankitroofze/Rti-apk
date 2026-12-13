@@ -165,31 +165,41 @@ const Avatar = ({ person, size = 34 }) => {
   );
 };
 
-const Chip = ({ icon, text, tint = '#64748b', bg = '#f8fafc', border = '#e2e8f0' }) => (
-  <View style={[s.chip, { backgroundColor: bg, borderColor: border }]}>
-    <Ionicons name={icon} size={12} color={tint} />
-    <Text style={[s.chipText, { color: tint }]} numberOfLines={1}>{text}</Text>
-  </View>
-);
+const Chip = ({ icon, text, tint = '#64748b', bg = '#f8fafc', border = '#e2e8f0' }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  return (
+    <View style={[s.chip, { backgroundColor: bg, borderColor: border }, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+      <Ionicons name={icon} size={12} color={nativeDark ? theme.textSecondary : tint} />
+      <Text style={[s.chipText, { color: tint }, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{text}</Text>
+    </View>
+  );
+};
 
-const Row = ({ label, value, highlight, multiline }) => (
-  <View style={[m.row, multiline && { alignItems: 'flex-start' }]}>
-    <Text style={m.rowLabel}>{label}</Text>
-    <Text style={[m.rowValue, highlight && { color: ORANGE, fontFamily: FONT.bold }]} numberOfLines={multiline ? 0 : 2}>
-      {value || '—'}
-    </Text>
-  </View>
-);
+const Row = ({ label, value, highlight, multiline }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  return (
+    <View style={[m.row, multiline && { alignItems: 'flex-start' }, nativeDark && { borderBottomColor: theme.border }]}>
+      <Text style={[m.rowLabel, nativeDark && { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[m.rowValue, nativeDark && { color: theme.text }, highlight && { color: ORANGE, fontFamily: FONT.bold }]} numberOfLines={multiline ? 0 : 2}>
+        {value || '—'}
+      </Text>
+    </View>
+  );
+};
 
 // Har enquiry ke saath status dropdown. `disabled` (API in-flight) me dropdown khulta hi nahi.
 const StatusDropdown = ({ item, updating, onChange }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [open, setOpen] = useState(false);
   const current = normStatus(item.enq_status ?? item.status);
   const st = getStatus(current);
   return (
     <>
       <TouchableOpacity
-        style={[s.ddBtn, updating && { opacity: 0.55 }]}
+        style={[s.ddBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, updating && { opacity: 0.55 }]}
         disabled={updating}
         onPress={() => setOpen(true)}
         activeOpacity={0.85}
@@ -200,18 +210,18 @@ const StatusDropdown = ({ item, updating, onChange }) => {
       </TouchableOpacity>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.ddBackdrop} onPress={() => setOpen(false)}>
-          <Pressable style={s.ddSheet} onPress={() => {}}>
-            <Text style={s.ddTitle}>Enquiry #{item.id} — Change status</Text>
+          <Pressable style={[s.ddSheet, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => {}}>
+            <Text style={[s.ddTitle, nativeDark && { color: theme.text }]}>Enquiry #{item.id} — Change status</Text>
             {STATUS_OPTIONS.map((opt) => {
               const active = opt.value === current;
               return (
                 <TouchableOpacity
                   key={opt.value}
-                  style={[s.ddOption, active && { backgroundColor: '#FEF2F2' }]}
+                  style={[s.ddOption, nativeDark && { borderBottomColor: theme.border }, active && { backgroundColor: nativeDark ? theme.inputBg : '#FEF2F2' }]}
                   onPress={() => { setOpen(false); if (!active) onChange(item, opt.value); }}
                   activeOpacity={0.8}
                 >
-                  <Text style={[s.ddOptionText, active && { color: ORANGE, fontFamily: FONT.bold }]}>{opt.label}</Text>
+                  <Text style={[s.ddOptionText, nativeDark && { color: theme.text }, active && { color: ORANGE, fontFamily: FONT.bold }]}>{opt.label}</Text>
                   {active ? <Ionicons name="checkmark" size={16} color={ORANGE} /> : null}
                 </TouchableOpacity>
               );
@@ -223,25 +233,27 @@ const StatusDropdown = ({ item, updating, onChange }) => {
   );
 };
 
-const Segment = ({ tab, setTab, receivedCount, sentCount }) => (
-  <View style={s.segmentWrap}>
+const Segment = ({ tab, setTab, receivedCount, sentCount }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  return (<View style={[s.segmentWrap, nativeDark && { backgroundColor: theme.inputBg }]}>
     {[
       { key: 'received', label: 'Received', icon: 'download-outline', count: receivedCount },
       { key: 'sent', label: 'Sent', icon: 'paper-plane-outline', count: sentCount },
     ].map((t) => {
       const active = tab === t.key;
       return (
-        <TouchableOpacity key={t.key} style={[s.segBtn, active && s.segBtnActive]} onPress={() => setTab(t.key)} activeOpacity={0.85}>
-          <Ionicons name={t.icon} size={15} color={active ? '#fff' : '#64748b'} />
-          <Text style={[s.segText, active && { color: '#fff' }]} numberOfLines={1}>{t.label}</Text>
+        <TouchableOpacity key={t.key} style={[s.segBtn, nativeDark && { backgroundColor: theme.card }, active && s.segBtnActive]} onPress={() => setTab(t.key)} activeOpacity={0.85}>
+          <Ionicons name={t.icon} size={15} color={active ? '#fff' : (nativeDark ? theme.textSecondary : '#64748b')} />
+          <Text style={[s.segText, nativeDark && { color: theme.textSecondary }, active && { color: '#fff' }]} numberOfLines={1}>{t.label}</Text>
           <View style={[s.segCount, active && { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-            <Text style={[s.segCountText, active && { color: '#fff' }]}>{t.count}</Text>
+            <Text style={[s.segCountText, nativeDark && { color: theme.textSecondary }, active && { color: '#fff' }]}>{t.count}</Text>
           </View>
         </TouchableOpacity>
       );
     })}
-  </View>
-);
+  </View>);
+};
 
 const STAGES = [
   { key: ST_NEW, label: 'New Enquiry', icon: 'sparkles-outline' },
@@ -249,17 +261,19 @@ const STAGES = [
   { key: ST_CLOSED, label: 'Closed', icon: 'checkmark-done-outline' },
 ];
 const StageTabs = ({ stage, setStage, counts }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Chhoti screen (Android / web mobile view) me icon hata do taaki label + count bahar na nikle
   const { width } = useWindowDimensions();
   const compact = width < 480;
   return (
-    <View style={s.stageWrap}>
+    <View style={[s.stageWrap, nativeDark && { backgroundColor: theme.pageBg }]}>
       {STAGES.map((t) => {
         const active = stage === t.key;
         return (
-          <TouchableOpacity key={t.key} style={[s.stageBtn, compact && s.stageBtnCompact, active && s.stageBtnActive]} onPress={() => setStage(t.key)} activeOpacity={0.85}>
-            {!compact ? <Ionicons name={t.icon} size={14} color={active ? ORANGE : '#64748b'} /> : null}
-            <Text style={[s.stageText, compact && s.stageTextCompact, active && { color: ORANGE }]} numberOfLines={1}>{t.label}</Text>
+          <TouchableOpacity key={t.key} style={[s.stageBtn, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }, compact && s.stageBtnCompact, active && (nativeDark ? { borderColor: ORANGE, backgroundColor: theme.inputBg } : s.stageBtnActive)]} onPress={() => setStage(t.key)} activeOpacity={0.85}>
+            {!compact ? <Ionicons name={t.icon} size={14} color={active ? ORANGE : (nativeDark ? theme.textSecondary : '#64748b')} /> : null}
+            <Text style={[s.stageText, nativeDark && { color: theme.textSecondary }, compact && s.stageTextCompact, active && { color: ORANGE }]} numberOfLines={1}>{t.label}</Text>
             <View style={[s.stageCount, active && { backgroundColor: ORANGE }]}>
               <Text style={[s.stageCountText, active && { color: '#fff' }]}>{counts[t.key] || 0}</Text>
             </View>
@@ -272,13 +286,15 @@ const StageTabs = ({ stage, setStage, counts }) => {
 
 // ─── Enquiry card ─────────────────────────────────────────────────────────────
 const EnquiryCard = React.memo(({ item, mode, onOpen, onCall, onWhatsApp, onClose, onStatusChange, updating }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const st = getStatus(item.status);
   const isReceived = mode === 'received';
   const ecom = ecomOf(item);
   const phone = isReceived ? item.contact : sellerContact(item);
 
   return (
-    <TouchableOpacity style={s.card} onPress={() => onOpen(item)} activeOpacity={0.88}>
+    <TouchableOpacity style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => onOpen(item)} activeOpacity={0.88}>
       <View style={[s.cardAccent, { backgroundColor: st.text }]} />
       <View style={s.cardInner}>
         {/* ecom row */}
@@ -286,18 +302,18 @@ const EnquiryCard = React.memo(({ item, mode, onOpen, onCall, onWhatsApp, onClos
           <Thumb uri={ecomImage(item)} />
           <View style={{ flex: 1 }}>
             <View style={s.titleRow}>
-              <Text style={s.cardTitle} numberOfLines={1}>{ecomName(item)}</Text>
+              <Text style={[s.cardTitle, nativeDark && { color: theme.text }]} numberOfLines={1}>{ecomName(item)}</Text>
               <View style={[s.pill, { backgroundColor: st.bg }]}>
                 <Text style={[s.pillText, { color: st.text }]}>{statusLabelOf(item)}</Text>
               </View>
             </View>
             <View style={s.metaRow}>
               <Ionicons name="location-outline" size={11} color="#94a3b8" />
-              <Text style={s.metaText} numberOfLines={1}>{ecom.city || 'Location N/A'}</Text>
-              {ecom.category ? <Text style={s.metaText}>  •  {ecom.category}</Text> : null}
+              <Text style={[s.metaText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{ecom.city || 'Location N/A'}</Text>
+              {ecom.category ? <Text style={[s.metaText, nativeDark && { color: theme.textSecondary }]}>  •  {ecom.category}</Text> : null}
             </View>
             <View style={s.badgeRow}>
-              {isAdsEnquiry(item) ? null : <Text style={s.price}>{money(ecom.price)}</Text>}
+              {isAdsEnquiry(item) ? null : <Text style={[s.price, nativeDark && { color: '#fb923c' }]}>{money(ecom.price)}</Text>}
               {isRemoved(item) && (
                 <View style={[s.miniBadge, { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]}>
                   <Text style={[s.miniBadgeText, { color: '#dc2626' }]}>Ecom removed</Text>
@@ -322,17 +338,17 @@ const EnquiryCard = React.memo(({ item, mode, onOpen, onCall, onWhatsApp, onClos
           <View style={s.personRow}>
             <Avatar person={item.enquirer || { name: enquirerName(item) }} />
             <View style={{ flex: 1 }}>
-              <Text style={s.personName} numberOfLines={1}>{enquirerName(item)}</Text>
-              <Text style={s.personSub} numberOfLines={1}>{item.email || item.contact || '—'}</Text>
+              <Text style={[s.personName, nativeDark && { color: theme.text }]} numberOfLines={1}>{enquirerName(item)}</Text>
+              <Text style={[s.personSub, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.email || item.contact || '—'}</Text>
             </View>
           </View>
         )}
 
         {/* message */}
         {item.message ? (
-          <View style={s.msgBox}>
+          <View style={[s.msgBox, nativeDark && { backgroundColor: theme.inputBg }]}>
             <Ionicons name="chatbubble-ellipses-outline" size={13} color="#94a3b8" style={{ marginTop: 1 }} />
-            <Text style={s.msgText} numberOfLines={3}>{item.message}</Text>
+            <Text style={[s.msgText, nativeDark && { color: theme.textSecondary }]} numberOfLines={3}>{item.message}</Text>
           </View>
         ) : null}
 
@@ -346,13 +362,13 @@ const EnquiryCard = React.memo(({ item, mode, onOpen, onCall, onWhatsApp, onClos
 
         {/* status dropdown — API request chalte waqt disabled */}
         <View style={s.statusRow}>
-          <Text style={s.statusRowLabel}>Status</Text>
+          <Text style={[s.statusRowLabel, nativeDark && { color: theme.textSecondary }]}>Status</Text>
           <StatusDropdown item={item} updating={updating} onChange={onStatusChange} />
         </View>
 
         {/* actions */}
         <View style={s.actionsRow}>
-          <TouchableOpacity style={[s.actBtn, { backgroundColor: '#0f172a' }]} onPress={() => onCall(phone, item)} activeOpacity={0.85}>
+          <TouchableOpacity style={[s.actBtn, { backgroundColor: nativeDark ? '#334155' : '#0f172a' }]} onPress={() => onCall(phone, item)} activeOpacity={0.85}>
             <Ionicons name="call" size={14} color="#fff" />
             <Text style={s.actText}>{isReceived ? 'Call' : 'Call Seller'}</Text>
           </TouchableOpacity>
@@ -379,6 +395,8 @@ EnquiryCard.displayName = 'EnquiryCard';
 
 // ─── Detail modal ─────────────────────────────────────────────────────────────
 const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail, onCloseEnquiry }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { width: winW } = useWindowDimensions();
   // Wide screens: 2-column layout so everything fits without any scrolling.
   const wide = IS_WEB && winW >= 760;
@@ -392,12 +410,12 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
   return (
     <Modal visible={visible} transparent animationType={IS_WEB ? 'fade' : 'slide'} onRequestClose={onClose}>
       <Pressable style={m.backdrop} onPress={onClose}>
-        <Pressable style={[m.sheet, wide && m.sheetWide]} onPress={() => {}}>
+        <Pressable style={[m.sheet, wide && m.sheetWide, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => {}}>
           {!wide && <View style={m.handle} />}
-          <View style={m.header}>
+            <View style={[m.header, nativeDark && { borderBottomColor: theme.border }]}>
             <View style={{ flex: 1 }}>
-              <Text style={m.title}>Enquiry #{item.id}</Text>
-              <Text style={m.titleSub} numberOfLines={1}>{ecomName(item)}</Text>
+              <Text style={[m.title, nativeDark && { color: theme.text }]}>Enquiry #{item.id}</Text>
+              <Text style={[m.titleSub, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{ecomName(item)}</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={m.closeBtn}>
               <Ionicons name="close" size={18} color="#64748b" />
@@ -428,8 +446,8 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
               )
             ) : null;
             const ecomCard = (
-              <View style={m.card}>
-                <Text style={m.cardTitle}>{isAdsEnquiry(item) ? 'Advertisement' : 'Ecom / Product'}</Text>
+              <View style={[m.card, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                <Text style={[m.cardTitle, nativeDark && { color: theme.text }]}>{isAdsEnquiry(item) ? 'Advertisement' : 'Ecom / Product'}</Text>
                 <Row label="Name" value={ecomName(item)} />
                 <Row label="Category" value={ecom.category} />
                 {isAdsEnquiry(item) ? null : <Row label="Price" value={money(ecom.price)} highlight />}
@@ -439,8 +457,8 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
               </View>
             );
             const senderCard = (
-              <View style={m.card}>
-                <Text style={m.cardTitle}>{isReceived ? 'Enquiry sender' : 'Your enquiry'}</Text>
+              <View style={[m.card, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                <Text style={[m.cardTitle, nativeDark && { color: theme.text }]}>{isReceived ? 'Enquiry sender' : 'Your enquiry'}</Text>
                 <Row label="Name" value={enquirerName(item)} />
                 <Row label="Email" value={item.email} />
                 <Row label="Contact" value={item.contact} />
@@ -450,8 +468,8 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
               </View>
             );
             const sellerCard = !isReceived ? (
-              <View style={m.card}>
-                <Text style={m.cardTitle}>Seller contact</Text>
+              <View style={[m.card, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                <Text style={[m.cardTitle, nativeDark && { color: theme.text }]}>Seller contact</Text>
                 <Row label="Phone" value={sellerContact(item)} />
               </View>
             ) : null;
@@ -473,7 +491,7 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
           })()}
 
           <View style={m.actions}>
-            <TouchableOpacity style={[m.actBtn, { backgroundColor: '#0f172a' }]} onPress={() => onCall(phone, item)} activeOpacity={0.85}>
+            <TouchableOpacity style={[m.actBtn, { backgroundColor: nativeDark ? '#334155' : '#0f172a' }]} onPress={() => onCall(phone, item)} activeOpacity={0.85}>
               <Ionicons name="call" size={16} color="#fff" />
               <Text style={m.actText}>Call</Text>
             </TouchableOpacity>
@@ -503,6 +521,7 @@ const DetailModal = ({ visible, item, mode, onClose, onCall, onWhatsApp, onEmail
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function MyEnquiriesScreen({ navigation, route }) {
   const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: winWidth } = useWindowDimensions();
   const isTablet = !IS_WEB && winWidth >= 768;
@@ -724,9 +743,9 @@ export default function MyEnquiriesScreen({ navigation, route }) {
       <Segment tab={tab} setTab={setTab} receivedCount={received.length} sentCount={sent.length} />
       {isReceived ? <StageTabs stage={stage} setStage={setStage} counts={stageCounts} /> : null}
       {ecomId && isReceived ? (
-        <View style={s.filterBanner}>
+          <View style={[s.filterBanner, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
           <Ionicons name="funnel-outline" size={13} color={ORANGE} />
-          <Text style={s.filterText}>{isAdsPage ? 'Showing enquiries for one ad only' : 'Showing enquiries for one product only'}</Text>
+          <Text style={[s.filterText, nativeDark && { color: theme.textSecondary }]}>{isAdsPage ? 'Showing enquiries for one ad only' : 'Showing enquiries for one product only'}</Text>
         </View>
       ) : null}
     </View>
@@ -735,26 +754,26 @@ export default function MyEnquiriesScreen({ navigation, route }) {
   const emptyView = loading ? (
     <View style={s.centerBox}>
       <ActivityIndicator size="large" color={ORANGE} />
-      <Text style={s.centerText}>Loading enquiries...</Text>
+      <Text style={[s.centerText, nativeDark && { color: theme.textSecondary }]}>Loading enquiries...</Text>
     </View>
   ) : error ? (
-    <View style={s.emptyBox}>
+    <View style={[s.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={[s.emptyIconWrap, { backgroundColor: '#fef2f2' }]}>
         <Ionicons name="cloud-offline-outline" size={30} color="#f87171" />
       </View>
-      <Text style={s.emptyTitle}>Could not load</Text>
-      <Text style={s.emptySub}>{error}</Text>
+      <Text style={[s.emptyTitle, nativeDark && { color: theme.text }]}>Could not load</Text>
+      <Text style={[s.emptySub, nativeDark && { color: theme.textSecondary }]}>{error}</Text>
       <TouchableOpacity style={s.retryBtn} onPress={() => (isReceived ? loadReceived(true) : loadSent())} activeOpacity={0.85}>
         <Text style={s.retryText}>Retry</Text>
       </TouchableOpacity>
     </View>
   ) : (
-    <View style={s.emptyBox}>
+    <View style={[s.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={s.emptyIconWrap}>
         <Ionicons name={isReceived ? 'mail-open-outline' : 'paper-plane-outline'} size={30} color="#FCA5A5" />
       </View>
-      <Text style={s.emptyTitle}>{isReceived ? (receivedAll.length ? (stage === ST_NEW ? 'No new enquiries' : `No ${getStatus(stage).label.toLowerCase()} enquiries`) : 'No enquiries received yet') : 'You have not sent any ads / ecom enquiries yet'}</Text>
-      <Text style={s.emptySub}>
+      <Text style={[s.emptyTitle, nativeDark && { color: theme.text }]}>{isReceived ? (receivedAll.length ? (stage === ST_NEW ? 'No new enquiries' : `No ${getStatus(stage).label.toLowerCase()} enquiries`) : 'No enquiries received yet') : 'You have not sent any ads / ecom enquiries yet'}</Text>
+      <Text style={[s.emptySub, nativeDark && { color: theme.textSecondary }]}>
         {isReceived ? (stage === ST_NEW ? 'New enquiries appear here. Call or WhatsApp moves them to Review.' : stage === ST_REVIEW ? 'Enquiries you contacted appear here. Tap Close when done.' : 'Closed enquiries appear here.') : 'Enquiries you send on a product will appear here.'}
       </Text>
     </View>

@@ -13,6 +13,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { Image } from 'react-native';
 import { normalizeReferral, resolveReferralShare } from '../utils/Referralservice';
 import ModuleWebHeader from '../components/Modulewebheader';
+import { useTheme } from '../contexts/ThemeContext';
 
 const APP_NAME = 'RTI App';
 const buildReferMessage = (code = '', link = '') => (
@@ -37,6 +38,8 @@ const PLATFORMS = [
 ];
 
 function ReferScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const insets = useSafeAreaInsets();
   const [copied, setCopied] = useState(false);
   const [summary, setSummary] = useState(null);
@@ -108,7 +111,7 @@ useEffect(() => {
   if (!loading && !eligible) {
     return (
            <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-        <View style={styles.root}>
+        <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
           <ModuleWebHeader title="Refer & Earn" navigation={navigation} />
           {Platform.OS !== 'web' && (
             <ImageBackground
@@ -123,10 +126,10 @@ useEffect(() => {
               <View style={{ width: 36 }} />
             </ImageBackground>
           )}
-          <View style={[styles.content, Platform.OS === 'web' && styles.webContent]}>
-            <View style={styles.banner}>
+          <View style={[styles.content, Platform.OS === 'web' && styles.webContent, nativeDark && { backgroundColor: theme.pageBg }]}>
+            <View style={[styles.banner, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
               <Text style={styles.bannerTitle}>Referral Locked</Text>
-              <Text style={styles.bannerSub}>
+              <Text style={[styles.bannerSub, nativeDark && { color: theme.textSecondary }]}>
                 Referral code sirf un members ko milta hai jinhone role / premium subscription purchase ki hai. Subscription lene ke baad aapka referral code generate ho jayega.
               </Text>
             </View>
@@ -165,7 +168,7 @@ useEffect(() => {
 
   return (
       <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-    <View style={styles.root}>
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       <ModuleWebHeader title="Refer & Earn" navigation={navigation} />
       {Platform.OS !== 'web' && (
         <ImageBackground
@@ -181,7 +184,7 @@ useEffect(() => {
         </ImageBackground>
       )}
 
-      <ScrollView contentContainerStyle={[styles.content, Platform.OS === 'web' && styles.webContent]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, Platform.OS === 'web' && styles.webContent, nativeDark && { backgroundColor: theme.pageBg }]} showsVerticalScrollIndicator={false}>
         <View style={styles.banner}>
           <Text style={styles.bannerEmoji}>RTI</Text>
           <Text style={styles.bannerTitle}>Referral Bonus</Text>
@@ -190,37 +193,37 @@ useEffect(() => {
           </Text>
         </View>
 
-        <View style={styles.statsCard}>
+        <View style={[styles.statsCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{summary?.rank || 'Member'}</Text>
-            <Text style={styles.statLabel}>Current Rank</Text>
+            <Text style={[styles.statValue, nativeDark && { color: theme.text }]}>{summary?.rank || 'Member'}</Text>
+            <Text style={[styles.statLabel, nativeDark && { color: theme.textSecondary }]}>Current Rank</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{validCount}</Text>
-            <Text style={styles.statLabel}>Valid Referrals</Text>
+            <Text style={[styles.statValue, nativeDark && { color: theme.text }]}>{validCount}</Text>
+            <Text style={[styles.statLabel, nativeDark && { color: theme.textSecondary }]}>Valid Referrals</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>Rs. {summary?.total_commission ?? summary?.bonus ?? 0}</Text>
-            <Text style={styles.statLabel}>Total Commission</Text>
+            <Text style={[styles.statValue, nativeDark && { color: theme.text }]}>Rs. {summary?.total_commission ?? summary?.bonus ?? 0}</Text>
+            <Text style={[styles.statLabel, nativeDark && { color: theme.textSecondary }]}>Total Commission</Text>
           </View>
         </View>
 
         {nextRank ? (
-          <View style={styles.nextBox}>
-            <Text style={styles.nextText}>
+          <View style={[styles.nextBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.nextText, nativeDark && { color: theme.text }]}>
               {nextNeeded} And with valid referrals, the {nextRank.rank} rank will be unlocked.
             </Text>
-            <Text style={styles.nextSub}>Bonus: Rs. {nextRank.bonus}</Text>
+            <Text style={[styles.nextSub, nativeDark && { color: theme.textSecondary }]}>Bonus: Rs. {nextRank.bonus}</Text>
           </View>
         ) : null}
 
         <View style={Platform.OS === 'web' ? styles.twoCol : null}>
-  <View style={[styles.linkBox, Platform.OS === 'web' && { flex: 1, marginBottom: 0 }]}>
-          <Text style={styles.linkLabel}>Your Referral Code</Text>
+  <View style={[styles.linkBox, Platform.OS === 'web' && { flex: 1, marginBottom: 0 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[styles.linkLabel, nativeDark && { color: theme.textSecondary }]}>Your Referral Code</Text>
           <View style={styles.codeRow}>
-            <Text style={styles.codeText}>{referralCode || 'Login required'}</Text>
+            <Text style={[styles.codeText, nativeDark && { color: theme.text }]}>{referralCode || 'Login required'}</Text>
             <TouchableOpacity
               style={[styles.copyBtn, copied && styles.copyBtnDone]}
               onPress={() => handleCopy(referralCode)}
@@ -231,15 +234,15 @@ useEffect(() => {
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.linkLabel, { marginTop: 14 }]}>Your Refer Link</Text>
-          <View style={styles.linkRow}>
-            <Text style={styles.linkText} numberOfLines={1}>{personalLink || (loading ? 'Loading…' : 'Link not available yet')}</Text>
-            <TouchableOpacity style={styles.smallCopyBtn} onPress={() => handleCopy(personalLink)} disabled={!personalLink} activeOpacity={0.8}>
+          <Text style={[styles.linkLabel, { marginTop: 14 }, nativeDark && { color: theme.textSecondary }]}>Your Refer Link</Text>
+          <View style={[styles.linkRow, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.linkText, nativeDark && { color: theme.text }]} numberOfLines={1}>{personalLink || (loading ? 'Loading…' : 'Link not available yet')}</Text>
+            <TouchableOpacity style={[styles.smallCopyBtn, nativeDark && { backgroundColor: theme.card }]} onPress={() => handleCopy(personalLink)} disabled={!personalLink} activeOpacity={0.8}>
               <Ionicons name="copy-outline" size={15} color={personalLink ? '#2563eb' : '#94a3b8'} />
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.linkLabel, { marginTop: 14 }]}>Your Referral QR</Text>
+          <Text style={[styles.linkLabel, { marginTop: 14 }, nativeDark && { color: theme.textSecondary }]}>Your Referral QR</Text>
           <View style={{ alignItems: 'center', paddingVertical: 10 }}>
             {qrValue ? (
               <View style={{ backgroundColor: '#fff', padding: 10, borderRadius: 10 }}>
@@ -250,26 +253,26 @@ useEffect(() => {
                 )}
               </View>
             ) : (
-              <Text style={styles.linkText}>{loading ? 'Loading…' : 'QR not available yet'}</Text>
+              <Text style={[styles.linkText, nativeDark && { color: theme.textSecondary }]}>{loading ? 'Loading…' : 'QR not available yet'}</Text>
             )}
           </View>
         </View>
 
         </View>
   <View style={Platform.OS === 'web' ? { flex: 1 } : null}>
-    <Text style={styles.sectionTitle}>Rank & Bonus</Text>
-        <View style={styles.tierBox}>
+    <Text style={[styles.sectionTitle, nativeDark && { color: theme.text }]}>Rank & Bonus</Text>
+        <View style={[styles.tierBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {(summary?.tiers || UserStore.getReferralTiers()).map((tier) => (
-            <View key={tier.rank} style={styles.tierRow}>
-              <Text style={styles.tierRank}>{tier.rank}</Text>
-              <Text style={styles.tierMeta}>{tier.min} referrals</Text>
+            <View key={tier.rank} style={[styles.tierRow, nativeDark && { borderBottomColor: theme.border }]}>
+              <Text style={[styles.tierRank, nativeDark && { color: theme.text }]}>{tier.rank}</Text>
+              <Text style={[styles.tierMeta, nativeDark && { color: theme.textSecondary }]}>{tier.min} referrals</Text>
               <Text style={styles.tierBonus}>Rs. {tier.bonus}</Text>
             </View>
           ))}
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Share via</Text>
+      <Text style={[styles.sectionTitle, nativeDark && { color: theme.text }]}>Share via</Text>
         {(() => {
           const [primary, ...others] = PLATFORMS;
           return (
@@ -292,7 +295,7 @@ useEffect(() => {
                 {others.map((p) => (
                   <TouchableOpacity
                     key={p.id}
-                    style={styles.platformCard}
+                    style={[styles.platformCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
                     onPress={() => handleShare(p)}
                     activeOpacity={0.75}
                     accessibilityRole="button"
@@ -301,7 +304,7 @@ useEffect(() => {
                     <View style={[styles.iconCircle, { backgroundColor: p.bg }]}>
                       <Ionicons name={p.icon} size={24} color={p.color} />
                     </View>
-                    <Text style={styles.platformLabel} numberOfLines={1}>{p.label}</Text>
+                    <Text style={[styles.platformLabel, nativeDark && { color: theme.text }]} numberOfLines={1}>{p.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>

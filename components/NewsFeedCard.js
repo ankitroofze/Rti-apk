@@ -121,6 +121,8 @@ function CommentItem({
   depth = 0,
   mentionNames = [],
 }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const isCurrentUser = Boolean(
     comment.is_mine ||
     (currentUserId != null && comment.author_id && String(comment.author_id) === String(currentUserId)) ||
@@ -150,7 +152,7 @@ function CommentItem({
         {isEditing ? (
           <View style={styles.commentEditContainer}>
             <TextInput
-              style={styles.commentEditInput}
+              style={[styles.commentEditInput, nativeDark && { backgroundColor: theme.inputBg, color: theme.text, borderColor: theme.border }]}
               value={editingCommentText}
               onChangeText={onEditingTextChange}
               multiline
@@ -168,8 +170,8 @@ function CommentItem({
             </View>
           </View>
         ) : (
-          <View style={styles.commentBubble}>
-            <NameWithTick name={comment.author} show={Boolean(comment.author_has_blue_tick)} style={styles.commentAuthor} badgeSize={13} />
+          <View style={[styles.commentBubble, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+            <NameWithTick name={comment.author} show={Boolean(comment.author_has_blue_tick)} style={[styles.commentAuthor, nativeDark && { color: theme.text }]} badgeSize={13} />
             {(() => {
               // 🐞 FIX: sub-comment par reply karne par uska @naam dikhe — leading @mention highlight hota hai
               const fullText = String(comment.text || '');
@@ -178,16 +180,16 @@ function CommentItem({
                   .find((n) => fullText.toLowerCase().startsWith(`@${n}`.toLowerCase()));
                 if (hit) {
                   return (
-                    <Text style={styles.commentText}>
+                    <Text style={[styles.commentText, nativeDark && { color: theme.text }]}>
                       <Text style={{ color: '#ea580c', fontWeight: '700' }}>{fullText.slice(0, hit.length + 1)}</Text>
                       {fullText.slice(hit.length + 1)}
                     </Text>
                   );
                 }
               }
-              return <Text style={styles.commentText}>{fullText}</Text>;
+              return <Text style={[styles.commentText, nativeDark && { color: theme.text }]}>{fullText}</Text>;
             })()}
-            <Text style={styles.commentTime}>{comment.time}{comment.edited_at ? ' • Edited' : ''}</Text>
+            <Text style={[styles.commentTime, nativeDark && { color: theme.textSecondary }]}>{comment.time}{comment.edited_at ? ' • Edited' : ''}</Text>
           </View>
         )}
 
@@ -195,17 +197,17 @@ function CommentItem({
           <View style={styles.commentActions}>
             <TouchableOpacity style={styles.commentActionBtn} onPress={() => onLike(comment.id)} activeOpacity={0.8}>
               <Ionicons name={isLiked ? 'heart' : 'heart-outline'} size={14} color={isLiked ? '#e11d48' : '#64748b'} />
-              <Text style={[styles.commentActionText, isLiked && styles.commentActionTextLiked]}>
+              <Text style={[styles.commentActionText, nativeDark && { color: theme.textSecondary }, isLiked && styles.commentActionTextLiked]}>
                 {comment.likes || 0}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.commentActionBtn} onPress={() => onReply(comment.id)} activeOpacity={0.8}>
-              <Text style={styles.commentActionText}>Reply</Text>
+              <Text style={[styles.commentActionText, nativeDark && { color: theme.textSecondary }]}>Reply</Text>
             </TouchableOpacity>
             {isCurrentUser ? (
               <>
                 <TouchableOpacity style={styles.commentActionBtn} onPress={() => onEdit(comment.id, comment.text)} activeOpacity={0.8}>
-                  <Text style={styles.commentActionText}>Edit</Text>
+                  <Text style={[styles.commentActionText, nativeDark && { color: theme.textSecondary }]}>Edit</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.commentActionBtn} onPress={() => onDelete(comment.id)} activeOpacity={0.8}>
                   <Text style={[styles.commentActionText, styles.commentDeleteText]}>Delete</Text>
@@ -218,7 +220,7 @@ function CommentItem({
         {isReplying ? (
           <View style={styles.commentReplyForm}>
             <TextInput
-              style={styles.commentReplyInput}
+              style={[styles.commentReplyInput, nativeDark && { backgroundColor: theme.inputBg, color: theme.text, borderColor: theme.border }]}
               value={replyText}
               onChangeText={onReplyTextChange}
               placeholder="Write a reply..."
@@ -233,7 +235,7 @@ function CommentItem({
                 <Text style={styles.commentReplyBtnText}>Reply</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.commentReplyBtn, styles.commentCancelBtn]} onPress={onCancelReply} activeOpacity={0.8}>
-                <Text style={styles.commentCancelBtnText}>Cancel</Text>
+                <Text style={[styles.commentCancelBtnText, nativeDark && { color: theme.textSecondary }]} >Cancel</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -247,7 +249,7 @@ function CommentItem({
               activeOpacity={0.8}
             >
               <View style={styles.commentRepliesLine} />
-              <Text style={styles.commentRepliesToggleText}>
+              <Text style={[styles.commentRepliesToggleText, nativeDark && { color: theme.textSecondary }]}>
                 {areRepliesExpanded
                   ? 'Hide replies'
                   : `View ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`}
@@ -2173,8 +2175,8 @@ const handleLike = async () => {
                     <Text style={styles.commentPreviewAvatarText}>{String(c.author || 'U').charAt(0).toUpperCase()}</Text>
                   </View>
                 )}
-                <Text style={styles.commentPreviewText} numberOfLines={2}>
-                  <Text style={styles.commentPreviewAuthor}>{c.author} </Text>{c.text}
+                <Text style={[styles.commentPreviewText, nativeDark && { color: theme.textSecondary }]} numberOfLines={2}>
+                  <Text style={[styles.commentPreviewAuthor, nativeDark && { color: theme.text }]}>{c.author} </Text>{c.text}
                 </Text>
               </View>
             ))}

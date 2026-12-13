@@ -13,6 +13,7 @@ import { useToast } from '../components/ui/ToastProvider';
 import Text from '../components/RobotoText';
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Design Tokens ───
 const C = {
@@ -38,17 +39,17 @@ const SAFE_TOP = Platform.OS === 'android'
   : 54;
 
 // ── Credit Meter ───────────────────────────────────────────────────────────────
-function CreditMeter({ credits, total = 20 }) {
+function CreditMeter({ credits, total = 20, nativeDark, theme }) {
   const pct = Math.min(100, Math.round((credits / total) * 100));
   const color = credits === 0 ? C.red : credits <= 3 ? '#dc2626' : C.orange;
   return (
-    <View style={cm.wrap}>
+    <View style={[cm.wrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={cm.topRow}>
         <View style={cm.left}>
-          <Text style={cm.label}>Ad Credits</Text>
+          <Text style={[cm.label, nativeDark && { color: theme.textSecondary }]}>Ad Credits</Text>
           <View style={cm.countRow}>
             <Text style={[cm.count, { color }]}>{credits}</Text>
-            <Text style={cm.countSub}> remaining</Text>
+            <Text style={[cm.countSub, nativeDark && { color: theme.textSecondary }]}> remaining</Text>
           </View>
         </View>
         <View style={[cm.badge, { backgroundColor: color + '18', borderColor: color + '44' }]}>
@@ -56,12 +57,12 @@ function CreditMeter({ credits, total = 20 }) {
           <Text style={[cm.badgeText, { color }]}>{pct}% left</Text>
         </View>
       </View>
-      <View style={cm.bar}>
+      <View style={[cm.bar, nativeDark && { backgroundColor: theme.inputBg }]}>
         <View style={[cm.fill, { width: `${pct}%`, backgroundColor: color }]} />
       </View>
       <View style={cm.hint}>
-        <Ionicons name="information-circle-outline" size={12} color={C.textSub} />
-        <Text style={cm.hintText}>1 credit per post · 1 credit per edit</Text>
+        <Ionicons name="information-circle-outline" size={12} color={nativeDark ? theme.textSecondary : C.textSub} />
+        <Text style={[cm.hintText, nativeDark && { color: theme.textSecondary }]}>1 credit per post · 1 credit per edit</Text>
       </View>
     </View>
   );
@@ -83,14 +84,14 @@ const cm = StyleSheet.create({
 });
 
 // ── Empty State ────────────────────────────────────────────────────────────────
-function EmptyAds({ onPost, hasCredits }) {
+function EmptyAds({ onPost, hasCredits, nativeDark, theme }) {
   return (
-    <View style={em.wrap}>
-      <View style={em.iconCircle}>
+    <View style={[em.wrap, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <View style={[em.iconCircle, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
         <Ionicons name="megaphone-outline" size={36} color={C.orange} />
       </View>
-      <Text style={em.title}>No Ads Yet</Text>
-      <Text style={em.sub}>
+      <Text style={[em.title, nativeDark && { color: theme.text }]}>No Ads Yet</Text>
+      <Text style={[em.sub, nativeDark && { color: theme.textSecondary }]}>
         {hasCredits
           ? 'You have credits! Post your first ad now.'
           : 'Buy a credit plan to start advertising.'}
@@ -134,7 +135,7 @@ const sb = StyleSheet.create({
 });
 
 // ── Ad Card ────────────────────────────────────────────────────────────────────
-function AdCard({ ad, onEdit, onDelete, isWeb, isWide }) {
+function AdCard({ ad, onEdit, onDelete, isWeb, isWide, nativeDark, theme }) {
   const date = ad.created_at
     ? new Date(ad.created_at).toLocaleDateString('en-IN')
     : '—';
@@ -156,7 +157,7 @@ function AdCard({ ad, onEdit, onDelete, isWeb, isWide }) {
   const coverImage = imageUrls[0] || '';
 
   return (
-    <View style={[ac.card, isWeb && ac.cardWeb, isWide && ac.cardWide]}>
+    <View style={[ac.card, isWeb && ac.cardWeb, isWide && ac.cardWide, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Cover image */}
       <View style={ac.cover}>
         {coverImage ? (
@@ -166,7 +167,7 @@ function AdCard({ ad, onEdit, onDelete, isWeb, isWide }) {
             <Ionicons name="play-circle" size={44} color="#fff" />
           </View>
         ) : (
-          <View style={ac.coverPlaceholder}>
+          <View style={[ac.coverPlaceholder, nativeDark && { backgroundColor: theme.inputBg }]}>
             <Ionicons name="megaphone-outline" size={34} color={C.orangeMid} />
           </View>
         )}
@@ -188,32 +189,32 @@ function AdCard({ ad, onEdit, onDelete, isWeb, isWide }) {
 
       {/* Body */}
       <View style={ac.body}>
-        <Text style={ac.title} numberOfLines={2}>{ad.title || 'Untitled Ad'}</Text>
-        <Text style={ac.desc} numberOfLines={2}>{ad.description || '—'}</Text>
+        <Text style={[ac.title, nativeDark && { color: theme.text }]} numberOfLines={2}>{ad.title || 'Untitled Ad'}</Text>
+        <Text style={[ac.desc, nativeDark && { color: theme.textSecondary }]} numberOfLines={2}>{ad.description || '—'}</Text>
 
         <View style={ac.chipRow}>
-          <View style={ac.chip}>
+          <View style={[ac.chip, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             <Ionicons name="time-outline" size={12} color={C.orange} />
-            <Text style={ac.chipText}>{updatedDate ? `Edited ${updatedDate}` : `Posted ${date}`}</Text>
+            <Text style={[ac.chipText, nativeDark && { color: theme.textSecondary }]}>{updatedDate ? `Edited ${updatedDate}` : `Posted ${date}`}</Text>
           </View>
           {startLabel ? (
-            <View style={ac.chip}>
+            <View style={[ac.chip, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="calendar-outline" size={12} color={C.orange} />
-              <Text style={ac.chipText}>Start {startLabel}</Text>
+              <Text style={[ac.chipText, nativeDark && { color: theme.textSecondary }]}>Start {startLabel}</Text>
             </View>
           ) : null}
           {endLabel ? (
-            <View style={ac.chip}>
+            <View style={[ac.chip, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="flag-outline" size={12} color={C.orange} />
-              <Text style={ac.chipText}>End {endLabel}</Text>
+              <Text style={[ac.chipText, nativeDark && { color: theme.textSecondary }]}>End {endLabel}</Text>
             </View>
           ) : null}
         </View>
 
         {ad.redirect ? (
-          <View style={ac.redirectRow}>
+          <View style={[ac.redirectRow, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             <Ionicons name="link-outline" size={13} color={C.orange} />
-            <Text style={ac.redirectText} numberOfLines={1}>
+            <Text style={[ac.redirectText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>
               Redirect: <Text style={{ fontWeight: '700', color: C.orangeDark }}>{ad.redirect}</Text>
             </Text>
           </View>
@@ -277,6 +278,8 @@ const ac = StyleSheet.create({
 
 // ── Main Screen ────────────────────────────────────────────────────────────────
 function MyAdsScreen__Inner({ navigation }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast } = useToast();
   const [credits, setCredits]   = useState(0);
   const [ads, setAds]           = useState([]);
@@ -509,7 +512,7 @@ function MyAdsScreen__Inner({ navigation }) {
 
   // ── MOBILE LAYOUT ───────────────────────────────────────────────────────────
   return (
-    <View style={s.root}>
+    <View style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]}>
 
       {/* Header — profile-red image */}
       <ModuleMobileHeader
@@ -528,18 +531,18 @@ function MyAdsScreen__Inner({ navigation }) {
         )}
       />
 
-      <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[s.scroll, nativeDark && { backgroundColor: theme.pageBg }]} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
 
         {/* Credit Meter */}
-        <CreditMeter credits={credits} total={adPlan?.credits || 20} />
+        <CreditMeter credits={credits} total={adPlan?.credits || 20} nativeDark={nativeDark} theme={theme} />
 
         {/* Plan Info */}
         {adPlan && (
-          <View style={s.planCard}>
+          <View style={[s.planCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={s.planLeft}>
-             <Text style={s.planLabel}>Current Plan</Text>
-              <Text style={s.planName}>{adPlan.plan_name}</Text>
-              <Text style={s.planMeta}>{adPlan.credits} credits purchased · ₹{adPlan.price}{adPlan.purchased_at ? ' · Purchased ' + new Date(adPlan.purchased_at).toLocaleDateString('en-IN') : ''}</Text>
+             <Text style={[s.planLabel, nativeDark && { color: theme.textSecondary }]}>Current Plan</Text>
+              <Text style={[s.planName, nativeDark && { color: theme.text }]}>{adPlan.plan_name}</Text>
+              <Text style={[s.planMeta, nativeDark && { color: theme.textSecondary }]}>{adPlan.credits} credits purchased · ₹{adPlan.price}{adPlan.purchased_at ? ' · Purchased ' + new Date(adPlan.purchased_at).toLocaleDateString('en-IN') : ''}</Text>
             </View>
             <TouchableOpacity
               style={s.upgradePill}
@@ -553,11 +556,11 @@ function MyAdsScreen__Inner({ navigation }) {
 
         {/* Ads List */}
         <View style={s.adsSection}>
-        <Text style={s.sectionTitle}>Your Ads · {ads.length} advertisements posted</Text>
+        <Text style={[s.sectionTitle, nativeDark && { color: theme.text }]}>Your Ads · {ads.length} advertisements posted</Text>
           {loading ? (
-            <Text style={s.loadingText}>Loading...</Text>
+            <Text style={[s.loadingText, nativeDark && { color: theme.textSecondary }]}>Loading...</Text>
           ) : ads.length === 0 ? (
-            <EmptyAds onPost={handlePostAd} hasCredits={credits > 0} />
+            <EmptyAds onPost={handlePostAd} hasCredits={credits > 0} nativeDark={nativeDark} theme={theme} />
           ) : (
             ads.map(ad => (
               <AdCard
@@ -566,6 +569,8 @@ function MyAdsScreen__Inner({ navigation }) {
                 onEdit={handleEdit}
                 onDelete={handleDelete}
                 isWeb={false}
+                nativeDark={nativeDark}
+                theme={theme}
               />
             ))
           )}
@@ -575,10 +580,10 @@ function MyAdsScreen__Inner({ navigation }) {
       </ScrollView>
 
       {/* Fixed Bottom Post Button */}
-      <View style={s.bottomBar}>
+      <View style={[s.bottomBar, nativeDark && { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
         <View style={s.bottomLeft}>
-          <Ionicons name="flash" size={16} color={credits <= 0 ? C.textSub : C.orange} />
-          <Text style={[s.bottomCredits, credits <= 0 && { color: C.textSub }]}>
+          <Ionicons name="flash" size={16} color={credits <= 0 ? (nativeDark ? theme.textMuted : C.textSub) : C.orange} />
+          <Text style={[s.bottomCredits, nativeDark && { color: theme.text }, credits <= 0 && { color: nativeDark ? theme.textMuted : C.textSub }]}>
             {credits} credits left
           </Text>
         </View>

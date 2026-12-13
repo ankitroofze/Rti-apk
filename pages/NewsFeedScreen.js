@@ -232,21 +232,21 @@ function SponsoredAdCard({ ad, navigation }) {
 }
 
 // ─── FilterChip ────────────────────────────────────────────────────
-const FilterChip = ({ label, active, onPress }) => (
+const FilterChip = ({ label, active, onPress, nativeDark = false, theme }) => (
   <TouchableOpacity onPress={onPress} activeOpacity={0.75}>
     {active ? (
       <LinearGradient colors={['#450A0A', '#B91C1C', '#7F1D1D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.filterChip}>
         <Text style={styles.filterChipTextActive}>{label}</Text>
       </LinearGradient>
     ) : (
-      <View style={styles.filterChip}>
-        <Text style={styles.filterChipText}>{label}</Text>
+      <View style={[styles.filterChip, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+        <Text style={[styles.filterChipText, nativeDark && { color: theme.textSecondary }]}>{label}</Text>
       </View>
     )}
   </TouchableOpacity>
 );
 // ─── FilterDropdown ────────────────────────────────────────────────
-const FilterDropdown = ({ label, value, options, onSelect, searchable = true, disabled = false, emptyText = 'No data found' }) => {
+const FilterDropdown = ({ label, value, options, onSelect, searchable = true, disabled = false, emptyText = 'No data found', nativeDark = false, theme }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const isActive = value && value !== 'All';
@@ -255,7 +255,7 @@ const FilterDropdown = ({ label, value, options, onSelect, searchable = true, di
   const content = (
     <>
       <Text
-        style={[styles.dropdownBtnText, isActive && styles.dropdownBtnTextActive, disabled && { color: C.neutral400 }]}
+        style={[styles.dropdownBtnText, nativeDark && { color: theme.text }, isActive && styles.dropdownBtnTextActive, disabled && { color: nativeDark ? theme.textMuted : C.neutral400 }]}
         numberOfLines={1}
       >
         {disabled ? label : (value || label)}
@@ -263,7 +263,7 @@ const FilterDropdown = ({ label, value, options, onSelect, searchable = true, di
       <Feather
         name={open ? 'chevron-up' : 'chevron-down'}
         size={13}
-        color={isActive ? C.white : C.textSub}
+        color={isActive ? C.white : (nativeDark ? theme.textSecondary : C.textSub)}
       />
     </>
   );
@@ -278,41 +278,41 @@ const FilterDropdown = ({ label, value, options, onSelect, searchable = true, di
             {content}
           </LinearGradient>
         ) : (
-          <View style={[styles.dropdownBtn, disabled && { backgroundColor: '#F3F4F6' }]}>{content}</View>
+          <View style={[styles.dropdownBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, disabled && { backgroundColor: nativeDark ? theme.pageBg : '#F3F4F6' }]}>{content}</View>
         )}
       </TouchableOpacity>
       {open && !disabled ? (
-        <View style={[styles.dropdownList, darkCardStyle]}>
+        <View style={[styles.dropdownList, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {searchable ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 8, paddingHorizontal: 10, height: 38, borderWidth: 1, borderColor: C.border, borderRadius: 10, backgroundColor: '#FAFAFA' }}>
-              <Feather name="search" size={14} color={C.neutral400} />
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 8, paddingHorizontal: 10, height: 38, borderWidth: 1, borderColor: C.border, borderRadius: 10, backgroundColor: '#FAFAFA' }, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+              <Feather name="search" size={14} color={nativeDark ? theme.textSecondary : C.neutral400} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
                 placeholder={`Search ${String(label).replace(/^Select\s+/i, '').toLowerCase()}...`}
                 placeholderTextColor={C.neutral400}
-                style={[{ flex: 1, fontSize: 13, color: C.textBody, paddingVertical: 0 }, styles.noOutline, darkInputStyle]}
+                style={[{ flex: 1, fontSize: 13, color: C.textBody, paddingVertical: 0 }, styles.noOutline, nativeDark && { color: theme.text }]}
               />
               {query ? (
                 <TouchableOpacity onPress={() => setQuery('')}>
-                  <Feather name="x" size={14} color={C.neutral400} />
+                  <Feather name="x" size={14} color={nativeDark ? theme.textSecondary : C.neutral400} />
                 </TouchableOpacity>
               ) : null}
             </View>
           ) : null}
           <ScrollView style={styles.dropdownScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {shown.length === 0 ? (
-              <Text style={{ fontSize: 13, color: C.neutral400, paddingHorizontal: 14, paddingVertical: 12 }}>
+              <Text style={[{ fontSize: 13, color: C.neutral400, paddingHorizontal: 14, paddingVertical: 12 }, nativeDark && { color: theme.textSecondary }]}>
                 {options.length === 0 ? emptyText : 'No results found'}
               </Text>
             ) : null}
             {shown.map((opt) => (
               <TouchableOpacity
                 key={opt}
-                style={[styles.dropdownItem, value === opt && styles.dropdownItemActive]}
+                style={[styles.dropdownItem, nativeDark && { borderBottomColor: theme.border }, value === opt && (nativeDark ? { backgroundColor: theme.inputBg } : styles.dropdownItemActive)]}
                 onPress={() => { onSelect(opt); setOpen(false); setQuery(''); }}
               >
-                <Text style={[styles.dropdownItemText, value === opt && styles.dropdownItemTextActive]}>
+                <Text style={[styles.dropdownItemText, nativeDark && { color: theme.text }, value === opt && { color: C.primary, fontFamily: FONT.bold }]}>
                   {opt}
                 </Text>
                 {value === opt ? <Feather name="check" size={14} color={C.primary} /> : null}
@@ -1611,7 +1611,7 @@ const handleLike = async (item) => {
                   <Feather name="map-pin" size={13} color={C.primary} />
                   <Text style={[styles.filterLabel, darkTextStyle]}>State</Text>
                 </View>
-                <FilterDropdown label="Select State" value={filterState} options={stateOptions} onSelect={(v) => { setFilterState(v); setFilterDistrict(''); setFilterTaluka(''); }} />
+                <FilterDropdown label="Select State" value={filterState} options={stateOptions} onSelect={(v) => { setFilterState(v); setFilterDistrict(''); setFilterTaluka(''); }} nativeDark={nativeDark} theme={theme} />
               </View>
               <View style={styles.filterGroup}>
                 <View style={styles.filterLabelRow}>
@@ -1625,6 +1625,8 @@ const handleLike = async (item) => {
                   options={filterState && filterState !== 'All' ? ['All', ...getDistricts(filterState)] : []}
                   disabled={!filterState || filterState === 'All'}
                   onSelect={(v) => { setFilterDistrict(v === 'All' ? '' : v); setFilterTaluka(''); }}
+                  nativeDark={nativeDark}
+                  theme={theme}
                 />
               </View>
               <View style={styles.filterGroup}>
@@ -1639,6 +1641,8 @@ const handleLike = async (item) => {
                   disabled={!filterDistrict}
                   emptyText="No taluka found"
                   onSelect={(v) => setFilterTaluka(v === 'All' ? '' : v)}
+                  nativeDark={nativeDark}
+                  theme={theme}
                 />
               </View>
               <View style={styles.filterGroup}>
@@ -1648,7 +1652,7 @@ const handleLike = async (item) => {
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chipsRow}>
-                    {REPORT_TYPES.map((rt) => <FilterChip key={rt} label={rt} active={filterReportType === rt} onPress={() => setFilterReportType(rt)} />)}
+                    {REPORT_TYPES.map((rt) => <FilterChip key={rt} label={rt} active={filterReportType === rt} onPress={() => setFilterReportType(rt)} nativeDark={nativeDark} theme={theme} />)}
                   </View>
                 </ScrollView>
               </View>
@@ -1659,7 +1663,7 @@ const handleLike = async (item) => {
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chipsRow}>
-                    {ROLE_TYPES.map((rt) => <FilterChip key={rt} label={rt} active={filterRoleType === rt} onPress={() => setFilterRoleType(rt)} />)}
+                    {ROLE_TYPES.map((rt) => <FilterChip key={rt} label={rt} active={filterRoleType === rt} onPress={() => setFilterRoleType(rt)} nativeDark={nativeDark} theme={theme} />)}
                   </View>
                 </ScrollView>
               </View>
@@ -1694,9 +1698,9 @@ const handleLike = async (item) => {
                 </LinearGradient>
 
                 <View style={styles.newsTopRow}>
-                  <Text style={styles.newsDate}>{formatNewsDate(item.date)}</Text>
+                  <Text style={[styles.newsDate, darkTextStyle]}>{formatNewsDate(item.date)}</Text>
                   <TouchableOpacity onPress={() => handleEdit(item)}>
-                    <Feather name="edit-2" size={14} color={C.textSub} />
+                    <Feather name="edit-2" size={14} color={nativeDark ? theme.textSecondary : C.textSub} />
                   </TouchableOpacity>
                 </View>
 
@@ -1731,7 +1735,7 @@ const handleLike = async (item) => {
                   <TouchableOpacity style={styles.authorAvatarBtn} onPress={() => openAuthorProfile(item)} activeOpacity={0.8}>
                     <ProfileAvatar uri={item.author_profile_image} size={34} style={styles.authorAvatar} />
                   </TouchableOpacity>
-                  <Text style={styles.authorName}>{item.author_name || 'RTI News'}</Text>
+                  <Text style={[styles.authorName, darkTextStyle]}>{item.author_name || 'RTI News'}</Text>
                   {Boolean(
                     (currentUserEmail &&
                       String(item.createdBy || item.created_by || '').trim().toLowerCase() === currentUserEmail &&
@@ -1785,8 +1789,8 @@ const handleLike = async (item) => {
                   )}
                 </View>
 
-                <Text style={styles.newsTitle}>{item.title}</Text>
-                {item.subtitle ? <Text style={styles.newsSubtitle}>{item.subtitle}</Text> : null}
+                <Text style={[styles.newsTitle, darkTextStyle]}>{item.title}</Text>
+                {item.subtitle ? <Text style={[styles.newsSubtitle, nativeDark && { color: theme.textSecondary }]}>{item.subtitle}</Text> : null}
 
                 {(() => {
                   const fullText = item.description || item.subtitle || 'No description added.';
@@ -1795,28 +1799,28 @@ const handleLike = async (item) => {
                   const isExpanded = !!expandedItems[item.id];
                   return (
                     <View style={styles.newsDescriptionWrap}>
-                      <Text style={styles.newsDescription}>{isExpanded ? fullText : shortText}</Text>
+                      <Text style={[styles.newsDescription, darkTextStyle]}>{isExpanded ? fullText : shortText}</Text>
                       {hasDescription ? (
                         <TouchableOpacity style={styles.moreBtn} onPress={() => toggleExpanded(item.id)}>
                           <Text style={styles.moreBtnText}>{isExpanded ? 'Less' : 'More'}</Text>
                         </TouchableOpacity>
                       ) : null}
                       {isExpanded ? (
-                        <View style={styles.reportDetailsBox}>
-                          <Text style={styles.reportDetailsTitle}>Report Details</Text>
-                          <Text style={styles.reportDetailLine}>
-                            <Text style={styles.reportDetailLabel}>Title: </Text>
-                            <Text style={styles.reportDetailValue}>{item.title || 'N/A'}</Text>
+                        <View style={[styles.reportDetailsBox, nativeDark && { backgroundColor: theme.inputBg }]}>
+                          <Text style={[styles.reportDetailsTitle, darkTextStyle]}>Report Details</Text>
+                          <Text style={[styles.reportDetailLine, darkTextStyle]}>
+                            <Text style={[styles.reportDetailLabel, darkTextStyle]}>Title: </Text>
+                            <Text style={[styles.reportDetailValue, darkTextStyle]}>{item.title || 'N/A'}</Text>
                           </Text>
                           {item.subtitle ? (
-                            <Text style={styles.reportDetailLine}>
-                              <Text style={styles.reportDetailLabel}>Sub Title: </Text>
-                              <Text style={styles.reportDetailValue}>{item.subtitle}</Text>
+                            <Text style={[styles.reportDetailLine, darkTextStyle]}>
+                              <Text style={[styles.reportDetailLabel, darkTextStyle]}>Sub Title: </Text>
+                              <Text style={[styles.reportDetailValue, darkTextStyle]}>{item.subtitle}</Text>
                             </Text>
                           ) : null}
-                          <Text style={styles.reportDetailLine}>
-                            <Text style={styles.reportDetailLabel}>Description: </Text>
-                            <Text style={styles.reportDetailValue}>{fullText}</Text>
+                          <Text style={[styles.reportDetailLine, darkTextStyle]}>
+                            <Text style={[styles.reportDetailLabel, darkTextStyle]}>Description: </Text>
+                            <Text style={[styles.reportDetailValue, darkTextStyle]}>{fullText}</Text>
                           </Text>
                         </View>
                       ) : null}
@@ -1890,11 +1894,11 @@ const handleLike = async (item) => {
                 })()}
 
                 {item.file ? (
-                  <View style={styles.fileInfoBox}>
-                    <Text style={styles.mediaLabel}>Upload File</Text>
+                  <View style={[styles.fileInfoBox, nativeDark && { backgroundColor: theme.inputBg }]}>
+                    <Text style={[styles.mediaLabel, darkTextStyle]}>Upload File</Text>
                     <View style={styles.fileRow}>
                       <Feather name="file-text" size={14} color={C.primary} />
-                      <Text style={styles.fileName} numberOfLines={1}>{item.file.name || 'Attachment'}</Text>
+                      <Text style={[styles.fileName, darkTextStyle]} numberOfLines={1}>{item.file.name || 'Attachment'}</Text>
                       <TouchableOpacity style={styles.fileOpenBtn} onPress={() => handleOpenFile(item.file)}>
                         <Feather name="external-link" size={13} color={C.primary} />
                         <Text style={styles.fileOpenText}>Open</Text>

@@ -997,7 +997,7 @@ export default function WithdrawScreen({ navigation }) {
               <Text style={[FS.labelText, nativeDark && { color: theme.text }]}>1. Enter Withdrawal Amount</Text>
               <Text style={FS.required}> *</Text>
             </View>
-            <Text style={FS.subtitle}>
+            <Text style={[FS.subtitle, nativeDark && { color: theme.textSecondary }]}>
               Available balance: ₹{withdrawData.available_balance}
             </Text>
             <TextInput onSubmitEditing={handleSubmit}
@@ -1014,7 +1014,7 @@ export default function WithdrawScreen({ navigation }) {
               <View style={[FS.checkBox, form.transferFull && FS.checkBoxActive]}>
                 {form.transferFull && <Feather name="check" size={11} color="#fff" />}
               </View>
-              <Text style={FS.checkLabel}>Transfer full amount</Text>
+              <Text style={[FS.checkLabel, nativeDark && { color: theme.text }]}>Transfer full amount</Text>
             </TouchableOpacity>
           </View>
 
@@ -1026,7 +1026,7 @@ export default function WithdrawScreen({ navigation }) {
             </View>
 
             <TouchableOpacity
-              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'bank' && FS.radioCardActive]}
+              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'bank' && (nativeDark ? { backgroundColor: theme.inputBg, borderColor: ORANGE } : FS.radioCardActive)]}
               onPress={() => { handleChange('payment_mode', 'bank'); setErrors({}); }}
             >
               <View>
@@ -1039,7 +1039,7 @@ export default function WithdrawScreen({ navigation }) {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'upi' && FS.radioCardActive]}
+              style={[FS.radioCard, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, form.payment_mode === 'upi' && (nativeDark ? { backgroundColor: theme.inputBg, borderColor: ORANGE } : FS.radioCardActive)]}
               onPress={() => { handleChange('payment_mode', 'upi'); setErrors({}); }}
             >
               <View>
