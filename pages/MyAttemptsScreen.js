@@ -203,15 +203,15 @@ const handleDownload = (item) => {
                 <View style={CertificationStyles.scoreRow}>
                   <Feather name="tag" size={13} color="#F97316" />
                   <Text style={[CertificationStyles.scoreText, nativeDark && { color: theme.textSecondary }]}>
-                    Type: <Text style={CertificationStyles.scoreBold}>{TYPE_LABEL[String(item.quiz_type || '').trim().toLowerCase()] || item.quiz_type || '—'}</Text>
+                    Type: <Text style={[CertificationStyles.scoreBold, nativeDark && { color: theme.text }]}>{TYPE_LABEL[String(item.quiz_type || '').trim().toLowerCase()] || item.quiz_type || '—'}</Text>
                   </Text>
                 </View>
 
                 {(item.percentage !== undefined && item.percentage !== null) && (
                   <View style={CertificationStyles.scoreRow}>
                     <Feather name="bar-chart-2" size={15} color="#F97316" />
-                    <Text style={CertificationStyles.scoreText}>
-                      Score: <Text style={CertificationStyles.scoreBold}>
+                    <Text style={[CertificationStyles.scoreText, nativeDark && { color: theme.textSecondary }]}>
+                      Score: <Text style={[CertificationStyles.scoreBold, nativeDark && { color: theme.text }]}>
                        {getScoreText(item).full}
                       </Text>
                     </Text>
@@ -221,8 +221,8 @@ const handleDownload = (item) => {
                 {item.issued_at ? (
                   <View style={CertificationStyles.scoreRow}>
                     <Feather name="calendar" size={13} color="#F97316" />
-                    <Text style={CertificationStyles.scoreText}>
-                      Date: <Text style={CertificationStyles.scoreBold}>
+                    <Text style={[CertificationStyles.scoreText, nativeDark && { color: theme.textSecondary }]}>
+                      Date: <Text style={[CertificationStyles.scoreBold, nativeDark && { color: theme.text }]}>
                         {new Date(item.issued_at).toLocaleDateString('en-IN')}
                       </Text>
                     </Text>
@@ -287,7 +287,7 @@ const handleDownload = (item) => {
               </View>
             ))
           ) : (
-            <Text style={CertificationStyles.emptyText}>
+            <Text style={[CertificationStyles.emptyText, nativeDark && { color: theme.textSecondary }]}>
            You have not attempted any quiz yet.
             </Text>
           )}

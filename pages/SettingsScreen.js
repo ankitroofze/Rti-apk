@@ -66,19 +66,19 @@ const dropStyles = StyleSheet.create({
   itemTextSelected: { color: '#2563eb', fontWeight: '700' },
 });
 
-function DropdownModal({ visible, title, items, selected, onSelect, onClose }) {
+function DropdownModal({ visible, title, items, selected, onSelect, onClose, nativeDark = false, theme }) {
   const [search, setSearch] = useState('');
   const filtered = items.filter(i => i.toLowerCase().includes(search.toLowerCase()));
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity style={dropStyles.overlay} activeOpacity={1} onPress={onClose} />
-      <View style={dropStyles.sheet}>
+      <View style={[dropStyles.sheet, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={dropStyles.handle} />
-        <Text style={dropStyles.title}>{title}</Text>
-        <View style={dropStyles.searchWrap}>
+        <Text style={[dropStyles.title, nativeDark && { color: theme.text }]}>{title}</Text>
+        <View style={[dropStyles.searchWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
           <Ionicons name="search-outline" size={16} color="#2563eb" />
           <TextInput
-            style={dropStyles.searchInput}
+            style={[dropStyles.searchInput, nativeDark && { color: theme.text }]}
             placeholder="Search..."
             placeholderTextColor="#94a3b8"
             value={search}
@@ -91,10 +91,10 @@ function DropdownModal({ visible, title, items, selected, onSelect, onClose }) {
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <TouchableOpacity
-              style={[dropStyles.item, selected === item && dropStyles.itemSelected]}
+              style={[dropStyles.item, selected === item && dropStyles.itemSelected, nativeDark && selected === item && { backgroundColor: theme.inputBg }]}
               onPress={() => { onSelect(item); onClose(); setSearch(''); }}
             >
-              <Text style={[dropStyles.itemText, selected === item && dropStyles.itemTextSelected]}>{item}</Text>
+              <Text style={[dropStyles.itemText, selected === item && dropStyles.itemTextSelected, nativeDark && { color: selected === item ? '#60a5fa' : theme.text }]}>{item}</Text>
               {selected === item && <Ionicons name="checkmark-circle" size={18} color="#2563eb" />}
             </TouchableOpacity>
           )}
@@ -515,15 +515,15 @@ export default function SettingsScreen({ navigation }) {
 
       {/* Modals */}
       <DropdownModal visible={languageModal} title="Select Language" items={languageItems}
-        selected={currentLanguageItem} onSelect={handleLanguageSelect} onClose={() => setLanguageModal(false)} />
+        selected={currentLanguageItem} onSelect={handleLanguageSelect} onClose={() => setLanguageModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={stateModal}    title="Select State"    items={INDIAN_STATES}
-        selected={locState}    onSelect={handleStateChange}    onClose={() => setStateModal(false)} />
+        selected={locState}    onSelect={handleStateChange}    onClose={() => setStateModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={districtModal} title="Select District" items={districtList}
-        selected={locDistrict} onSelect={handleDistrictChange} onClose={() => setDistrictModal(false)} />
+        selected={locDistrict} onSelect={handleDistrictChange} onClose={() => setDistrictModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={talukaModal}   title="Select Taluka"   items={talukaList}
-       selected={locTaluka}   onSelect={handleTalukaChange}    onClose={() => setTalukaModal(false)} />
+       selected={locTaluka}   onSelect={handleTalukaChange}    onClose={() => setTalukaModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={villageModal}  title="Select Village"  items={villageList}
-        selected={locVillage}  onSelect={setLocVillage}         onClose={() => setVillageModal(false)} />
+        selected={locVillage}  onSelect={setLocVillage}         onClose={() => setVillageModal(false)} nativeDark={nativeDark} theme={theme} />
       <AppNavbar navigation={navigation} activeScreen="Settings" hideTopHeader={true} />
     </View>
     </SafeAreaView>

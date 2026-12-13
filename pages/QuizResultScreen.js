@@ -13,9 +13,12 @@ import { useToast } from '../components/ui/ToastProvider';
 import { UserStore } from '../store/UserStore';
 import QuizResultStyles from '../styles/QuizResultStyles';
 import { getQuizResultTier, getScoreText } from '../utils/quizResultLogic';
+import { useTheme } from '../contexts/ThemeContext';
 
 export default function QuizResultScreen({ navigation, route }) {
   const { showToast } = useToast();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   
   const { result } = route.params || {};
 console.log('QUIZ RESULT DATA:', JSON.stringify(result));
@@ -143,8 +146,8 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
   );
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={Platform.OS === 'web' ? ['top'] : []}>
-    <View style={QuizResultStyles.root}>
+    <SafeAreaView style={[{ flex: 1 }, nativeDark && { backgroundColor: theme.pageBg }]} edges={Platform.OS === 'web' ? ['top'] : []}>
+    <View style={[QuizResultStyles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       {/* Custom Header with Back Button */}
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="Quiz Result" onBack={() => navigation.goBack()} />
@@ -165,7 +168,8 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
 )}
 
       <ScrollView
-        contentContainerStyle={QuizResultStyles.scrollContent}
+        style={nativeDark && { backgroundColor: theme.pageBg }}
+        contentContainerStyle={[QuizResultStyles.scrollContent, nativeDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Hero */}
@@ -175,7 +179,7 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
         </View>
 
         {/* Result Badge */}
-        <View style={QuizResultStyles.resultCard}>
+        <View style={[QuizResultStyles.resultCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={[QuizResultStyles.resultBadge, isPass ? QuizResultStyles.passBadge : QuizResultStyles.failBadge, { backgroundColor: resultTier.backgroundColor, borderColor: resultTier.color }]}>
             <Feather
               name={isPass ? 'check-circle' : 'x-circle'}
@@ -188,8 +192,8 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
           </View>
 
           <View style={QuizResultStyles.infoRow}>
-            <Text style={QuizResultStyles.infoLabel}>Score</Text>
-            <Text style={QuizResultStyles.infoValue}>{scoreInfo.full}</Text>
+            <Text style={[QuizResultStyles.infoLabel, nativeDark && { color: theme.textSecondary }]}>Score</Text>
+            <Text style={[QuizResultStyles.infoValue, nativeDark && { color: theme.text }]}>{scoreInfo.full}</Text>
           </View>
           <View style={QuizResultStyles.infoRow}>
             <Text style={QuizResultStyles.infoLabel}>Status</Text>
@@ -201,7 +205,7 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
 
     {isPass && isExamResult ? (
           <>
-            <Text style={QuizResultStyles.certSectionLabel}>Your Certificate</Text>
+            <Text style={[QuizResultStyles.certSectionLabel, nativeDark && { color: theme.text }]}>Your Certificate</Text>
             <CertificateCard />
 
             <TouchableOpacity
@@ -230,9 +234,9 @@ console.log('QUIZ RESULT DATA:', JSON.stringify(result));
             ) : null}
           </>
       ) : (
-          <View style={QuizResultStyles.failMessageBox}>
+          <View style={[QuizResultStyles.failMessageBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Feather name="info" size={16} color="#dc2626" />
-            <Text style={QuizResultStyles.failMessageText}>
+            <Text style={[QuizResultStyles.failMessageText, nativeDark && { color: theme.textSecondary }]}>
               {isPass
                 ?'Certificates are issued only for Exam type. No certificate is given for Practice or Training.'
                 : 'Certificate is only issued for passing scores. Please retake the exam.'}

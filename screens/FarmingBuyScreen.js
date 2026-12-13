@@ -30,6 +30,7 @@ import ModuleWebHeader from '../components/Modulewebheader';
 import { isMobileWebDevice } from '../utils/webDevice';
 import Sidebar from '../components/Sidebar';
 import PriceRangeSlider from '../components/PriceRangeSlider';
+import { useTheme } from '../contexts/ThemeContext';
 
 // Hero / banner — full banner image, drop your file at assets/images/ecom-buy-h.jpeg
 
@@ -298,6 +299,8 @@ const InfoRow = ({ icon, label, value }) => {
 };
 
 const EnquiryFormModal = ({ product, onClose, onSaved }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { showToast } = useToast();
   const modalInsets = useSafeAreaInsets();
   const modalBottomPad = (modalInsets.bottom || (Platform.OS === 'android' ? 48 : 0)) + 8;
@@ -363,9 +366,9 @@ const EnquiryFormModal = ({ product, onClose, onSaved }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <Pressable style={[styles.detailSheet, { maxHeight: '82%', paddingBottom: modalBottomPad }]} onPress={() => {}}>
+        <Pressable style={[styles.detailSheet, { maxHeight: '82%', paddingBottom: modalBottomPad }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => {}}>
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Send Enquiry</Text>
+            <Text style={[styles.sheetTitle, nativeDark && { color: theme.text }]}>Send Enquiry</Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn} activeOpacity={0.8}>
               <Ionicons name="close" size={18} color="#64748b" />
             </TouchableOpacity>
@@ -375,19 +378,19 @@ const EnquiryFormModal = ({ product, onClose, onSaved }) => {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
           >
-            <View style={styles.productInfoBox}>
+            <View style={[styles.productInfoBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <View style={{width:36,height:36,borderRadius:10,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#fecaca'}}>
                 <Ionicons name="cube-outline" size={18} color="#dc2626" />
               </View>
               <View style={{flex:1}}>
                 <Text style={styles.productInfoLabel}>Product</Text>
-                <Text style={styles.productInfoValue}>{product.title}</Text>
+                <Text style={[styles.productInfoValue, nativeDark && { color: theme.text }]}>{product.title}</Text>
               </View>
             </View>
-            <Text style={styles.formLabel}>First Name</Text>
-            <View style={styles.inputWrap}>
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>First Name</Text>
+            <View style={[styles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="person-outline" size={16} color="#94a3b8" />
-              <TextInput onSubmitEditing={handleSubmit} style={styles.input} value={firstName} onChangeText={setFirstName} placeholder="Enter first name" placeholderTextColor="#94a3b8" />
+              <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={firstName} onChangeText={setFirstName} placeholder="Enter first name" placeholderTextColor="#94a3b8" />
             </View>
             <Text style={styles.formLabel}>Last Name</Text>
             <View style={styles.inputWrap}>
@@ -428,6 +431,8 @@ const EnquiryFormModal = ({ product, onClose, onSaved }) => {
 };
 
 export default function FarmingBuyScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   // ✅ Buy page sidebar ke bina, alag (standalone) page ki tarah khulta hai
   const redirectingToSidebar = false;
@@ -628,8 +633,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
   if (redirectingToSidebar) return null;
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+      <StatusBar barStyle={nativeDark ? 'light-content' : 'dark-content'} backgroundColor={nativeDark ? theme.pageBg : '#fff'} />
       {Platform.OS !== 'android' && <View style={{ height: insets.top, backgroundColor: '#fff' }} />}
 
       <View style={isWideWeb ? styles.pageRow : { flex: 1 }}>
@@ -653,8 +658,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
 ) : null}
 {/* White native header removed — red ModuleAndroidHeader hi use hota hai */}
       {/* Search row — header ke neeche, apni line me */}
-      <View style={styles.searchRow}>
-        <View style={[styles.searchWrap, { width: '100%' }, isWideWeb && styles.searchWrapWide]}>
+        <View style={[styles.searchRow, nativeDark && { backgroundColor: theme.pageBg }]}>
+        <View style={[styles.searchWrap, { width: '100%' }, isWideWeb && styles.searchWrapWide, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
           <Ionicons name="search-outline" size={18} color="#94a3b8" />
           <TextInput
             value={searchQuery}
@@ -662,7 +667,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
             placeholder="Search products, city or category..."
             placeholderTextColor="#94a3b8"
             returnKeyType="search"
-            style={[styles.searchInput, isWideWeb && styles.searchInputWide]}
+            style={[styles.searchInput, isWideWeb && styles.searchInputWide, nativeDark && { color: theme.text }]}
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Clear search">
@@ -673,8 +678,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
       </View>
 
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+        style={[styles.scroll, nativeDark && { backgroundColor: theme.pageBg }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }, nativeDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Category chips (Mobile only) ── */}
@@ -828,7 +833,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                   <TouchableOpacity
                     key={`${item.owner_email}-${item.id}`}
                     dataSet={Platform.OS === 'web' ? { rtiProductCard: '' } : undefined}
-                    style={[styles.card, isWideWeb && styles.cardWeb, compactCards && styles.cardCompact]}
+                    style={[styles.card, isWideWeb && styles.cardWeb, compactCards && styles.cardCompact, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
                     onPress={() => {
                       setSelectedImageIndex(0);
                       setSelectedProduct(item);
@@ -852,7 +857,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                         </View>
                       ) : null}
                     </View>
-                    <View style={[styles.cardBody, compactCards && styles.cardBodyCompact]}>
+                    <View style={[styles.cardBody, compactCards && styles.cardBodyCompact, nativeDark && { backgroundColor: theme.card }]}>
                       {item.sector ? (
                         <View style={[styles.categoryPill, compactCards && styles.categoryPillCompact]}>
                           <Text style={styles.categoryPillText}>
@@ -860,12 +865,12 @@ export default function FarmingBuyScreen({ navigation, route }) {
                           </Text>
                         </View>
                       ) : null}
-                      <Text style={[styles.cardTitle, compactCards && styles.cardTitleCompact]} numberOfLines={2}>{item.title}</Text>
-                      <Text style={[styles.cardDesc, compactCards && { fontSize: 11.5, lineHeight: 15 }]} numberOfLines={compactCards ? 1 : 2}>{item.description || 'No description added.'}</Text>
+                      <Text style={[styles.cardTitle, compactCards && styles.cardTitleCompact, nativeDark && { color: theme.text }]} numberOfLines={2}>{item.title}</Text>
+                      <Text style={[styles.cardDesc, compactCards && { fontSize: 11.5, lineHeight: 15 }, nativeDark && { color: theme.textSecondary }]} numberOfLines={compactCards ? 1 : 2}>{item.description || 'No description added.'}</Text>
                       {item.city ? (
                         <View style={styles.cardCityRow}>
                           <Ionicons name="location-outline" size={13} color="#64748b" />
-                          <Text style={styles.cardCityText} numberOfLines={1}>{item.city}</Text>
+                          <Text style={[styles.cardCityText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.city}</Text>
                         </View>
                       ) : null}
                       <Text style={[styles.cardPrice, compactCards && styles.cardPriceCompact]}>{money(item.price)}</Text>
@@ -896,8 +901,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
             ) : (
               <View style={styles.stateBox}>
                 <Ionicons name="basket-outline" size={28} color="#94a3b8" />
-                <Text style={styles.emptyTitle}>No products found</Text>
-                <Text style={styles.stateText}>Try changing your filters, or check back later for new listings.</Text>
+                <Text style={[styles.emptyTitle, nativeDark && { color: theme.text }]}>No products found</Text>
+                <Text style={[styles.stateText, nativeDark && { color: theme.textSecondary }]}>Try changing your filters, or check back later for new listings.</Text>
               </View>
             )}
           </View>
@@ -913,7 +918,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
         onRequestClose={() => setSelectedProduct(null)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setSelectedProduct(null)}>
-          <Pressable style={[styles.detailSheet, isWideModal && styles.detailSheetWide]} onPress={() => {}}>
+          <Pressable style={[styles.detailSheet, isWideModal && styles.detailSheetWide, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={() => {}}>
             {selectedProduct ? (
               <>
                 <TouchableOpacity
@@ -936,7 +941,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                     <View style={styles.modalWideRight}>
                   <View style={isWideModal ? styles.modalProductInfoWide : styles.modalProductInfo}>
                     <View style={styles.modalTitlePriceRow}>
-                      <Text style={styles.modalProductTitle}>{selectedProduct.title || 'Untitled Product'}</Text>
+                      <Text style={[styles.modalProductTitle, nativeDark && { color: theme.text }]}>{selectedProduct.title || 'Untitled Product'}</Text>
                       <View style={styles.modalPriceBadge}>
                         <Text style={styles.modalPriceText}>{money(selectedProduct.price)}</Text>
                       </View>
@@ -970,8 +975,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
                     </View>
                     {selectedProduct.description ? (
                       <View style={styles.modalDescSection}>
-                        <Text style={styles.modalSectionLabel}>Description</Text>
-                        <Text style={styles.modalDescText} numberOfLines={isWideModal ? 4 : undefined}>{selectedProduct.description}</Text>
+                        <Text style={[styles.modalSectionLabel, nativeDark && { color: theme.text }]}>Description</Text>
+                        <Text style={[styles.modalDescText, nativeDark && { color: theme.textSecondary }]} numberOfLines={isWideModal ? 4 : undefined}>{selectedProduct.description}</Text>
                       </View>
                     ) : null}
                     <View style={styles.modalInfoGrid}>

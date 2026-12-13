@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModuleWebHeader from '../components/Modulewebheader';
 import { useAutoT } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * SHURU DESIGN TOKENS (same family as EcomeSellScreen for consistency)
@@ -297,10 +298,12 @@ if (typeof document !== 'undefined') {
 
 function EcomeMobile({ navigation }) {
   const insets = useSafeAreaInsets();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+    <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
+      <StatusBar barStyle={nativeDark ? 'light-content' : 'dark-content'} backgroundColor={nativeDark ? theme.pageBg : '#fff'} />
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="Ecome (buy / sell)" subtitle="Buy, sell or rent e-commerce resources" onBack={() => navigation.goBack()} />
 ) : (
@@ -326,7 +329,8 @@ function EcomeMobile({ navigation }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 24 }]}
+        style={nativeDark && { backgroundColor: theme.pageBg }}
+        contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 24 }, nativeDark && { backgroundColor: theme.pageBg }]}
       >
         {/* Banner */}
         <View style={styles.banner}>
@@ -341,24 +345,24 @@ function EcomeMobile({ navigation }) {
 
      {/* My Ecommerce Subscription — red banner ke turant niche */}
         <TouchableOpacity
-          style={styles.mySubBtn}
+          style={[styles.mySubBtn, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           onPress={() => navigation.navigate('My Ecom Subscription')}
           activeOpacity={0.75}
         >
-          <Ionicons name="receipt-outline" size={18} color={SHURU.primary} />
-          <Text style={styles.mySubBtnText}>My Ecommerce Subscription</Text>
-          <Ionicons name="chevron-forward" size={18} color={SHURU.primary} />
+          <Ionicons name="receipt-outline" size={18} color={nativeDark ? '#fca5a5' : SHURU.primary} />
+          <Text style={[styles.mySubBtnText, nativeDark && { color: theme.text }]}>My Ecommerce Subscription</Text>
+          <Ionicons name="chevron-forward" size={18} color={nativeDark ? '#fca5a5' : SHURU.primary} />
         </TouchableOpacity>
 
         {/* Menu Items */}
-        <Text style={styles.sectionLabel}>What would you like to do?</Text>
+        <Text style={[styles.sectionLabel, nativeDark && { color: theme.textSecondary }]}>What would you like to do?</Text>
 
         {ECOME_MENU.map((item) => {
           const ic = ICON_STYLES[item.iconStyle];
           return (
             <TouchableOpacity
               key={item.id}
-              style={styles.menuItem}
+              style={[styles.menuItem, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
               onPress={() => openEcomeMenuItem(navigation, item)}
               activeOpacity={0.7}
             >
@@ -366,11 +370,11 @@ function EcomeMobile({ navigation }) {
                 <Ionicons name={item.icon} size={26} color={ic.color} />
               </View>
               <View style={styles.menuText}>
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                <Text style={styles.menuDesc}>{item.desc}</Text>
+              <Text style={[styles.menuLabel, nativeDark && { color: theme.text }]}>{item.label}</Text>
+              <Text style={[styles.menuDesc, nativeDark && { color: theme.textSecondary }]}>{item.desc}</Text>
               </View>
               <View style={styles.goBtn}>
-                <Ionicons name="chevron-forward" size={20} color={SHURU.primary} />
+                <Ionicons name="chevron-forward" size={20} color={nativeDark ? '#fca5a5' : SHURU.primary} />
               </View>
             </TouchableOpacity>
           );

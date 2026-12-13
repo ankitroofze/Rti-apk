@@ -299,6 +299,7 @@ export default function NotificationsScreen({ navigation }) {
           style={[styles.scrollView, nativeDark && { backgroundColor: theme.pageBg }]}
           contentContainerStyle={[
             styles.scrollContent,
+            nativeDark && { backgroundColor: theme.pageBg },
             Platform.OS === 'web' && { paddingHorizontal: 0, alignItems: 'stretch' },
             Platform.OS !== 'web' && { paddingBottom: 96 + insets.bottom },
           ]}
@@ -367,27 +368,27 @@ export default function NotificationsScreen({ navigation }) {
                   </Text>
                 </View>
                 <View style={styles.listHeaderActions}>
-                  <View style={styles.filterPill}>
+                  <View style={[styles.filterPill, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                     <Feather name="clock" size={13} color={C.accent} />
-                    <Text style={styles.filterPillText}>Latest First</Text>
+                    <Text style={[styles.filterPillText, darkText]}>Latest First</Text>
                   </View>
                   {notificationData.unreadCount > 0 ? (
                     <TouchableOpacity
-                      style={styles.markReadPill}
+                      style={[styles.markReadPill, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
                       onPress={handleMarkAllRead}
                       activeOpacity={0.8}
                     >
                       <Feather name="check-circle" size={13} color={C.accent} />
-                      <Text style={styles.markReadPillText}>Mark all as read</Text>
+                      <Text style={[styles.markReadPillText, darkText]}>Mark all as read</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
               </View>
 
               {loading && !sortedItems.length ? (
-                <View style={styles.stateCard}>
+                <View style={[styles.stateCard, darkSurface]}>
                   <Feather name="loader" size={18} color="#94a3b8" />
-                  <Text style={styles.loadingText}>Loading notifications...</Text>
+                  <Text style={[styles.loadingText, darkSecondary]}>Loading notifications...</Text>
                 </View>
               ) : sortedItems.length || notificationData.hasMore ? (
                 <View style={styles.notificationList}>
@@ -404,7 +405,7 @@ export default function NotificationsScreen({ navigation }) {
                           style={[
                             styles.notificationRow,
                             nativeDark && { backgroundColor: 'transparent', borderColor: theme.cardBorder },
-                            unread && styles.notificationRowUnread,
+                            unread && (nativeDark ? { backgroundColor: theme.inputBg } : styles.notificationRowUnread),
                             isLast && { borderBottomWidth: 0 },
                           ]}
                           activeOpacity={0.86}
@@ -466,13 +467,13 @@ export default function NotificationsScreen({ navigation }) {
                   })}
                   {notificationData.hasMore ? (
                     <TouchableOpacity
-                      style={[styles.markReadPill, { alignSelf: 'center', marginTop: 14 }]}
+                      style={[styles.markReadPill, { alignSelf: 'center', marginTop: 14 }, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
                       onPress={handleLoadMore}
                       disabled={loadingMore}
                       activeOpacity={0.8}
                     >
                       <Feather name="chevrons-down" size={14} color={C.accent} />
-                      <Text style={styles.markReadPillText}>{loadingMore ? 'Loading...' : 'Load more'}</Text>
+                      <Text style={[styles.markReadPillText, darkText]}>{loadingMore ? 'Loading...' : 'Load more'}</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -481,8 +482,8 @@ export default function NotificationsScreen({ navigation }) {
                   <View style={styles.emptyIconWrap}>
                     <Feather name="inbox" size={24} color={C.accent} />
                   </View>
-                  <Text style={styles.emptyTitle}>No notifications yet</Text>
-                  <Text style={styles.emptyText}>
+                  <Text style={[styles.emptyTitle, darkText]}>No notifications yet</Text>
+                  <Text style={[styles.emptyText, darkSecondary]}>
                     New updates will appear here when they arrive.
                   </Text>
                 </View>

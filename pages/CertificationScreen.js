@@ -354,33 +354,33 @@ const handleAttemptQuiz = useCallback((item) => {
 
                     {/* Metrics */}
         <View style={{ width: '100%', maxWidth: 1100, alignSelf: 'center', flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: '#FDF3F3', borderWidth: 1, borderColor: '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
+          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: nativeDark ? theme.card : '#FDF3F3', borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
             <View style={{ width: Platform.OS === 'web' ? 36 : 32, height: Platform.OS === 'web' ? 36 : 32, borderRadius: Platform.OS === 'web' ? 18 : 16, backgroundColor: '#FBC7C7', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Feather name="file-text" size={Platform.OS === 'web' ? 16 : 14} color="#dc2626" />
             </View>
             <View style={{ flex: isCompact ? 0 : 1, minWidth: 0, alignItems: isCompact ? 'center' : 'flex-start' }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111111' }}>{certData.totalAttempts}</Text>
-              <Text style={{ fontSize: 10, fontWeight: '700', color: '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Attempts</Text>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: nativeDark ? theme.text : '#111111' }}>{certData.totalAttempts}</Text>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: nativeDark ? theme.textSecondary : '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Attempts</Text>
             </View>
           </View>
 
-          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: '#F1FAF4', borderWidth: 1, borderColor: '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
+          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: nativeDark ? theme.card : '#F1FAF4', borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
             <View style={{ width: Platform.OS === 'web' ? 36 : 32, height: Platform.OS === 'web' ? 36 : 32, borderRadius: Platform.OS === 'web' ? 18 : 16, backgroundColor: '#A7E3BE', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Feather name="check" size={Platform.OS === 'web' ? 16 : 14} color="#15803D" />
             </View>
             <View style={{ flex: isCompact ? 0 : 1, minWidth: 0, alignItems: isCompact ? 'center' : 'flex-start' }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111111' }}>{certData.passedCount}</Text>
-              <Text style={{ fontSize: 10, fontWeight: '700', color: '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Passed</Text>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: nativeDark ? theme.text : '#111111' }}>{certData.passedCount}</Text>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: nativeDark ? theme.textSecondary : '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Passed</Text>
             </View>
           </View>
 
-          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: '#F1F6FE', borderWidth: 1, borderColor: '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
+          <View style={{ flex: 1, flexDirection: isCompact ? 'column' : 'row', alignItems: 'center', gap: isCompact ? 6 : 8, backgroundColor: nativeDark ? theme.card : '#F1F6FE', borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#EDE8E1', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 8, overflow: 'hidden' }}>
             <View style={{ width: Platform.OS === 'web' ? 36 : 32, height: Platform.OS === 'web' ? 36 : 32, borderRadius: Platform.OS === 'web' ? 18 : 16, backgroundColor: '#AFC9F5', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Feather name="download" size={Platform.OS === 'web' ? 16 : 14} color="#1D4ED8" />
             </View>
             <View style={{ flex: isCompact ? 0 : 1, minWidth: 0, alignItems: isCompact ? 'center' : 'flex-start' }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111111' }}>{certData.totalDownloads}</Text>
-              <Text style={{ fontSize: 10, fontWeight: '700', color: '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Downloads</Text>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: nativeDark ? theme.text : '#111111' }}>{certData.totalDownloads}</Text>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: nativeDark ? theme.textSecondary : '#888888', textTransform: 'uppercase', letterSpacing: 0.3 }} numberOfLines={1}>Downloads</Text>
             </View>
           </View>
         </View>
@@ -492,8 +492,8 @@ const handleAttemptQuiz = useCallback((item) => {
                 {item.score !== undefined && item.score !== null && (
                   <View style={CertificationStyles.scoreRow}>
                     <Feather name="bar-chart-2" size={15} color="#F97316" />
-                    <Text style={CertificationStyles.scoreText}>
-                      Score: <Text style={CertificationStyles.scoreBold}>{item.score}</Text>
+                    <Text style={[CertificationStyles.scoreText, nativeDark && { color: theme.textSecondary }]}>
+                      Score: <Text style={[CertificationStyles.scoreBold, nativeDark && { color: theme.text }]}>{item.score}</Text>
                     </Text>
                   </View>
                 )}

@@ -280,14 +280,14 @@ if (!userId || !quizTypeId) {
         ) : null}
         {/* Hero */}
         <View style={[AttemptQuizStyles.heroCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={AttemptQuizStyles.heroEyebrow}>Quiz</Text>
-          <Text style={AttemptQuizStyles.heroTitle}>{quiz.quiz_title || 'Quiz'}</Text>
+          <Text style={[AttemptQuizStyles.heroEyebrow, isDark && { color: theme.textSecondary }]}>Quiz</Text>
+          <Text style={[AttemptQuizStyles.heroTitle, isDark && { color: theme.text }]}>{quiz.quiz_title || 'Quiz'}</Text>
         </View>
 
         {/* Question Card */}
         {!starting && <View style={[AttemptQuizStyles.card, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={AttemptQuizStyles.quizProgress}>
+            <Text style={[AttemptQuizStyles.quizProgress, isDark && { color: theme.textSecondary }]}>
               Question {currentQIndex + 1} of {questions.length}
             </Text>
             {timeLeft !== null && (
