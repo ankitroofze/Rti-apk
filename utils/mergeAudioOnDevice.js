@@ -21,11 +21,13 @@ try {
 }
 
 let FFmpegKit = null;
+let FFprobeKit = null;
 let ReturnCode = null;
 try {
   // eslint-disable-next-line global-require
   const mod = require('ffmpeg-kit-react-native');
   FFmpegKit = mod.FFmpegKit;
+  FFprobeKit = mod.FFprobeKit;
   ReturnCode = mod.ReturnCode;
 } catch (_) {
   FFmpegKit = null;
@@ -62,20 +64,27 @@ const rand = () => `${Date.now()}_${Math.floor(Math.random() * 1e5)}`;
 
 // Input ko local file path me badlo (remote => download, content:// => copy). Fail => null.
 async function toLocalPath(uri, ext) {
-  if (!uri) return null;
+  if (!uri) return { path: null, temp: false };
   if (isRemote(uri)) {
     // Dono engines remote https nahi padhte — music pehle download karo.
     const dest = `${FileSystem.cacheDirectory}mix_dl_${rand()}.${ext}`;
     const res = await FileSystem.downloadAsync(uri, dest);
-    if (!res || (res.status && res.status >= 400)) return null;
-    return stripFileScheme(res.uri || dest);
+    if (!res || (res.status && res.status >= 400)) {
+      await safeDelete(dest);
+      return { path: null, temp: false };
+    }
+    return { path: stripFileScheme(res.uri || dest), temp: true };
   }
   if (needsCopy(uri)) {
     const dest = `${FileSystem.cacheDirectory}mix_in_${rand()}.${ext}`;
     await FileSystem.copyAsync({ from: uri, to: dest });
-    return stripFileScheme(dest);
+    return { path: stripFileScheme(dest), temp: true };
   }
-  return stripFileScheme(uri);
+  return { path: stripFileScheme(uri), temp: false };
+}
+
+async function safeDelete(path) {
+  try { if (path && FileSystem?.deleteAsync) await FileSystem.deleteAsync(withFileScheme(path), { idempotent: true }); } catch (_) { /* best-effort cache cleanup */ }
 }
 
 async function fileOk(path) {
@@ -103,7 +112,7 @@ async function mergeWithVideoTrim({ videoPath, voicePath, musicPath, vol, keepOr
   // 2) Voice: music-only audio (agar hai) ke upar voice; sirf-voice me original (0) band
   if (voicePath) {
     const r = await VideoTrim.mixAudio(current, voicePath, {
-      originalAudioVolume: musicPath ? 1 : 0,
+      originalAudioVolume: musicPath || keepOriginal ? 1 : 0,
       backgroundAudioVolume: 1,
       loopAudio: false,
     });
@@ -115,9 +124,17 @@ async function mergeWithVideoTrim({ videoPath, voicePath, musicPath, vol, keepOr
   return current;
 }
 
-// ── Engine 2: ffmpeg-kit-react-native (purana) ───────────────────────────────
-async function mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol }) {
+// ── Engine 2: ffmpeg-kit-react-native fallback ───────────────────────────────
+async function mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol, keepOriginal }) {
   const out = `${FileSystem.cacheDirectory}merged_${rand()}.mp4`;
+  try {
+  let hasOriginalAudio = false;
+  if (keepOriginal && FFprobeKit) {
+    try {
+      const probe = await FFprobeKit.getMediaInformation(videoPath);
+      hasOriginalAudio = (probe.getMediaInformation()?.getStreams?.() || []).some((s) => s.getType?.() === 'audio');
+    } catch (_) { /* no audio stream information; keep other selected tracks */ }
+  }
   let inputs = `-i ${q(videoPath)}`;
   let idx = 1;
   let voiceIdx = -1;
@@ -127,11 +144,12 @@ async function mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol }) {
 
   const parts = [];
   const labels = [];
+  if (hasOriginalAudio) { parts.push('[0:a]aresample=44100,volume=1.0[o]'); labels.push('[o]'); }
   if (voiceIdx > 0) { parts.push(`[${voiceIdx}:a]aresample=44100,volume=1.0,apad[v]`); labels.push('[v]'); }
   if (musicIdx > 0) { parts.push(`[${musicIdx}:a]aresample=44100,volume=${vol}[m]`); labels.push('[m]'); }
-  const filter = labels.length === 2
-    ? `${parts.join(';')};${labels.join('')}amix=inputs=2:duration=longest:dropout_transition=0,volume=2[a]`
-    : parts[0].replace(/\[(v|m)\]$/, '[a]');
+  const filter = labels.length > 1
+    ? `${parts.join(';')};${labels.join('')}amix=inputs=${labels.length}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95[a]`
+    : parts[0].replace(/\[(o|v|m)\]$/, '[a]');
 
   const cmd = `-y ${inputs} -filter_complex ${q(filter)} -map 0:v:0 -map "[a]" `
     + `-c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart ${q(stripFileScheme(out))}`;
@@ -143,6 +161,10 @@ async function mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol }) {
     throw new Error(`ffmpeg-kit failed (code ${rc?.getValue?.()}): ${logs}`);
   }
   return stripFileScheme(out);
+  } catch (error) {
+    await safeDelete(out);
+    throw error;
+  }
 }
 
 /**
@@ -151,6 +173,7 @@ async function mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol }) {
  */
 export async function mergeAudioOnDevice({ videoUri, voiceUri, musicUrl, musicVolume = 0.6, muteOriginal = true }) {
   lastError = null;
+  const temporaryInputs = [];
   try {
     if (Platform.OS === 'web') return fail('web par on-device merge available nahi');
     if (!VideoTrim?.mixAudio && !FFmpegKit) {
@@ -159,10 +182,17 @@ export async function mergeAudioOnDevice({ videoUri, voiceUri, musicUrl, musicVo
     if (!FileSystem?.cacheDirectory) return fail('expo-file-system cacheDirectory nahi mili');
     if (!videoUri || (!voiceUri && !musicUrl)) return fail('video ya audio input missing');
 
-    const vol = Math.max(0, Math.min(1, Number(musicVolume) || 0.6));
-    const videoPath = await toLocalPath(videoUri, 'mp4');
-    const voicePath = voiceUri ? await toLocalPath(voiceUri, 'm4a') : null;
-    const musicPath = musicUrl ? await toLocalPath(musicUrl, 'mp3') : null;
+    const parsedVolume = Number(musicVolume);
+    const vol = Math.max(0, Math.min(1, Number.isFinite(parsedVolume) ? parsedVolume : 0.6));
+    const videoFile = await toLocalPath(videoUri, 'mp4');
+    if (videoFile.temp) temporaryInputs.push(videoFile.path);
+    const voiceFile = voiceUri ? await toLocalPath(voiceUri, 'm4a') : null;
+    if (voiceFile?.temp) temporaryInputs.push(voiceFile.path);
+    const musicFile = musicUrl ? await toLocalPath(musicUrl, 'mp3') : null;
+    if (musicFile?.temp) temporaryInputs.push(musicFile.path);
+    const videoPath = videoFile.path;
+    const voicePath = voiceFile?.path || null;
+    const musicPath = musicFile?.path || null;
     if (!videoPath) return fail('video file read nahi ho paayi');
     if (voiceUri && !voicePath) return fail('voice file read nahi ho paayi');
     if (musicUrl && !musicPath) return fail('music download nahi ho paaya (internet / URL check karo)');
@@ -179,7 +209,7 @@ export async function mergeAudioOnDevice({ videoUri, voiceUri, musicUrl, musicVo
     }
     if (!outPath && FFmpegKit) {
       try {
-        outPath = await mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol });
+        outPath = await mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol, keepOriginal: !muteOriginal });
       } catch (e) {
         lastError = `${lastError ? `${lastError} | ` : ''}${e?.message || e}`;
         console.warn('[mergeAudioOnDevice]', lastError);
@@ -187,10 +217,15 @@ export async function mergeAudioOnDevice({ videoUri, voiceUri, musicUrl, musicVo
       }
     }
     if (!outPath) return fail(lastError || 'merge fail');
-    if (!(await fileOk(outPath))) return fail('merge success bola par output file khaali/missing hai');
+    if (!(await fileOk(outPath))) {
+      await safeDelete(outPath);
+      return fail('merge success bola par output file khaali/missing hai');
+    }
     return withFileScheme(outPath);
   } catch (e) {
     return fail(`error: ${e?.message || e}`);
+  } finally {
+    for (const path of temporaryInputs) await safeDelete(path);
   }
 }
 

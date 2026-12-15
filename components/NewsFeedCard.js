@@ -1468,7 +1468,7 @@ const handleLike = async () => {
     setShowSocialShareModal(true);
   };
 
-  // Share original video/image together with the public frontend news link.
+  // Share a branded video/image with the public frontend news link.
   const shareMediaKind = hasShareVideo ? 'video' : hasShareImage ? 'image' : '';
 
   const handleShareMediaPackage = async () => {
@@ -1481,15 +1481,19 @@ const handleLike = async () => {
         language: appLanguage,
         kind,
         mediaUrl,
-        // Share/download original media. The public news link supplies the preview.
+        // Prepare a frontend-branded MP4 and attach it with the canonical news page link.
         opts: {},
         frame: null,
         // WEB: browser share ko taaza tap chahiye — file ready hone ke baad popup ke "Share" button se
-        confirm: () => new Promise((resolve) => {
+        confirm: ({ downloadOnly = false } = {}) => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
-          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
-            title: 'Share',
-            primaryLabel: 'Share',
+          showPopup(
+            downloadOnly
+              ? 'This browser cannot send video attachments. Tap Download to save the branded video; the news link will be copied so you can attach the video and paste the link in your chat.'
+              : 'Branded video is ready. Tap Share to send the framed video with the news link.',
+            'success', {
+            title: downloadOnly ? 'Download video' : 'Share',
+            primaryLabel: downloadOnly ? 'Download' : 'Share',
             onPrimaryPress: () => { clearTimeout(t); resolve(true); },
             secondaryLabel: 'Cancel',
             onSecondaryPress: () => { clearTimeout(t); resolve(false); },
@@ -1497,15 +1501,22 @@ const handleLike = async () => {
         }),
       });
       if (r.shared) await countShare();
-      if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
-    } catch {}
+      if (r.mode === 'download+copied') {
+        showPopup(r.needsPaste
+          ? 'Branded video download ho gaya aur news link copy ho gaya. Video attach karke link caption me paste kar do.'
+          : 'Branded video download ho gaya. News link copy nahi ho paaya; share karne se pehle news link copy kar lena.', 'info', { title: 'Next step' });
+      } else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
+    } catch (error) {
+      showPopup(error?.message || 'Could not prepare the branded video for sharing.', 'error', { title: 'Share failed' });
+    }
   };
 
   // Sirf link share (title + app download line + link)
   const handleShareLink = async () => {
     try {
-      const { result } = await shareNewsLink({ story, postLink, language: appLanguage });
+      const { result, needsPaste, link } = await shareNewsLink({ story, postLink, language: appLanguage });
       if (result.action === Share.sharedAction) await countShare();
+      else if (Platform.OS === 'web' && needsPaste) showPopup(`News link copied. Paste it into your chat:\n${link}`, 'info', { title: 'Link copied' });
     } catch {}
   };
 

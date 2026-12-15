@@ -1115,21 +1115,26 @@ export default function NewsDetailsScreen({ route, navigation }) {
         mediaUrl,
         opts: {},
         frame: null,
-        confirm: () => new Promise((resolve) => {
+        confirm: ({ downloadOnly = false } = {}) => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
-          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
-            title: 'Share',
-            primaryLabel: 'Share',
+          showPopup(
+            downloadOnly
+              ? 'This browser cannot send video attachments. Tap Download to save the branded video; the news link will be copied so you can attach the video and paste the link in your chat.'
+              : 'Branded video is ready. Tap Share to send the framed video with the news link.',
+            'success', {
+            title: downloadOnly ? 'Download video' : 'Share',
+            primaryLabel: downloadOnly ? 'Download' : 'Share',
             onPrimaryPress: () => { clearTimeout(t); resolve(true); },
             secondaryLabel: 'Cancel',
             onSecondaryPress: () => { clearTimeout(t); resolve(false); },
           });
         }),
       });
-      if (r.shared) {
-        if (r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
-        await handleShareSuccess();
-      }
+      if (r.mode === 'download+copied') showPopup(r.needsPaste
+        ? 'Branded video download ho gaya aur news link copy ho gaya. Video attach karke link caption me paste kar do.'
+        : 'Branded video download ho gaya. News link copy nahi ho paaya; share karne se pehle news link copy kar lena.', 'info', { title: 'Next step' });
+      else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
+      if (r.shared) await handleShareSuccess();
     } catch { showToast('Could not share this article', 'error'); }
   }, [article, canPlayVideo, shareMediaKind, shareImageUrl, effectiveVideoUri, appLanguage, showPopup, handleShareSuccess, showToast]);
 
@@ -1315,8 +1320,9 @@ export default function NewsDetailsScreen({ route, navigation }) {
   const handleShareLink = useCallback(async () => {
     closeMoreMenu();
     try {
-      const { result } = await shareNewsLink({ story: article, postLink, language: appLanguage });
+      const { result, needsPaste, link } = await shareNewsLink({ story: article, postLink, language: appLanguage });
       if (result?.action === Share.sharedAction) await handleShareSuccess();
+      else if (Platform.OS === 'web' && needsPaste) showPopup(`News link copied. Paste it into your chat:\n${link}`, 'info', { title: 'Link copied' });
     } catch {}
   }, [article, postLink, appLanguage, handleShareSuccess, closeMoreMenu]);
 

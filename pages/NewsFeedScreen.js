@@ -348,6 +348,7 @@ function FeedCommentItem({
   depth = 0,
   darkCardStyle,
   darkTextStyle,
+  darkInputStyle,
 }) {
   const currentEmail = String(currentUser?.email || '').trim().toLowerCase();
   const currentUserId = currentUser?.id ?? currentUser?.user_id ?? null;
@@ -908,19 +909,20 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         mediaUrl,
         opts: {},
         frame: null,
-        confirm: kind === 'video' ? () => new Promise((resolve) => {
-          const t = setTimeout(() => resolve(false), 60000);
-          showPopup('Branded video is ready. Tap Share to send the framed video with the news link.', 'success', {
-            title: 'Share',
-            primaryLabel: 'Share',
-            onPrimaryPress: () => { clearTimeout(t); resolve(true); },
-            secondaryLabel: 'Cancel',
-            onSecondaryPress: () => { clearTimeout(t); resolve(false); },
-          });
+        confirm: kind === 'video' ? ({ downloadOnly = false } = {}) => new Promise((resolve) => {
+          // The news feed uses a toast rather than an actionable confirmation modal.
+          // Resolve immediately so the web-share code can use its download fallback.
+          showToast(downloadOnly
+            ? 'Browser cannot share video attachments; preparing a download and copying the news link.'
+            : 'Preparing the branded video for sharing.', 'info');
+          resolve(true);
         }) : undefined,
       });
       if (r?.shared) await handleShareSuccess();
-      if (r?.needsPaste) showToast('News link copied — paste it into your post caption.', 'info');
+      if (r?.mode === 'download+copied') showToast(r.needsPaste
+        ? 'Branded video downloaded and news link copied. Attach the video and paste the link in your chat.'
+        : 'Branded video downloaded. Copy the news link before sharing.', 'info');
+      else if (r?.needsPaste) showToast('News link copied — paste it into your post caption.', 'info');
     } catch {
       showToast('Could not prepare the framed video for sharing.', 'error');
     }
@@ -1402,6 +1404,7 @@ const handleLike = async (item) => {
                 onToggleReplies={handleToggleReplies}
                 darkCardStyle={darkCardStyle}
                 darkTextStyle={darkTextStyle}
+                darkInputStyle={darkInputStyle}
               />
             ))
           ) : (

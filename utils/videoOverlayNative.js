@@ -3,10 +3,14 @@
 // taaki share / download ke baad WhatsApp group me bhi logo + frame video ke saath dikhe.
 //
 // Flow: video local karo -> ffprobe (width/height) -> overlay PNG (VideoOverlayHost, view-shot) -> ffmpeg overlay -> mp4
-// Zaroori: `ffmpeg-kit-react-native` (ya uska maintained fork) app me installed ho. Na ho / fail ho to
-// null jaata hai aur caller original video hi use karta hai (share kabhi rukta nahi). Wajah: getLastBurnError().
+// Zaroori: `ffmpeg-kit-react-native` ke video package ko native build me include karo. Failure par
+// null deta hai; branded share original video ko chupchaap fallback ke roop me nahi bhejta.
 import { Platform } from 'react-native';
+import { Asset } from 'expo-asset';
 import { requestVideoOverlayPng } from '../components/VideoOverlayHost';
+import { getFrameTemplate } from '../constants/frameTemplates';
+
+const BRAND_FONT_MODULE = require('@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf');
 
 let FFmpegKit = null;
 let FFprobeKit = null;
@@ -82,7 +86,26 @@ async function probeSize(path) {
     const rot = Math.abs(Number(props?.tags?.rotate ?? sd?.rotation ?? 0)) % 180;
     if (rot === 90) { const t = w; w = h; h = t; }   // ffmpeg autorotate: portrait video ka output size ulta
   } catch (_) { /* ignore */ }
-  return { w: Math.floor(w / 2) * 2, h: Math.floor(h / 2) * 2 };
+  const duration = Number(info?.getDuration?.()) || 0;
+  return { w: Math.floor(w / 2) * 2, h: Math.floor(h / 2) * 2, duration };
+}
+
+const filterQuote = (value) => String(value || '').replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'");
+
+async function getBrandFontPath() {
+  const font = Asset.fromModule(BRAND_FONT_MODULE);
+  try { await font.downloadAsync(); } catch (_) { /* local bundle URI is usually already present */ }
+  return stripFileScheme(font.localUri || font.uri);
+}
+
+function tickerCopy(frame, band) {
+  const title = String(frame?.title || '').replace(/\s+/g, ' ').trim();
+  const description = String(frame?.description || '').replace(/\s+/g, ' ').trim();
+  let copy = band.source === 'title' ? title : band.source === 'description'
+    ? (description || band.fallback || '')
+    : [title, description].filter(Boolean).join('   |   ');
+  copy = copy.trim();
+  return copy ? `${copy}   ◆   ${copy}   ◆   ${copy}` : '';
 }
 
 /**
@@ -90,7 +113,7 @@ async function probeSize(path) {
  * @param {object|null} frame  frameOptsFromStory(story) — null ho to sirf logo lagega
  * @returns {Promise<{uri:string}|null>}  branded mp4 (file://) ya null
  */
-export async function burnBrandOnVideoNative(videoUri, frame = null) {
+export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOriginal = false } = {}) {
   lastError = null;
   if (Platform.OS === 'web') return null;
   if (!FFmpegKit || !FFprobeKit) return fail('ffmpeg-kit-react-native installed nahi hai — video par logo/frame burn nahi ho sakta');
@@ -101,6 +124,7 @@ export async function burnBrandOnVideoNative(videoUri, frame = null) {
   let inTemp = false;
   let overlayPath = null;
   let outPath = null;
+  const tickerPaths = [];
   try {
     const local = await toLocalPath(videoUri, 'mp4');
     inPath = local.path;
@@ -109,7 +133,7 @@ export async function burnBrandOnVideoNative(videoUri, frame = null) {
 
     const size = await probeSize(inPath);
     if (!size) return fail('video ka size ffprobe se nahi mila');
-    const { w, h } = size;
+    const { w, h, duration } = size;
 
     // Overlay PNG: bade video par bhi memory bachane ke liye max 1280px long side; ffmpeg ise video size par scale karega
     const k = Math.min(1, 1280 / Math.max(w, h));
@@ -118,12 +142,42 @@ export async function burnBrandOnVideoNative(videoUri, frame = null) {
     overlayPath = stripFileScheme(overlayUri);
 
     outPath = stripFileScheme(`${FileSystem.cacheDirectory}branded_${rand()}.mp4`);
+    let graph = `[1:v]scale=${w}:${h}[ov];[0:v][ov]overlay=0:0:format=auto[brand0]`;
+    let videoLabel = 'brand0';
+    if (frame) {
+      const tpl = getFrameTemplate(frame.templateId);
+      const fontPath = await getBrandFontPath();
+      for (const [index, band] of (tpl?.bands || []).entries()) {
+        const text = tickerCopy(frame, band);
+        if (!text) continue;
+        const bw = Math.max(2, Math.floor(w * (band.right - band.left)));
+        const bh = Math.max(2, Math.floor((w / tpl.aspect) * band.height));
+        const x = Math.max(0, Math.floor(w * band.left));
+        const y = Math.max(0, h - Math.round(w / tpl.aspect) + Math.floor((w / tpl.aspect) * band.top));
+        const fontSize = Math.max(10, Math.round(bh * 0.62));
+        const tickerPath = stripFileScheme(`${FileSystem.cacheDirectory}ticker_${rand()}_${index}.txt`);
+        await FileSystem.writeAsStringAsync(withFileScheme(tickerPath), text, { encoding: FileSystem.EncodingType.UTF8 });
+        tickerPaths.push(tickerPath);
+        const nextLabel = `brand${index + 1}`;
+        const tickerLabel = `ticker${index}`;
+        const fontColor = String(band.color || '#FFFFFF').replace('#', '0x');
+        const speed = Math.max(16, (Number(band.speed) || 40) * (w / 640));
+        graph += `;color=c=black@0.0:s=${bw}x${bh}:r=30:d=${duration > 0 ? duration + 0.5 : 36000},format=rgba[${tickerLabel}src]`;
+        graph += `;[${tickerLabel}src]drawtext=fontfile='${filterQuote(fontPath)}':textfile='${filterQuote(tickerPath)}':expansion=none:fontcolor=${fontColor}:fontsize=${fontSize}:x=w-mod(t*${speed}\\,tw/3):y=(h-th)/2:shadowcolor=black@0.7:shadowx=1:shadowy=1[${tickerLabel}]`;
+        graph += `;[${videoLabel}][${tickerLabel}]overlay=${x}:${y}:shortest=1:format=auto[${nextLabel}]`;
+        videoLabel = nextLabel;
+      }
+    }
+    graph += `;[${videoLabel}]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[v]`;
+    // Use the platform hardware H.264 encoder. The LGPL `video` FFmpegKit package
+    // supplies drawtext/FreeType while MediaCodec and VideoToolbox encode MP4 on-device.
+    const encoder = Platform.OS === 'android' ? 'h264_mediacodec' : 'h264_videotoolbox';
     const args = [
       '-y', '-i', inPath, '-i', overlayPath,
-      '-filter_complex', `[1:v]scale=${w}:${h}[ov];[0:v][ov]overlay=0:0:format=auto,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[v]`,
-      '-map', '[v]', '-map', '0:a?',
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+      '-filter_complex', graph,
+      '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
+      '-c:v', encoder, '-b:v', '5M', '-pix_fmt', 'yuv420p',
+      ...(muteOriginal ? [] : ['-c:a', 'aac', '-b:a', '128k']), '-movflags', '+faststart',
       outPath,
     ];
     const session = await FFmpegKit.executeWithArguments(args);
@@ -135,13 +189,17 @@ export async function burnBrandOnVideoNative(videoUri, frame = null) {
       return fail(`ffmpeg overlay fail (code ${rc?.getValue?.()}): ${logs}`);
     }
     const info = await FileSystem.getInfoAsync(withFileScheme(outPath));
-    if (!info?.exists || !(info.size > 0)) return fail('branded video file khaali/missing');
+    if (!info?.exists || !(info.size > 0)) {
+      await safeDelete(outPath);
+      return fail('branded video file khaali/missing');
+    }
     return { uri: withFileScheme(outPath) };
   } catch (e) {
     if (outPath) await safeDelete(outPath);
     return fail(`error: ${e?.message || e}`);
   } finally {
     await safeDelete(overlayPath);
+    for (const path of tickerPaths) await safeDelete(path);
     if (inTemp) await safeDelete(inPath);
   }
 }

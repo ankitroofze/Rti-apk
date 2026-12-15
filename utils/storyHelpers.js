@@ -177,8 +177,10 @@ export function normalizeStoryItem(item, index = 0) {
     media_type: isVideoMediaType ? 2 : isFileMediaType ? 3 : isImageMediaType ? 1 : (item.media_type ? Number(item.media_type) : 0),
     mediaType: resolvedMediaType,
     // Frame / template (Home, All Feed, Details sab jagah same dikhe) — backend snake_case aur camelCase dono support
-    useFrame: [1, '1', true, 'true'].includes(item.use_frame ?? item.useFrame),
-    frameTemplate: normalizeFrameTemplateId(item.frame_template ?? item.frameTemplate ?? '') || (item.use_frame ? 'glossy2' : ''),
+    useFrame: (item.use_frame ?? item.useFrame) === undefined || (item.use_frame ?? item.useFrame) === null
+      ? Boolean(String(item.frame_template ?? item.frameTemplate ?? item.template_id ?? item.templateId ?? item.frame_id ?? item.frameId ?? '').trim())
+      : [1, '1', true, 'true'].includes(typeof (item.use_frame ?? item.useFrame) === 'string' ? (item.use_frame ?? item.useFrame).toLowerCase() : (item.use_frame ?? item.useFrame)),
+    frameTemplate: normalizeFrameTemplateId(item.frame_template ?? item.frameTemplate ?? item.template_id ?? item.templateId ?? item.frame_id ?? item.frameId ?? ''),
     frameMerged: [1, '1', true, 'true'].includes(item.frame_merged ?? item.frameMerged ?? item.is_frame_merged),
     musicUrl: String(item.music_url ?? item.musicUrl ?? '').trim(),
     musicVolume: Number.isFinite(Number(item.music_volume ?? item.musicVolume)) ? Number(item.music_volume ?? item.musicVolume) : 0.6,

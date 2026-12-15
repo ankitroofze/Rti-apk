@@ -21,6 +21,7 @@ import { burnBrandOnVideoNative, getLastBurnError, isNativeBurnAvailable } from 
 
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(Number(n)) ? Number(n) : 0.6));
 const squash = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+const asFlag = (value) => [1, '1', true, 'true', 'yes'].includes(typeof value === 'string' ? value.toLowerCase() : value);
 
 export function shareWatermarkFromStory(story) {
   const s = story || {};
@@ -70,11 +71,46 @@ export function toCorsSafeMediaUrl(url) {
   return s;
 }
 
+function sameOriginStorageProxyUrl(url) {
+  if (typeof window === 'undefined' || !url || /^(blob:|data:|file:|content:)/i.test(String(url))) return '';
+  try {
+    const parsed = new URL(String(url), window.location.href);
+    const proxyPrefix = '/storage-proxy/';
+    if (parsed.pathname.startsWith(proxyPrefix)) return `${window.location.origin}${parsed.pathname}${parsed.search}`;
+    const storagePrefix = '/storage/';
+    const storageAt = parsed.pathname.indexOf(storagePrefix);
+    if (storageAt < 0) return '';
+    const relativePath = parsed.pathname.slice(storageAt + storagePrefix.length);
+    return `${window.location.origin}${proxyPrefix}${relativePath}${parsed.search}`;
+  } catch (_) {
+    return '';
+  }
+}
+
+async function isLikelyVideoResponse(response, blob) {
+  const contentType = String(response?.headers?.get('content-type') || '').toLowerCase();
+  if (contentType.startsWith('video/')) return true;
+  if (!blob || blob.size < 12 || contentType.includes('text/') || contentType.includes('json') || contentType.includes('html')) return false;
+  try {
+    const bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    const ascii = String.fromCharCode(...bytes);
+    // ISO BMFF (MP4/MOV), WebM/Matroska, and AVI containers.
+    return ascii.slice(4, 8) === 'ftyp'
+      || (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3)
+      || (ascii.slice(0, 4) === 'RIFF' && ascii.slice(8, 12) === 'AVI ');
+  } catch (_) {
+    return false;
+  }
+}
+
 // story => frame options. News me frame hamesha news content ke saath burn hota hai.
 export function frameOptsFromStory(story) {
   if (!story) return null;
-  const templateId = story.frameTemplate ?? story.frame_template ?? '';
-  const frameEnabled = [1, '1', true, 'true'].includes(story.useFrame ?? story.use_frame);
+  const templateId = story.frameTemplate ?? story.frame_template ?? story.templateId ?? story.template_id ?? story.frameId ?? story.frame_id ?? '';
+  const useFrame = story.useFrame ?? story.use_frame;
+  const frameEnabled = useFrame === undefined || useFrame === null || useFrame === ''
+    ? Boolean(String(templateId || '').trim())
+    : [1, '1', true, 'true'].includes(typeof useFrame === 'string' ? useFrame.toLowerCase() : useFrame);
   // Backend me frame/use_frame null ho to export/share par synthetic frame nahi banana.
   if (!frameEnabled || !String(templateId || '').trim()) return null;
   const title = story.title || story.headline || story.name || '';
@@ -94,16 +130,17 @@ export function imageFrameOptsFromStory(story) {
 
 // story => { musicUrl, musicVolume, muteOriginal, voiceUri, frame } (download / share ko ek hi object me dene ke liye)
 export function exportOptsFromStory(story) {
+  const rawMute = story?.muteOriginal ?? story?.mute_original;
   return {
     musicUrl: story?.musicUrl || story?.music_url || '',
     musicVolume: story?.musicVolume ?? story?.music_volume ?? 0.6,
-    muteOriginal: Boolean(story?.muteOriginal),
+    muteOriginal: asFlag(rawMute),
     voiceUri: story?.voiceUri || story?.voice_url || null,
     frame: frameOptsFromStory(story),
   };
 }
 
-export const needsVideoMerge = (opts) => Boolean(opts && (hasMusic(opts.musicUrl) || opts.voiceUri || opts.frame));
+export const needsVideoMerge = (opts) => Boolean(opts && (hasMusic(opts.musicUrl) || opts.voiceUri || opts.frame || opts.forceBrand));
 
 // ───────────────────────── WEB ─────────────────────────
 const OUT_W = 1280;
@@ -295,7 +332,7 @@ function drawFrame(ctx, fr, t) {
   }
 }
 
-async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOriginal, frame }) {
+async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOriginal, frame, forceBrand }) {
   const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
   if (!AC || typeof MediaRecorder === 'undefined') throw new Error('Video export is not supported in this browser.');
   const toRevoke = [];
@@ -314,40 +351,28 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
     let videoBlobUrl = vSrc;
     if (!/^(blob:|data:)/i.test(vSrc)) {
       let fetched = false;
-      try {
-        const vr = await fetch(vSrc, { mode: 'cors', cache: 'no-store' });
-        if (vr && vr.ok) {
-          const cType = vr.headers.get('content-type') || '';
-          if (!cType.includes('text/html')) {
-            videoBlobUrl = URL.createObjectURL(await vr.blob());
-            toRevoke.push(videoBlobUrl);
-            fetched = true;
-          }
-        }
-      } catch (_) {}
-
-      // Fallback 1: Agar /storage-proxy/ 404 ya HTML de to direct /storage/ ya full url try karo
-      if (!fetched) {
-        const alt = vSrc.includes('/storage-proxy/')
-          ? vSrc.replace('/storage-proxy/', '/storage/')
-          : (vSrc.includes('/storage/') ? vSrc.replace('/storage/', '/storage-proxy/') : vSrc);
-        if (alt !== vSrc) {
-          try {
-            const vr2 = await fetch(alt, { mode: 'cors', cache: 'no-store' });
-            if (vr2 && vr2.ok) {
-              const cType2 = vr2.headers.get('content-type') || '';
-              if (!cType2.includes('text/html')) {
-                videoBlobUrl = URL.createObjectURL(await vr2.blob());
-                toRevoke.push(videoBlobUrl);
-                fetched = true;
-              }
-            }
-          } catch (_) {}
-        }
+      const proxyUrl = sameOriginStorageProxyUrl(vSrc);
+      const candidates = Array.from(new Set([proxyUrl, vSrc].filter(Boolean)));
+      for (const candidate of candidates) {
+        try {
+          const response = await fetch(candidate, { mode: 'cors', cache: 'no-store' });
+          if (!response?.ok) continue;
+          const blob = await response.blob();
+          if (!(await isLikelyVideoResponse(response, blob))) continue;
+          videoBlobUrl = URL.createObjectURL(blob);
+          toRevoke.push(videoBlobUrl);
+          fetched = true;
+          break;
+        } catch (_) { /* try the next same-origin/direct URL */ }
       }
 
-      // Fallback 2: Agar fetch block ho jaye to direct src video element par set hoga
+      // Direct playback can be tried for diagnostics, but canvas export still requires CORS access.
       if (!fetched) {
+        let isCrossOrigin = false;
+        try { isCrossOrigin = new URL(vSrc, window.location.href).origin !== window.location.origin; } catch (_) { /* handled below */ }
+        if (isCrossOrigin) {
+          throw new Error('Could not access this video from the browser. The media URL needs a working same-origin storage proxy or CORS access.');
+        }
         videoBlobUrl = vSrc;
       }
     }
@@ -416,21 +441,36 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
 
     await new Promise((res, rej) => {
       let settled = false;
+      let timeout = null;
       const onReady = () => {
         if (settled) return;
         settled = true;
+        if (timeout) clearTimeout(timeout);
         res();
       };
-      if (video.readyState >= 3) {
-        onReady();
-        return;
-      }
+      const onError = () => {
+        if (settled) return;
+        settled = true;
+        if (timeout) clearTimeout(timeout);
+        const code = Number(video.error?.code) || 0;
+        rej(new Error(code === 4
+          ? 'The media server returned a video the browser cannot decode. Use an MP4 encoded with H.264 video and AAC audio, or provide a browser-compatible source URL.'
+          : 'Video could not be loaded. Check the media URL, storage proxy, and browser access.'));
+      };
       video.oncanplay = onReady;
       video.oncanplaythrough = onReady;
       video.onloadeddata = onReady;
       video.onloadedmetadata = onReady;
-      video.onerror = () => rej(new Error('Failed to load video.'));
-      setTimeout(onReady, 6000);
+      video.onerror = onError;
+      if (video.readyState >= 2) {
+        onReady();
+        return;
+      }
+      timeout = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        rej(new Error('Video could not be loaded. The browser could not access its media URL.'));
+      }, 15000);
     });
 
     // Accurately determine video duration
@@ -524,12 +564,13 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
     // ── video track: frame ho to canvas (video + banner + scrolling text), warna video ki apni track ──
     let videoTracks;
     let startDraw = () => {};
-    if (frame) {
+    if (frame || forceBrand) {
       const canvas = document.createElement('canvas');
       canvas.width = OUT_W;
       canvas.height = OUT_H;
       const c2d = canvas.getContext('2d');
-      const fr = await prepareFrame(c2d, frame);
+      const fr = frame ? await prepareFrame(c2d, frame) : null;
+      const logo = fr?.logo || await loadShareLogo().catch(() => null);
       let t0 = 0;
       const render = () => {
         c2d.fillStyle = '#000';
@@ -543,7 +584,8 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
         const curTime = (video && Number.isFinite(video.currentTime) && video.currentTime > 0)
           ? video.currentTime
           : Math.max(0, (performance.now() - t0) / 1000);
-        drawFrame(c2d, fr, curTime);
+        if (fr) drawFrame(c2d, fr, curTime);
+        else drawShareLogo(c2d, logo, OUT_W);
       };
       const loop = () => {
         render();
@@ -852,10 +894,10 @@ export async function composeFramedImageAsVideoWeb(imageSrc, { frame, musicUrl =
  * @param {{musicUrl?:string, voiceUri?:string|null, musicVolume?:number, muteOriginal?:boolean, frame?:{templateId?:string,title?:string,description?:string}|null}} opts
  */
 export async function getVideoWithMusic(videoUri, opts = {}) {
-  const { musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, frame = null } = opts || {};
+  const { musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, frame = null, forceBrand = false } = opts || {};
   const base = { uri: videoUri, merged: false, ext: null, error: null, owned: false, blob: null };
   if (!videoUri) return { ...base, error: 'Video missing.' };
-  if (!hasMusic(musicUrl) && !voiceUri && !frame) return base;          // na music, na voice, na frame => original hi sahi
+  if (!hasMusic(musicUrl) && !voiceUri && !frame && !forceBrand) return base;
   try {
     let music = null;
     if (hasMusic(musicUrl)) {
@@ -864,25 +906,36 @@ export async function getVideoWithMusic(videoUri, opts = {}) {
     }
 
     if (Platform.OS === 'web') {
-      const out = await composeOnWeb(String(videoUri), { musicSrc: music, voiceSrc: voiceUri, musicVolume, muteOriginal, frame });
+      const out = await composeOnWeb(String(videoUri), { musicSrc: music, voiceSrc: voiceUri, musicVolume, muteOriginal, frame, forceBrand });
       return { uri: out.uri, merged: true, ext: out.ext, error: null, owned: true, blob: out.blob };
     }
 
     // UI frame share ki hui file me nahi aata; native final MP4 par frame,
     // RTI logo aur watermark burn karo.
     let nativeSource = videoUri;
-    if (frame) {
+    if (frame || forceBrand) {
       if (!isNativeBurnAvailable()) {
         return { ...base, error: 'Video frame export needs the native FFmpeg engine.' };
       }
-      const branded = await burnBrandOnVideoNative(videoUri, frame);
+      const branded = await burnBrandOnVideoNative(videoUri, frame, { muteOriginal: Boolean(muteOriginal && !music && !voiceUri) });
       if (!branded?.uri) return { ...base, error: getLastBurnError() || 'Could not add frame and watermark to the video.' };
       nativeSource = branded.uri;
     }
-    if (!music && !voiceUri) return { ...base, uri: nativeSource, merged: nativeSource !== videoUri, ext: 'mp4' };
+    if (!music && !voiceUri) return { ...base, uri: nativeSource, merged: nativeSource !== videoUri, ext: 'mp4', owned: nativeSource !== videoUri };
     const merged = await mergeAudioOnDevice({ videoUri: nativeSource, voiceUri, musicUrl: music, musicVolume, muteOriginal });
-    if (!merged) return { ...base, error: getLastMergeError() || 'Failed to merge audio.' };
-    return { uri: merged, merged: true, ext: 'mp4', error: null, owned: false, blob: null };
+    if (!merged) {
+      if (nativeSource !== videoUri) {
+        try { await require('expo-file-system/legacy').deleteAsync(nativeSource, { idempotent: true }); } catch (_) {}
+      }
+      return { ...base, error: getLastMergeError() || 'Failed to merge audio.' };
+    }
+    if (nativeSource !== videoUri) {
+      try {
+        const FS = require('expo-file-system/legacy');
+        await FS.deleteAsync(nativeSource, { idempotent: true });
+      } catch (_) { /* cache cleanup is best-effort */ }
+    }
+    return { uri: merged, merged: true, ext: 'mp4', error: null, owned: true, blob: null };
   } catch (e) {
     return { ...base, error: e?.message || 'Failed to prepare video.' };
   }

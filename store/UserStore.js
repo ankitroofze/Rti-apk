@@ -1333,6 +1333,8 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
   // ✅ FIX: kuch responses (/news list) me video ka URL media/video ke bajay doosri key me aata hai — fallback ke taur par lo
   const altVideoRaw = [apiItem.branded_video, apiItem.brandedVideo, apiItem.processed_video, apiItem.video_path,
     ...(Array.isArray(apiItem.videos) ? apiItem.videos : [])].map(mediaPath).find(Boolean) || '';
+  const rawFrameTemplate = apiItem.frame_template ?? apiItem.frameTemplate ?? apiItem.template_id ?? apiItem.templateId ?? apiItem.frame_id ?? apiItem.frameId ?? '';
+  const rawFrameEnabled = apiItem.use_frame ?? apiItem.useFrame;
   const isVideoExt = (u) => {
     const raw = String(u || '').split('?')[0].split('#')[0].toLowerCase();
     return /\.(mp4|m4v|webm|mov|mkv|3gp|avi|flv|ogv|m3u8)$/i.test(raw);
@@ -1415,10 +1417,12 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
     category: apiItem.report_type || apiItem.category || 'General',
     report_type: apiItem.report_type || apiItem.category || '',
     // backend `use_frame` (1/0) — red breaking frame lagana hai ya nahi
-    useFrame: [1, '1', true, 'true'].includes(apiItem.use_frame ?? apiItem.useFrame),
+    useFrame: rawFrameEnabled === undefined || rawFrameEnabled === null || rawFrameEnabled === ''
+      ? Boolean(String(rawFrameTemplate || '').trim())
+      : [1, '1', true, 'true'].includes(typeof rawFrameEnabled === 'string' ? rawFrameEnabled.toLowerCase() : rawFrameEnabled),
     // backend `frame_template` ab file name save karta hai ('frame-glossy2.png' ...) — purani posts me id ('glossy2') hoti hai.
     // Backend me null aaye to blank rakho; UI/export ko default frame create nahi karna.
-    frameTemplate: normalizeFrameTemplateId(apiItem.frame_template ?? apiItem.frameTemplate ?? ''),
+    frameTemplate: normalizeFrameTemplateId(rawFrameTemplate),
     // backend `music_url` = assets/music wala file name (e.g. 'krasnoshchok-...-529078.mp3') — wahi gaana video ke saath chalta hai
     musicUrl: String(apiItem.music_url ?? apiItem.musicUrl ?? '').trim(),
     musicVolume: Number.isFinite(Number(apiItem.music_volume ?? apiItem.musicVolume)) ? Number(apiItem.music_volume ?? apiItem.musicVolume) : 0.6,

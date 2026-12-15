@@ -84,8 +84,6 @@ export default function VideoOverlayHost() {
   const frame = job.frame || null;
   const tpl = frame ? getFrameTemplate(frame.templateId) : null;
   const bannerH = tpl ? Math.round(LW / tpl.aspect) : 0;
-  const title = squash(frame?.title);
-  const desc = squash(frame?.description);
   const username = squash(frame?.username);
   const location = squash(frame?.location);
 
@@ -102,29 +100,6 @@ export default function VideoOverlayHost() {
               onLoad={() => setReady(true)}
               onError={() => setReady(true)}
             />
-            {(tpl.bands || []).map((b, i) => {
-              let text = '';
-              if (b.source === 'title') text = title.toUpperCase();
-              else if (b.source === 'description') text = desc || b.fallback || '';
-              else text = [title, desc].filter(Boolean).join('   |   ');
-              if (!text) return null;
-              const bw = Math.round(LW * (b.right - b.left));
-              const bh = Math.round(bannerH * b.height);
-              return (
-                <View
-                  key={i}
-                  style={{ position: 'absolute', left: LW * b.left, top: LH - bannerH + bannerH * b.top, width: bw, height: bh, overflow: 'hidden', justifyContent: 'center' }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    style={[FONT, { fontSize: Math.max(10, Math.round(bh * 0.62)), lineHeight: bh, color: b.color || '#fff', letterSpacing: 0.4, includeFontPadding: false }]}
-                  >
-                    {text}
-                  </Text>
-                </View>
-              );
-            })}
           </>
         ) : null}
         {frame && (username || location) ? (
