@@ -90,8 +90,10 @@ export function SocialShareModal({
     if (mediaBusy || !onShareMedia) return;
     setMediaBusy(true);
     try {
-      onClose?.();
       await onShareMedia();
+      // Keep the share choices visible while the video is being prepared and
+      // until the system/browser share UI has returned.
+      onClose?.();
     } catch (err) {
       console.warn('[SocialShareModal] Media share error:', err);
     } finally {
@@ -334,7 +336,9 @@ export function SocialShareModal({
                 <Ionicons name={mediaKind === 'video' ? 'videocam' : 'image'} size={20} color="#ffffff" />
               )}
               <Text style={styles.mediaShareText}>
-                {mediaKind === 'video' ? 'Share Video + Link (frame & music)' : 'Share Image + Link (frame)'}
+                {mediaBusy
+                  ? (mediaKind === 'video' ? 'Preparing video…' : 'Preparing image…')
+                  : (mediaKind === 'video' ? 'Share Video + Link (frame & music)' : 'Share Image + Link (frame)')}
               </Text>
             </TouchableOpacity>
           ) : null}

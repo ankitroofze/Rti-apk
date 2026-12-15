@@ -914,17 +914,17 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
           // Resolve immediately so the web-share code can use its download fallback.
           showToast(downloadOnly
             ? 'Browser cannot share video attachments; preparing a download and copying the news link.'
-            : 'Preparing the branded video for sharing.', 'info');
+            : 'Preparing the video for sharing.', 'info');
           resolve(true);
         }) : undefined,
       });
       if (r?.shared) await handleShareSuccess();
       if (r?.mode === 'download+copied') showToast(r.needsPaste
-        ? 'Branded video downloaded and news link copied. Attach the video and paste the link in your chat.'
-        : 'Branded video downloaded. Copy the news link before sharing.', 'info');
+        ? 'Video downloaded and news link copied. Attach the video and paste the link in your chat.'
+        : 'Video downloaded. Copy the news link before sharing.', 'info');
       else if (r?.needsPaste) showToast('News link copied — paste it into your post caption.', 'info');
     } catch {
-      showToast('Could not prepare the framed video for sharing.', 'error');
+      showToast('Could not prepare the video for sharing.', 'error');
     }
   };
 

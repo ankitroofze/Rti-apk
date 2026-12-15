@@ -1,8 +1,8 @@
 // utils/shareNews.js
-// News sharing sends branded local media with a public frontend news-page link.
+// News sharing preserves the source video unless frame/audio processing is configured.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
+import { frameOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
@@ -177,11 +177,11 @@ async function downloadToCache(url, fallbackExt) {
   return res.uri;
 }
 
-// Compatibility helper: a video attachment must always be frontend-branded first.
+// Compatibility helper: preserve the source video unless frame/audio processing is configured.
 export async function shareVideoFile(videoUrl, opts = {}) {
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing not available');
-  const m = await getVideoWithMusic(videoUrl, { ...opts, forceBrand: true });
-  if (!m.merged || !m.uri || m.error) throw new Error(m.error || 'Could not prepare the branded video for sharing.');
+  const m = await getVideoWithMusic(videoUrl, opts);
+  if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video for sharing.');
   const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, 'mp4') : m.uri;
   try {
   await Sharing.shareAsync(local, { mimeType: 'video/mp4', dialogTitle: 'Share video', UTI: 'public.mpeg-4' });
@@ -203,11 +203,23 @@ export async function shareImageFile(localUri) {
 //         { handled: false } => browser file-share support nahi karta / video nahi bani — caller link share kare.
 export async function shareVideoWithLinkWeb({ story, postLink, language, videoUrl, opts, confirm }) {
   if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) return { handled: false };
-  if (!needsVideoMerge(opts)) return { handled: false };
-  const m = await getVideoWithMusic(videoUrl, opts);
-  if (!m.merged || !m.blob) return { handled: false };
+  let blob;
+  let ext = 'mp4';
+  let cleanup = () => {};
+  if (needsVideoMerge(opts)) {
+    const m = await getVideoWithMusic(videoUrl, opts);
+    if (!m.merged || !m.blob) return { handled: false };
+    blob = m.blob;
+    ext = m.ext || ext;
+    cleanup = () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) {} };
+  } else {
+    const response = await fetch(toCorsSafeMediaUrl(videoUrl), { mode: 'cors', cache: 'no-store' });
+    if (!response.ok) return { handled: false };
+    blob = await response.blob();
+    ext = extFromUrl(videoUrl, ext);
+  }
   try {
-    const file = new File([m.blob], `rti-news-video-${Date.now()}.${m.ext || 'mp4'}`, { type: m.blob.type || 'video/mp4' });
+    const file = new File([blob], `rti-news-video-${Date.now()}.${ext}`, { type: blob.type || 'video/mp4' });
     if (!navigator.canShare({ files: [file] })) return { handled: false };
     const code = await getMyReferralCode();
     const link = attachReferral(postLink, code);
@@ -220,14 +232,14 @@ export async function shareVideoWithLinkWeb({ story, postLink, language, videoUr
     if (e && e.name === 'AbortError') return { handled: true, shared: false };   // user ne share sheet band ki
     return { handled: false };
   } finally {
-    try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ }
+    cleanup();
   }
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
 // ONE-TAP SHARE: media (video / image, frame + music ke saath) + news link ek saath
 // ═════════════════════════════════════════════════════════════════════════════
-// Shared link opens the public frontend news page, while the attached video is a branded local render.
+// Shared link opens the public frontend news page, while the attached video keeps its full source duration.
 //
 //  WEB    : navigator.share({ files, text }) => file + title + link ek hi share me. Support na ho to link-only share.
 //  ANDROID: react-native-share (installed ho to) => file + message (caption me link). Na ho to file share + link clipboard me copy.
@@ -278,7 +290,7 @@ const mimeForKind = (kind, uri) => {
 // ── WEB: file + link ──────────────────────────────────────────────────────────
 function downloadBlobInBrowser(blob, filename) {
   if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') {
-    throw new Error('This browser cannot download the branded video.');
+    throw new Error('This browser cannot download the video.');
   }
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -294,7 +306,13 @@ function downloadBlobInBrowser(blob, filename) {
 async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
   const safeMediaUrl = toCorsSafeMediaUrl(mediaUrl);
   if (kind === 'video') {
-    const m = await getVideoWithMusic(safeMediaUrl, { ...opts, forceBrand: true });
+    if (!needsVideoMerge(opts)) {
+      const response = await fetch(safeMediaUrl, { mode: 'cors', cache: 'no-store' });
+      if (!response.ok) throw new Error('video fetch failed');
+      const blob = await response.blob();
+      return { blob, ext: extFromUrl(safeMediaUrl, 'mp4'), cleanup: () => {} };
+    }
+    const m = await getVideoWithMusic(safeMediaUrl, opts);
     if (!m.merged || !m.blob) throw new Error(m.error || 'video merge failed');
     return { blob: m.blob, ext: m.ext || 'mp4', cleanup: () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ } } };
   }
@@ -348,8 +366,8 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
 // ── NATIVE: file + link ───────────────────────────────────────────────────────
 async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile }) {
   if (kind === 'video') {
-    const m = await getVideoWithMusic(mediaUrl, { ...opts, forceBrand: true });
-    if (!m.merged || !m.uri || m.error) throw new Error(m.error || 'Could not prepare the branded video for sharing.');
+    const m = await getVideoWithMusic(mediaUrl, opts);
+    if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video for sharing.');
     const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, 'mp4') : m.uri;
     return { uri: local, owned: Boolean(m.owned) || local !== m.uri };
   }
@@ -400,7 +418,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  * @param {{
  *   story: object, postLink: string, language?: string,
  *   kind: 'video'|'image'|'none', mediaUrl?: string,
- *   opts?: object,              // exportOptsFromStory(story)  (video: music + frame)
+ *   opts?: object,              // optional explicit video processing (music + frame)
  *   frame?: object|null,        // frameOptsFromStory(story)   (image: frame)
  *   getNativeImageFile?: () => Promise<string|null>,   // native image: view-shot se bani local file
  *   confirm?: () => Promise<boolean>,                  // web: "Share" tap popup
@@ -409,17 +427,22 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  *   mode: 'media+link' | 'media+copied' | 'media' | 'link' | 'cancelled'
  */
 export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, confirm }) {
-  const shareStory = await fetchShareStory(story);
-  const link = getPublicNewsUrl(shareStory);
+  const storyVideo = mediaValue(story?.video_url || story?.videoUrl || story?.video || story?.media_url || story?.media);
+  const hasUsableLink = Boolean(getPublicNewsUrl(story) || String(postLink || '').trim());
+  const shareStory = !hasUsableLink || (kind === 'video' && !mediaUrl && !storyVideo)
+    ? await fetchShareStory(story)
+    : (story || {});
+  const link = getPublicNewsUrl(shareStory) || String(postLink || '').trim();
   if (!link) throw new Error('News link could not be created because the news ID is missing.');
   const code = '';
-  const exportOpts = kind === 'video'
-    ? { ...exportOptsFromStory(shareStory), ...(opts || {}), forceBrand: true }
-    : opts;
+  // News video media from the API is already the server's final upload (frame/music included).
+  // Reapplying story defaults here re-encodes every share and can truncate it on some browsers.
+  // Only transform when a caller explicitly supplies export options.
+  const exportOpts = opts || {};
   const selectedFrame = frame || frameOptsFromStory(shareStory);
   const freshVideo = mediaValue(shareStory.video_url || shareStory.videoUrl || shareStory.video || shareStory.media_url || shareStory.media);
-  const shareMediaUrl = kind === 'video' && freshVideo ? resolveMediaUrl(freshVideo) : mediaUrl;
-  // The only caption sent with a branded media attachment is the public news page URL.
+  const shareMediaUrl = kind === 'video' ? resolveMediaUrl(mediaUrl || freshVideo) : mediaUrl;
+  // The only caption sent with a media attachment is the public news page URL.
   const message = link;
 
   if (kind !== 'none' && shareMediaUrl) {
