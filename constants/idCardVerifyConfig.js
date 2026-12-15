@@ -1,8 +1,8 @@
 // constants/idCardVerifyConfig.js
 // BASE_URL environment se aata hai (hardcode nahi).
 // .env me ye 2 values rakho (optional, na ho to neeche ke default chalenge):
-//   EXPO_PUBLIC_API_URL=https://189.72.144.238/api/api
-//   EXPO_PUBLIC_API_ORIGIN=https://189.72.144.238
+//   EXPO_PUBLIC_API_URL=https://uatapi.bhartiyamahitiadhikar.com/api
+//   EXPO_PUBLIC_API_ORIGIN=https://uatapi.bhartiyamahitiadhikar.com
 //   EXPO_PUBLIC_VERIFY_ORIGIN=https://<jahan public/verify.html host hai>
 import { Platform } from 'react-native';
 
@@ -10,10 +10,10 @@ const ENV_API = process.env.EXPO_PUBLIC_API_URL;
 const ENV_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN;
 
 // QR ka domain check isi origin se hota hai
-export const API_ORIGIN = (ENV_ORIGIN || 'https://189.72.144.238').replace(/\/+$/, '');
+export const API_ORIGIN = (ENV_ORIGIN || 'https://uatapi.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
 
 // Jahan public/verify.html host hai (QR scan par ye page khulta hai)
-export const VERIFY_PAGE_BASE = (process.env.EXPO_PUBLIC_VERIFY_ORIGIN || 'https://rtinews.in')
+export const VERIFY_PAGE_BASE = (process.env.EXPO_PUBLIC_VERIFY_ORIGIN || process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com')
 
 // ✅ QR me wahi string jaati hai jo GET /id-cards se `qr_payload` aayi — koi encode/modify nahi.
 // (Naam purana hai, kyunki IdCardPreview + documentGenerator isi ko call karte hain.)

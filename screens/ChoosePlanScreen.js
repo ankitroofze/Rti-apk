@@ -378,7 +378,7 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
               <Text style={vpm.title}>Video Preview</Text>
             </View>
             <TouchableOpacity onPress={() => setShowVideoModal(false)} style={vpm.closeBtn}>
-              <Ionicons name="close" size={18} color="#555" />
+              <Ionicons name="close" size={18} color={isDark ? '#ffffff' : '#555'} />
             </TouchableOpacity>
           </View>
 
@@ -1008,7 +1008,7 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
           <Text style={s.fieldLabel}>State <Text style={s.req}>*</Text></Text>
           <TouchableOpacity style={s.dropdown} onPress={() => setStateModal(true)} activeOpacity={0.8}>
             <Text style={[s.dropdownText, !selState && s.placeholder]}>{selState || 'Select State'}</Text>
-            <Ionicons name="chevron-down" size={18} color={C.textSub} />
+            <Ionicons name="chevron-down" size={18} color={isDark ? '#ffffff' : C.textSub} />
           </TouchableOpacity>
 
           <Text style={s.fieldLabelSpaced}>City (District) <Text style={s.req}>*</Text></Text>
@@ -1020,7 +1020,7 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
             <Text style={[s.dropdownText, !selDistrict && s.placeholder]}>
               {selDistrict || 'Select City / District'}
             </Text>
-            <Ionicons name="chevron-down" size={18} color={C.textSub} />
+            <Ionicons name="chevron-down" size={18} color={isDark ? '#ffffff' : C.textSub} />
           </TouchableOpacity>
         </View>
 
@@ -1150,7 +1150,7 @@ function ChoosePlanScreen__Inner({ navigation, route }) {
             <Text style={s.dateSub}>
               {selectedDate.getTime() === todayDate.getTime() ? '(starts today)' : '(tap to change)'}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={C.textSub} style={{ marginLeft: 'auto' }} />
+            <Ionicons name="chevron-down" size={16} color={isDark ? '#ffffff' : C.textSub} style={{ marginLeft: 'auto' }} />
           </TouchableOpacity>
           {showDatePicker && (
             <>

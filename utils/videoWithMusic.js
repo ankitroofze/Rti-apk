@@ -40,8 +40,8 @@ export function toCorsSafeMediaUrl(url) {
   if (/^(blob:|data:|file:|content:)/i.test(s)) return s;
 
   // Upgrade http to https on secure pages to avoid mixed content
-  if (typeof window !== 'undefined' && window.location.protocol === 'https:' && s.startsWith('http://189.72.144.238')) {
-    s = s.replace(/^http:\/\/189\.72\.144\.238/i, 'https://189.72.144.238');
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:' && s.startsWith('http://uatapi.bhartiyamahitiadhikar.com')) {
+    s = s.replace(/^http:\/\/uatapi\.bhartiyamahitiadhikar\.com/i, 'https://uatapi.bhartiyamahitiadhikar.com');
   }
 
   const hostname = typeof window !== 'undefined' ? (window.location.hostname || '') : '';
@@ -57,15 +57,15 @@ export function toCorsSafeMediaUrl(url) {
       }
     }
   } else {
-    // On production server (e.g. 189.72.144.238 or custom production domain):
+    // On production server (UAT API origin or custom production domain):
     // The server does NOT have /storage-proxy/ (returns 200 index.html, breaking media playback).
     // Ensure any /storage-proxy/ is converted back to /storage/
     if (s.startsWith('/storage-proxy/')) {
       s = s.replace(/^\/storage-proxy\//, '/storage/');
     }
-    // If running directly on the backend server origin (e.g. 189.72.144.238), use same-origin relative /storage/
-    if (hostname === '189.72.144.238') {
-      s = s.replace(/^https?:\/\/189\.72\.144\.238\/storage\//i, '/storage/');
+    // If running directly on the backend server origin, use same-origin relative /storage/.
+    if (hostname === 'uatapi.bhartiyamahitiadhikar.com') {
+      s = s.replace(/^https?:\/\/uatapi\.bhartiyamahitiadhikar\.com\/storage\//i, '/storage/');
     }
   }
   return s;

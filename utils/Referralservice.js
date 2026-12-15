@@ -9,7 +9,7 @@ import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const firstStr = (...vals) => { for (const v of vals) { const s = str(v); if (s) return s; } return ''; };
-const PUBLIC_WEB_ORIGIN = (process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238').replace(/\/+$/, '');
+const PUBLIC_WEB_ORIGIN = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
 const WEB_BASE_PATH = (process.env.EXPO_PUBLIC_WEB_BASE_PATH || '').replace(/\/+$/, '');
 const cleanCode = (value) => {
   const code = str(value);

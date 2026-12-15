@@ -12,7 +12,8 @@ import { normalizeFrameTemplateId } from '../constants/frameTemplates';
 
 const APP_NAME = 'RTI Voice';
 // Play Store / app download link — apna final link yahan daalo.
-export const APP_DOWNLOAD_LINK = 'https://rtinews.in/app';
+const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
+export const APP_DOWNLOAD_LINK = `${SITE_URL}/app`;
 
 // ── Referral ───────────────────────────────────────────────────────────────────
 // Logged-in user ka referral code backend (/referral) se aata hai.
@@ -67,7 +68,7 @@ export function getPublicNewsUrl(story) {
   const id = story?.id ?? story?._id ?? story?.news_id ?? story?.newsId;
   return id === undefined || id === null || String(id).trim() === ''
     ? ''
-    : `https://rtinews.in/news/${encodeURIComponent(String(id).trim())}`;
+    : `${SITE_URL}/news/${encodeURIComponent(String(id).trim())}`;
 }
 
 const flagValue = (value, fallback = false) => {

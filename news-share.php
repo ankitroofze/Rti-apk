@@ -11,8 +11,8 @@
 error_reporting(0);
 ini_set('display_errors', '0');
 
-$API   = 'https://189.72.144.238/api/api';
-$SITE  = 'https://rtinews.in';
+$API   = rtrim(getenv('RTI_API_URL') ?: 'https://uatapi.bhartiyamahitiadhikar.com/api', '/');
+$SITE  = rtrim(getenv('RTI_SITE_URL') ?: 'https://uat.bhartiyamahitiadhikar.com', '/');
 $index = __DIR__ . '/index.html';
 
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -137,9 +137,9 @@ function resolve_backend_media($url) {
     if (preg_match('#^https?://#i', $u)) return $u;
     $clean = ltrim($u, '/');
     if (strpos($clean, 'storage/') === 0) {
-        return 'https://189.72.144.238/' . $clean;
+        return 'https://uatapi.bhartiyamahitiadhikar.com/' . $clean;
     }
-    return 'https://189.72.144.238/storage/' . $clean;
+    return 'https://uatapi.bhartiyamahitiadhikar.com/storage/' . $clean;
 }
 
 function draw_share_logo_gd($dst, $logoSrc) {

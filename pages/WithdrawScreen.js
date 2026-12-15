@@ -753,7 +753,7 @@ export default function WithdrawScreen({ navigation }) {
               ) : (
                 <>
                   <View style={WithdrawStyles.webSearchWrap}>
-                    <Feather name="search" size={15} color="#9CA3AF" />
+                    <Feather name="search" size={15} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                     <TextInput
                       style={WithdrawStyles.webSearchInput}
                       value={searchQuery}
@@ -763,7 +763,7 @@ export default function WithdrawScreen({ navigation }) {
                     />
                     {searchQuery.length > 0 && (
                       <TouchableOpacity onPress={() => { setSearchQuery(''); setCurrentPage(1); }}>
-                        <Feather name="x" size={15} color="#9CA3AF" />
+                        <Feather name="x" size={15} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -790,7 +790,7 @@ export default function WithdrawScreen({ navigation }) {
                           </View>
 
                           <View style={WithdrawStyles.webRequestMetaRow}>
-                            <Feather name="credit-card" size={12} color="#9CA3AF" />
+                            <Feather name="credit-card" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                             <Text style={WithdrawStyles.webRequestMeta}>
                               Mode:{' '}
                               <Text style={WithdrawStyles.webRequestMetaBold}>
@@ -802,13 +802,13 @@ export default function WithdrawScreen({ navigation }) {
                           {item.payment_mode === 'bank' ? (
                             <>
                               <View style={WithdrawStyles.webRequestMetaRow}>
-                                <Feather name="home" size={12} color="#9CA3AF" />
+                                <Feather name="home" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                                 <Text style={WithdrawStyles.webRequestMeta}>
                                   Bank: <Text style={WithdrawStyles.webRequestMetaBold}>{item.bank_name}</Text>
                                 </Text>
                               </View>
                               <View style={WithdrawStyles.webRequestMetaRow}>
-                                <Feather name="hash" size={12} color="#9CA3AF" />
+                                <Feather name="hash" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                                 <Text style={WithdrawStyles.webRequestMeta}>
                                   Account:{' '}
                                   <Text style={WithdrawStyles.webRequestMetaBold}>
@@ -825,7 +825,7 @@ export default function WithdrawScreen({ navigation }) {
                             </>
                           ) : (
                             <View style={WithdrawStyles.webRequestMetaRow}>
-                              <Feather name="smartphone" size={12} color="#9CA3AF" />
+                              <Feather name="smartphone" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                               <Text style={WithdrawStyles.webRequestMeta}>
                                 UPI ID: <Text style={WithdrawStyles.webRequestMetaBold}>{item.upi_id}</Text>
                               </Text>
@@ -1183,7 +1183,7 @@ export default function WithdrawScreen({ navigation }) {
           ) : (
             <>
               <View style={WithdrawStyles.searchWrap}>
-                <Feather name="search" size={15} color="#9CA3AF" />
+                <Feather name="search" size={15} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                 <TextInput
                   style={WithdrawStyles.searchInput}
                   value={searchQuery}
@@ -1193,7 +1193,7 @@ export default function WithdrawScreen({ navigation }) {
                 />
                 {searchQuery.length > 0 && (
                   <TouchableOpacity onPress={() => { setSearchQuery(''); setCurrentPage(1); }}>
-                    <Feather name="x" size={15} color="#9CA3AF" />
+                    <Feather name="x" size={15} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -1221,7 +1221,7 @@ export default function WithdrawScreen({ navigation }) {
                       </View>
 
                       <View style={WithdrawStyles.requestMetaRow}>
-                        <Feather name="credit-card" size={12} color="#9CA3AF" />
+                        <Feather name="credit-card" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                         <Text style={WithdrawStyles.requestMeta}>
                           Mode:{' '}
                           <Text style={WithdrawStyles.requestMetaBold}>
@@ -1233,13 +1233,13 @@ export default function WithdrawScreen({ navigation }) {
                       {item.payment_mode === 'bank' ? (
                         <>
                           <View style={WithdrawStyles.requestMetaRow}>
-                            <Feather name="home" size={12} color="#9CA3AF" />
+                            <Feather name="home" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                             <Text style={WithdrawStyles.requestMeta}>
                               Bank: <Text style={WithdrawStyles.requestMetaBold}>{item.bank_name}</Text>
                             </Text>
                           </View>
                           <View style={WithdrawStyles.requestMetaRow}>
-                            <Feather name="hash" size={12} color="#9CA3AF" />
+                            <Feather name="hash" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                             <Text style={WithdrawStyles.requestMeta}>
                               Account:{' '}
                               <Text style={WithdrawStyles.requestMetaBold}>
@@ -1256,7 +1256,7 @@ export default function WithdrawScreen({ navigation }) {
                         </>
                       ) : (
                         <View style={WithdrawStyles.requestMetaRow}>
-                          <Feather name="smartphone" size={12} color="#9CA3AF" />
+                          <Feather name="smartphone" size={12} color={nativeDark ? '#ffffff' : '#9CA3AF'} />
                           <Text style={WithdrawStyles.requestMeta}>
                             UPI ID: <Text style={WithdrawStyles.requestMetaBold}>{item.upi_id}</Text>
                           </Text>

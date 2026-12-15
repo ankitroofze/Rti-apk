@@ -626,7 +626,7 @@ export default function WalletScreen({ navigation, route }) {
                         </Text>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                        <Feather name="calendar" size={13} color="#AAAAAA" />
+                        <Feather name="calendar" size={13} color={nativeDark ? '#ffffff' : '#AAAAAA'} />
                         <Text style={w.latestDate}>{latestTransaction.date}</Text>
                       </View>
                     </View>

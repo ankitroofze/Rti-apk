@@ -4,6 +4,9 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { WebView } from 'react-native-webview';
 import LiveStreamingStyles from '../styles/LiveStreamingStyles';
 
+const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
+const SITE_URL_ENCODED = encodeURIComponent(SITE_URL);
+
 function isLikelyPlayableStream(streamUrl) {
   return typeof streamUrl === 'string' && /^(https?:|blob:|data:)/i.test(streamUrl);
 }
@@ -12,7 +15,7 @@ function getYoutubeEmbedUrl(streamUrl) {
   if (typeof streamUrl !== 'string') return null;
   const match = streamUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^?&#/]+)/i);
   return match?.[1]
-    ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&playsinline=1&controls=1&fs=1&rel=0&origin=https%3A%2F%2F189.72.144.238&widget_referrer=https%3A%2F%2F189.72.144.238`
+    ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&playsinline=1&controls=1&fs=1&rel=0&origin=${SITE_URL_ENCODED}&widget_referrer=${SITE_URL_ENCODED}`
     : null;
 }
 
@@ -39,7 +42,7 @@ export default function LiveStreamPlayer({ streamUrl, onError, style }) {
         <WebView
           source={{
             uri: youtubeEmbedUrl,
-            headers: { Referer: 'https://189.72.144.238/' },
+            headers: { Referer: `${SITE_URL}/` },
           }}
           style={[LiveStreamingStyles.videoPlayer, style]}
           javaScriptEnabled

@@ -7,7 +7,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useFonts, Roboto_400Regular, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 
 const contact = 'support@rtinews.in';
-const website = 'https://rtinews.in';
+const website = process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com';
 
 const FONT = {
   regular: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_400Regular',

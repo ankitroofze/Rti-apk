@@ -554,7 +554,7 @@ function EcomeSellMobile({ navigation, editListing }) {
           <Text style={[form.sector ? styles.selectValue : styles.selectPlaceholder, isDark && { color: theme.textSecondary }]}>
             {form.sector || 'Select Category'}
           </Text>
-          <Ionicons name={form.sectorOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#94a3b8" />
+          <Ionicons name={form.sectorOpen ? 'chevron-up' : 'chevron-down'} size={18} color={isDark ? '#ffffff' : '#94a3b8'} />
         </TouchableOpacity>
         {form.sectorOpen && (
           <View style={[styles.dropdown, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -594,7 +594,7 @@ function EcomeSellMobile({ navigation, editListing }) {
                 <View key={`${item.uri}-${index}`} style={styles.mediaThumbWrap}>
                   {item.type === 'video' ? (
                     <View style={styles.mediaVideoThumb}>
-                      <Ionicons name="videocam-outline" size={20} color="#64748b" />
+                      <Ionicons name="videocam-outline" size={20} color={isDark ? '#ffffff' : '#64748b'} />
                     </View>
                   ) : (
                     <Image source={{ uri: item.previewUri || item.uri }} style={styles.mediaThumb} resizeMode="cover" />

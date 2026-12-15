@@ -336,7 +336,7 @@ setIsSaving(true);
             navigation.goBack();
           }}
         >
-          <Ionicons name="arrow-back" size={22} color="#000" />
+          <Ionicons name="arrow-back" size={22} color={nativeDark ? '#ffffff' : '#000'} />
         </TouchableOpacity>
         <Text style={[LiveStreamingStyles.topBarTitle, fontsLoaded && { fontFamily: 'Roboto_700Bold' }]}>Start Live</Text>
         <View style={LiveStreamingStyles.topBarSpacer} />

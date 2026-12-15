@@ -660,7 +660,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
       {/* Search row — header ke neeche, apni line me */}
         <View style={[styles.searchRow, nativeDark && { backgroundColor: theme.pageBg }]}>
         <View style={[styles.searchWrap, { width: '100%' }, isWideWeb && styles.searchWrapWide, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-          <Ionicons name="search-outline" size={18} color="#94a3b8" />
+          <Ionicons name="search-outline" size={18} color={nativeDark ? '#ffffff' : '#94a3b8'} />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -671,7 +671,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Clear search">
-              <Ionicons name="close-circle" size={18} color="#94a3b8" />
+              <Ionicons name="close-circle" size={18} color={nativeDark ? '#ffffff' : '#94a3b8'} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -869,7 +869,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       <Text style={[styles.cardDesc, compactCards && { fontSize: 11.5, lineHeight: 15 }, nativeDark && { color: theme.textSecondary }]} numberOfLines={compactCards ? 1 : 2}>{item.description || 'No description added.'}</Text>
                       {item.city ? (
                         <View style={styles.cardCityRow}>
-                          <Ionicons name="location-outline" size={13} color="#64748b" />
+                          <Ionicons name="location-outline" size={13} color={nativeDark ? '#ffffff' : '#64748b'} />
                           <Text style={[styles.cardCityText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.city}</Text>
                         </View>
                       ) : null}
@@ -900,7 +900,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
               </View>
             ) : (
               <View style={styles.stateBox}>
-                <Ionicons name="basket-outline" size={28} color="#94a3b8" />
+                <Ionicons name="basket-outline" size={28} color={nativeDark ? '#ffffff' : '#94a3b8'} />
                 <Text style={[styles.emptyTitle, nativeDark && { color: theme.text }]}>No products found</Text>
                 <Text style={[styles.stateText, nativeDark && { color: theme.textSecondary }]}>Try changing your filters, or check back later for new listings.</Text>
               </View>
@@ -926,7 +926,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                   onPress={() => setSelectedProduct(null)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="close" size={18} color="#64748b" />
+                  <Ionicons name="close" size={18} color={nativeDark ? '#ffffff' : '#64748b'} />
                 </TouchableOpacity>
                 {isWideModal ? (
                   <View style={styles.modalWideRow}>

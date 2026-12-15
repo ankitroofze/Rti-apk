@@ -32,7 +32,7 @@ import {
   countCommentTree,
 } from '../utils/commentPersistence';
 
-const MEDIA_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238';
+const MEDIA_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://uatapi.bhartiyamahitiadhikar.com';
 function resolveMediaUrl(path) {
   const value = String(path || '').trim();
   if (!value) return '';

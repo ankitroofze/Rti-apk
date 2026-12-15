@@ -3,10 +3,10 @@ import { getStateFromPath as defaultGetStateFromPath, getPathFromState as defaul
 import { Platform } from 'react-native';
 
 const getDomainPrefixes = () => {
+  const siteUrl = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
   const list = [
     Linking.createURL('/'),
-    'https://rtinews.in',
-    'https://www.rtinews.in',
+    siteUrl,
     'https://demo.bhartiyamahitiadhikar.com/',
     'http://localhost:8081',
     'http://localhost:19006',

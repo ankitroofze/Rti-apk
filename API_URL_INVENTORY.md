@@ -10,8 +10,8 @@ This workspace inventory contains **133 API method and path entries**, **76 app 
 | Web media proxy | `/storage-proxy` | [vercel.json](vercel.json) |
 | Native API in local public configuration | `https://demo.bhartiyamahitiadhikar.com/api/api` | `.env` public API setting |
 | PHP proxy target in this checkout | `https://demo.bhartiyamahitiadhikar.com/api/api` | [api-proxy.php](api-proxy.php#L15) |
-| Vercel, generated Plesk proxy and native fallback | `https://189.72.144.238/api/api` | [vercel.json](vercel.json), [prepare-plesk-build.js](scripts/prepare-plesk-build.js#L195), [AuthApi.js](auth/ClientAPI/AuthApi.js#L18) |
-| Website and share links | `https://rtinews.in`, `https://www.rtinews.in` | [linkingConfig.js](navigation/linkingConfig.js#L5) |
+| Vercel, generated Plesk proxy and native fallback | `https://uatapi.bhartiyamahitiadhikar.com/api` | [vercel.json](vercel.json), [prepare-plesk-build.js](scripts/prepare-plesk-build.js), [AuthApi.js](auth/ClientAPI/AuthApi.js) |
+| Website and share links | `https://uat.bhartiyamahitiadhikar.com` | [linkingConfig.js](navigation/linkingConfig.js) |
 | Mobile app deep-link scheme | `rtinews://` | [app.json](app.json#L5) |
 | Static member verification page | `/verify.html` | [public/verify.html](public/verify.html) |
 
@@ -281,24 +281,22 @@ Includes hosts, media, documentation, development URLs and examples from tracked
 
 | URL | Source |
 |---|---|
-| `http://189.72.144.238` | [utils/videoWithMusic.js:34](utils/videoWithMusic.js#L34) |
 | `http://localhost` | [screens/FeedScreen.js:94](screens/FeedScreen.js#L94), [screens/NewsDetailsScreen.js:110](screens/NewsDetailsScreen.js#L110), [utils/storyHelpers.js:26](utils/storyHelpers.js#L26) |
 | `http://localhost:${PORT` | [proxy.js:27](proxy.js#L27) |
 | `http://localhost:19006` | [navigation/linkingConfig.js:12](navigation/linkingConfig.js#L12) |
 | `http://localhost:3000` | [navigation/linkingConfig.js:13](navigation/linkingConfig.js#L13) |
 | `http://localhost:8082` | [navigation/linkingConfig.js:11](navigation/linkingConfig.js#L11) |
 | `http://www.w3.org/2000/svg` | [store/UserStore.js:2440](store/UserStore.js#L2440), [utils/documentGenerator.js:213](utils/documentGenerator.js#L213), [utils/documentGenerator.js:244](utils/documentGenerator.js#L244), [utils/documentGenerator.js:252](utils/documentGenerator.js#L252) |
-| `https://189.72.144.238` | [components/ProfileAvatar.js:6](components/ProfileAvatar.js#L6), [constants/idCardVerifyConfig.js:5](constants/idCardVerifyConfig.js#L5), [constants/idCardVerifyConfig.js:13](constants/idCardVerifyConfig.js#L13), [metro.config.js:31](metro.config.js#L31) |
-| `https://189.72.144.238/` | [components/LiveStreamPlayer.js:42](components/LiveStreamPlayer.js#L42), [deploy.md:157](deploy.md#L157), [news-share.php:72](news-share.php#L72) |
-| `https://189.72.144.238/api/api` | [API_ENDPOINTS.md:11](API_ENDPOINTS.md#L11), [API_ENDPOINTS.md:13](API_ENDPOINTS.md#L13), [auth/ClientAPI/AuthApi.js:4](auth/ClientAPI/AuthApi.js#L4), [auth/ClientAPI/AuthApi.js:6](auth/ClientAPI/AuthApi.js#L6) |
-| `https://189.72.144.238/api/api/:path*` | [vercel.json:6](vercel.json#L6) |
-| `https://189.72.144.238/api/api/*` | [api-proxy.php:4](api-proxy.php#L4), [scripts/prepare-plesk-build.js:184](scripts/prepare-plesk-build.js#L184) |
-| `https://189.72.144.238/api/api/id-cards/verify/` | [public/verify.html:279](public/verify.html#L279) |
-| `https://189.72.144.238/api/api/profile/` | [public/verify.html:131](public/verify.html#L131) |
-| `https://189.72.144.238/api/api/profile/{user_id` | [utils/idCardService.js:8](utils/idCardService.js#L8) |
-| `https://189.72.144.238/storage` | [scripts/prepare-plesk-build.js:388](scripts/prepare-plesk-build.js#L388) |
-| `https://189.72.144.238/storage/` | [news-share.php:74](news-share.php#L74) |
-| `https://189.72.144.238/storage/:path*` | [vercel.json:7](vercel.json#L7) |
+| `https://uatapi.bhartiyamahitiadhikar.com` | UAT API origin |
+| `https://uatapi.bhartiyamahitiadhikar.com/api` | UAT API base |
+| `https://uatapi.bhartiyamahitiadhikar.com/api/:path*` | [vercel.json](vercel.json) |
+| `https://uatapi.bhartiyamahitiadhikar.com/api/*` | [api-proxy.php](api-proxy.php), [prepare-plesk-build.js](scripts/prepare-plesk-build.js) |
+| `https://uatapi.bhartiyamahitiadhikar.com/api/id-cards/verify/` | [public/verify.html](public/verify.html) |
+| `https://uatapi.bhartiyamahitiadhikar.com/api/profile/` | [public/verify.html](public/verify.html) |
+| `https://uatapi.bhartiyamahitiadhikar.com/api/profile/{user_id` | [utils/idCardService.js](utils/idCardService.js) |
+| `https://uatapi.bhartiyamahitiadhikar.com/storage` | [prepare-plesk-build.js](scripts/prepare-plesk-build.js) |
+| `https://uatapi.bhartiyamahitiadhikar.com/storage/` | [news-share.php](news-share.php) |
+| `https://uatapi.bhartiyamahitiadhikar.com/storage/:path*` | [vercel.json](vercel.json) |
 | `https://api.whatsapp.com/send?text={value}` | [components/SocialShareModal.js:140](components/SocialShareModal.js#L140), [screens/FeedScreen.js:622](screens/FeedScreen.js#L622), [screens/FeedScreen.js:629](screens/FeedScreen.js#L629) |
 | `https://chat.expo.dev):` | [README.md:61](README.md#L61) |
 | `https://checkout.razorpay.com/v1/checkout.js` | [utils/razorpayCheckout.js:20](utils/razorpayCheckout.js#L20), [utils/razorpayCheckout.js:27](utils/razorpayCheckout.js#L27) |
@@ -362,17 +360,7 @@ Includes hosts, media, documentation, development URLs and examples from tracked
 | `https://rti-news.local/papers/rti-news-2026-03-22.pdf` | [store/UserStore.js:1040](store/UserStore.js#L1040) |
 | `https://rti-news.local/papers/rti-news-2026-03-23.pdf` | [store/UserStore.js:1039](store/UserStore.js#L1039) |
 | `https://rti-news.local/papers/rti-news-2026-03-24.pdf` | [store/UserStore.js:1038](store/UserStore.js#L1038) |
-| `https://rtinews.in` | [components/SocialShareModal.js:28](components/SocialShareModal.js#L28), [constants/idCardVerifyConfig.js:16](constants/idCardVerifyConfig.js#L16), [navigation/linkingConfig.js:8](navigation/linkingConfig.js#L8), [news-share.php:15](news-share.php#L15) |
-| `https://rtinews.in/app` | [utils/shareNews.js:15](utils/shareNews.js#L15) |
-| `https://rtinews.in/news/` | [news-share.php:3](news-share.php#L3), [utils/shareNews.js:133](utils/shareNews.js#L133) |
-| `https://rtinews.in/news/${encodeURIComponent(article.id` | [screens/NewsDetailsScreen.js:1100](screens/NewsDetailsScreen.js#L1100), [screens/NewsDetailsScreen.js:1267](screens/NewsDetailsScreen.js#L1267) |
-| `https://rtinews.in/news/${encodeURIComponent(item.id` | [pages/NewsFeedScreen.js:874](pages/NewsFeedScreen.js#L874) |
-| `https://rtinews.in/news/${encodeURIComponent(m[1` | [components/SocialShareModal.js:32](components/SocialShareModal.js#L32) |
-| `https://rtinews.in/news/${encodeURIComponent(selectedShareItem.id` | [pages/NewsFeedScreen.js:1924](pages/NewsFeedScreen.js#L1924) |
-| `https://rtinews.in/news/${encodeURIComponent(story.id` | [components/NewsFeedCard.js:1097](components/NewsFeedCard.js#L1097) |
-| `https://rtinews.in/news/${post.id` | [screens/FeedScreen.js:123](screens/FeedScreen.js#L123), [screens/FeedScreen.js:607](screens/FeedScreen.js#L607), [screens/FeedScreen.js:683](screens/FeedScreen.js#L683) |
-| `https://rtinews.in/rti-news` | [utils/idCardService.js:28](utils/idCardService.js#L28) |
-| `https://rtinews.in/verify?d={value}` | [pages/VerifyMemberScreen.js:62](pages/VerifyMemberScreen.js#L62), [pages/ViewMemberScreen.js:62](pages/ViewMemberScreen.js#L62), [utils/verificationHelpers.js:5](utils/verificationHelpers.js#L5) |
+| `https://uat.bhartiyamahitiadhikar.com` | UAT public website, share, verification, and deep-link URLs |
 | `https://t.me/` | [components/LeftEcomSidebar.js:12](components/LeftEcomSidebar.js#L12) |
 | `https://t.me/share/url?url={value}&text={value}` | [components/SocialShareModal.js:179](components/SocialShareModal.js#L179), [pages/UserPublicProfileScreen.js:201](pages/UserPublicProfileScreen.js#L201), [screens/FeedScreen.js:645](screens/FeedScreen.js#L645), [screens/FeedScreen.js:649](screens/FeedScreen.js#L649) |
 | `https://tamagui.dev/` | [constants/theme.ts:3](constants/theme.ts#L3) |
@@ -403,7 +391,6 @@ Includes hosts, media, documentation, development URLs and examples from tracked
 | `https://www.instagram.com/bhartiya_voice/` | [constants/socialLinks.js:9](constants/socialLinks.js#L9) |
 | `https://www.nativewind.dev/` | [constants/theme.ts:3](constants/theme.ts#L3) |
 | `https://www.npmjs.com/package/create-expo-app` | [README.md:14](README.md#L14) |
-| `https://www.rtinews.in` | [navigation/linkingConfig.js:9](navigation/linkingConfig.js#L9) |
 | `https://www.youtube.com/@AllindiaRTiNewsNetwork` | [constants/socialLinks.js:8](constants/socialLinks.js#L8) |
 | `https://www.youtube.com/embed/${match[1]}?autoplay={value}&playsinline={value}&controls={value}&fs={value}&rel={value}&origin={value}&widget_referrer={value}` | [components/LiveStreamPlayer.js:15](components/LiveStreamPlayer.js#L15) |
 | `https://x.com/rticheck` | [constants/socialLinks.js:7](constants/socialLinks.js#L7) |

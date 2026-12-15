@@ -190,7 +190,7 @@ const ProfileImageModal = ({ visible, imageUri, name, onClose }) => (
 // ── Profile share sheet: WhatsApp / Facebook / Telegram / X / Email / Copy / More ──────────────
 // NOTE: web par profile ka public link yahan se banta hai. Agar aapka web route alag ho to
 // sirf neeche ke 2 constants badal do.
-const PROFILE_SHARE_BASE = 'https://rtinews.in';
+const PROFILE_SHARE_BASE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
 const PROFILE_SHARE_PATH = '/UserPublicProfile';
 
 const ShareProfileSheet = ({ visible, onClose, name, url, message, onCopy, onMore }) => {

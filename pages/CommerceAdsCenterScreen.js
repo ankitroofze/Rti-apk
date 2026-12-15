@@ -83,7 +83,7 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
           <Image source={{ uri: image }} style={styles.pImage} resizeMode="cover" />
         ) : (
           <View style={[styles.pImage, styles.pImageEmpty]}>
-            <Ionicons name="image-outline" size={30} color="#cbd5e1" />
+            <Ionicons name="image-outline" size={30} color={nativeDark ? '#ffffff' : '#cbd5e1'} />
           </View>
         )}
         <View style={styles.pMineBadge}>

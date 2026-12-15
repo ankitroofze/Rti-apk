@@ -8,9 +8,9 @@
 ## 📌 1. Base URL और कॉन्फ़िगरेशन (Base URL & Configuration)
 
 - **Native Mobile & Default API:**  
-  `https://189.72.144.238/api/api` (या `process.env.EXPO_PUBLIC_API_URL`)
+  `https://uatapi.bhartiyamahitiadhikar.com/api` (या `process.env.EXPO_PUBLIC_API_URL`)
 - **Web Browser (Reverse Proxy):**  
-  `/api-proxy` (यह वेब पर CORS से बचने के लिए `https://189.72.144.238/api/api` पर फॉरवर्ड होता है)
+  `/api-proxy` (यह वेब पर CORS से बचने के लिए UAT API पर फॉरवर्ड होता है)
 - **प्रमाणीकरण (Authentication Header):**  
   Protected APIs के लिए: `Authorization: Bearer <auth_token>`
 - **डिफ़ॉल्ट टाइमआउट:**  

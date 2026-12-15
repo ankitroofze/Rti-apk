@@ -2,7 +2,7 @@ import { SIDEBAR_MENU_ITEMS, STATE_LABELS, FALLBACK_DISTRICT_MAP } from '../cons
 import { Platform } from 'react-native';
 import { normalizeFrameTemplateId } from '../constants/frameTemplates';
 
-const MEDIA_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238';
+const MEDIA_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://uatapi.bhartiyamahitiadhikar.com';
 export function resolveMediaUrl(path) {
   const value = String(path || '').trim();
   if (!value) return '';

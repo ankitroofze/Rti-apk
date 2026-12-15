@@ -2130,7 +2130,7 @@ const handleLike = async () => {
         <View style={[styles.singleActionRow, nativeDark && { borderTopColor: theme.border, borderBottomColor: theme.border }]}>
           {!isAdStory ? (
             <View style={[styles.singleActionItem, styles.singleActionItemViews]} accessible accessibilityLabel={`${viewsCount} views`}>
-              <Ionicons name="eye-outline" size={16} color="#475569" />
+              <Ionicons name="eye-outline" size={16} color={nativeDark ? '#ffffff' : '#475569'} />
               <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{viewsCount.toLocaleString('en-IN')}</Text>
             </View>
           ) : null}
@@ -2142,7 +2142,7 @@ const handleLike = async () => {
                       <Ionicons 
               name={isLiked ? 'heart' : 'heart-outline'} 
               size={16} 
-              color={isLiked ? '#ef4444' : '#475569'} 
+              color={isLiked ? '#ef4444' : (nativeDark ? '#ffffff' : '#475569')}
             />
             <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }, isLiked && styles.singleActionTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {commonCopy?.like || 'Like'}{likesCount > 0 ? ` (${likesCount})` : ''}
@@ -2154,7 +2154,7 @@ const handleLike = async () => {
             onPress={handleComment} 
             activeOpacity={0.8}
           >
-            <Ionicons name="chatbubble-outline" size={16} color="#475569" />
+            <Ionicons name="chatbubble-outline" size={16} color={nativeDark ? '#ffffff' : '#475569'} />
             <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.comment || 'Comment'}{commentsCount > 0 ? ` (${commentsCount})` : ''}</Text>
           </TouchableOpacity>
 
@@ -2163,7 +2163,7 @@ const handleLike = async () => {
             onPress={handleShare} 
             activeOpacity={0.8}
           >
-            <Ionicons name="arrow-redo-outline" size={16} color="#475569" />
+            <Ionicons name="arrow-redo-outline" size={16} color={nativeDark ? '#ffffff' : '#475569'} />
             <Text style={[styles.singleActionText, nativeDark && { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{commonCopy?.share || 'Share'}{sharesCount > 0 ? ` (${sharesCount})` : ''}</Text>
           </TouchableOpacity>
 

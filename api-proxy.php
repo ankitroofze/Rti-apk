@@ -21,7 +21,7 @@ ini_set('memory_limit', '256M');
 ini_set('max_execution_time', '300');
 
 // $TARGET_BASE = 'http://127.0.0.1:8001/api';
-$TARGET_BASE = 'https://uatapi.bhartiyamahitiadhikar.com/api';
+$TARGET_BASE = rtrim(getenv('RTI_API_URL') ?: 'https://uatapi.bhartiyamahitiadhikar.com/api', '/');
 
 // CORS headers
 header("Access-Control-Allow-Origin: *");

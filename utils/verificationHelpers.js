@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────
 // Member ID-card QR verification.
 // The QR on the ID card encodes a PUBLIC web link
-// (https://rtinews.in/verify?d=...) so anyone can scan it with a normal
+// public verification URL so anyone can scan it with a normal
 // camera app — the app itself does not need to be installed.
 // Saara member data QR ke andar hi base64 mein encode hota hai
 // (koi backend call ki zaroorat nahi — is card ke liye).

@@ -5,7 +5,7 @@ Chalo, latest `rtiweb.zip` upload aur deploy karte hain. Existing live website k
 Ye command run karo:
 
 ```
-scp "C:\prjs\Rti-apk\rtiweb.zip" root@189.72.144.238:/var/backups/
+scp "C:\prjs\Rti-apk\rtiweb.zip" root@uat.bhartiyamahitiadhikar.com:/var/backups/
 ```
 
 
@@ -14,7 +14,7 @@ scp "C:\prjs\Rti-apk\rtiweb.zip" root@189.72.144.238:/var/backups/
 Upload complete hone ke baad VPS SSH terminal login karo :
 
 ```
- ssh root@189.72.144.238
+ ssh root@uat.bhartiyamahitiadhikar.com
 ```
 
 ### **Step 2 — ZIP extract karo**
@@ -154,7 +154,7 @@ nginx -t && systemctl reload nginx
 ### **Step 4 — Live website test**
 
 ```
-curl -k -I https://189.72.144.238/
+curl -k -I https://uat.bhartiyamahitiadhikar.com/
 md5sum /var/www/rtiweb/index.html /var/www/rtiweb-latest/dist/index.html
 ```
 

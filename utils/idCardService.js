@@ -5,7 +5,7 @@
 //  • QR ka design hamesha frontend mein banta hai (IdCardQr component).
 //  • Backend ka `qr_payload` / `verification_url` mile to wahi use hota hai.
 //  • Na mile to buildFallbackQrUrl() se public API URL banta hai:
-//      https://189.72.144.238/api/api/profile/{user_id}
+//      https://uatapi.bhartiyamahitiadhikar.com/api/profile/{user_id}
 //    Phone se scan karne par us API ka response khulta hai.
 //
 // Flow: GET /id-cards -> (card nahi hai to) POST /id-cards { subscription_id }
@@ -25,8 +25,8 @@ const debugInfo = { reason: '' };
 export const getIdCardReason = () => debugInfo.reason;
 
 // Jahan verify.html host hai (public/verify.html). Agar app kisi sub-path par hai
-// to yahan add karo, jaise 'https://rtinews.in/rti-news'
-export const VERIFY_PAGE_BASE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://189.72.144.238';
+// to yahan public site URL ka sub-path add karo.
+export const VERIFY_PAGE_BASE = process.env.EXPO_PUBLIC_VERIFY_ORIGIN || process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com';
 
 // QR ke andar ye link jayega -> scan karne par designed verification page khulega
 // (verify.html khud API se member ka data laakar dikhata hai)

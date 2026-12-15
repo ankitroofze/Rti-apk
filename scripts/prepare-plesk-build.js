@@ -175,7 +175,7 @@ fs.writeFileSync(path.join(outDir, 'web.config'), webConfigContent, 'utf8');
 const apiProxyContent = `<?php
 /**
  * RTI News - API Reverse Proxy for Windows Plesk (IIS)
- * Handles /api-proxy/* requests and forwards them to https://189.72.144.238/api/api/*
+ * Handles /api-proxy/* requests and forwards them to the configured UAT API.
  * Solves CORS issues seamlessly without requiring IIS ARR server configuration.
  */
 
@@ -186,7 +186,7 @@ ini_set('post_max_size', '50M');
 ini_set('memory_limit', '256M');
 ini_set('max_execution_time', '300');
 
-$TARGET_BASE = 'https://189.72.144.238/api/api';
+$TARGET_BASE = rtrim(getenv('RTI_API_URL') ?: 'https://uatapi.bhartiyamahitiadhikar.com/api', '/');
 
 // CORS headers
 header("Access-Control-Allow-Origin: *");
@@ -378,8 +378,8 @@ fs.copyFileSync(path.join(rootDir, 'api-proxy.php'), path.join(outDir, 'api-prox
 
 // 4b. Write storage-proxy.php
 const storageProxyContent = apiProxyContent.replace(
-  "$TARGET_BASE = 'https://189.72.144.238/api/api';",
-  "$TARGET_BASE = 'https://189.72.144.238/storage';"
+  "$TARGET_BASE = rtrim(getenv('RTI_API_URL') ?: 'https://uatapi.bhartiyamahitiadhikar.com/api', '/');",
+  "$TARGET_BASE = rtrim(getenv('RTI_API_ORIGIN') ?: 'https://uatapi.bhartiyamahitiadhikar.com', '/') . '/storage';"
 ).replace(
   "preg_match('#^/api-proxy(?:/(.*))?$#i'",
   "preg_match('#^/storage-proxy(?:/(.*))?$#i'"

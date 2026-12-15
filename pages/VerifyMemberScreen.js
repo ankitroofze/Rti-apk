@@ -18,7 +18,7 @@ const ORG_INFO = {
   name: 'Bhartiya Mahiti Adhikar — All India RTI News Network',
   registrationNumber: 'RNI.MAH/MUL/66399',
   udyamNumber: 'UDYAM-MH-29-0022246',
-  website: 'https://rtinews.in',
+  website: process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com',
   phone: '+91-XXXXXXXXXX',
   email: 'info@rtinews.in',
   officeLocation: 'Maharashtra, India',
@@ -59,7 +59,7 @@ export default function VerifyMemberScreen({ route }) {
   const [encoded, setEncoded] = useState(route?.params?.d || '');
 
   // Web: this page is opened directly from a scanned QR link
-  // (https://rtinews.in/verify?d=...), so read the query param from the URL.
+  // Read the query parameter from the public verification URL.
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && !encoded) {
       try {

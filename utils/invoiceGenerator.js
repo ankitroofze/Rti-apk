@@ -22,7 +22,7 @@ export const INVOICE_COMPANY = {
   gstin: '27AABCR1234F1Z5',    // Maharashtra State Code 27
   pan: 'AABCR1234F',
   sacCode: '998431',            // SAC 998431: Online text / news / info services
-  website: 'www.rtinews.in',
+  website: (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bhartiyamahitiadhikar.com').replace(/^https?:\/\//, ''),
   state: 'Maharashtra',
   stateCode: '27',
 };

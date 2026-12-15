@@ -1917,17 +1917,17 @@ const handleLike = async (item) => {
                     const liked = Boolean(item.liked_by_me || (currentEmail && Array.isArray(item.liked_by) && item.liked_by.includes(currentEmail)));
                     return (
                       <TouchableOpacity style={[styles.actionIconButton, liked && styles.actionIconButtonActive]} onPress={() => handleLike(item)}>
-                        <Feather name="heart" size={15} color={liked ? C.white : C.textSub} />
+                        <Feather name="heart" size={15} color={liked ? C.white : (nativeDark ? '#ffffff' : C.textSub)} />
                         <Text style={[styles.actionIconText, liked && styles.actionIconTextActive]}>{item.likes || 0}</Text>
                       </TouchableOpacity>
                     );
                   })()}
                   <TouchableOpacity style={styles.actionIconButton} onPress={() => openComments(item)}>
-                    <Feather name="message-circle" size={15} color={C.textSub} />
+                    <Feather name="message-circle" size={15} color={nativeDark ? '#ffffff' : C.textSub} />
                     <Text style={styles.actionIconText}>{item.comments || 0}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.actionIconButton} onPress={() => handleShare(item)}>
-                    <Feather name="share-2" size={15} color={C.textSub} />
+                    <Feather name="share-2" size={15} color={nativeDark ? '#ffffff' : C.textSub} />
                     <Text style={styles.actionIconText}>{Math.max(Number(item.shares != null ? item.shares : 0), Number(getEngagement(item.id)?.shares || 0))}</Text>
                   </TouchableOpacity>
                          </View>

@@ -1213,7 +1213,7 @@ console.log("Platform:", Platform.OS);
               </LinearGradient>
             ) : (
                 <View style={[T.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-                <Feather name={icon} size={13} color={nativeDark ? theme.textSecondary : C.textSub} />
+                <Feather name={icon} size={13} color={nativeDark ? '#ffffff' : C.textSub} />
                 <Text style={[T.chipText, nativeDark && { color: theme.textSecondary }]}>{label}</Text>
               </View>
             )}
@@ -1242,7 +1242,7 @@ console.log("Platform:", Platform.OS);
               </LinearGradient>
             ) : (
               <View style={[T.chip, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-                <Feather name={iconName} size={13} color={nativeDark ? theme.textSecondary : C.textSub} />
+                <Feather name={iconName} size={13} color={nativeDark ? '#ffffff' : C.textSub} />
                 <Text style={[T.chipText, nativeDark && { color: theme.textSecondary }]}>{type}</Text>
               </View>
             )}
@@ -1670,11 +1670,11 @@ console.log("Platform:", Platform.OS);
           <View style={s.section}>
             <SectionLabel number="3" title="Select Report Type" />
                         <TouchableOpacity style={[s.select, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={() => setReportPickerVisible(true)}>
-              <Feather name="tag" size={16} color={nativeDark ? theme.textSecondary : C.textSub} />
+              <Feather name="tag" size={16} color={nativeDark ? '#ffffff' : C.textSub} />
               <Text style={[s.selectText, !reportType && s.selectPlaceholder, nativeDark && { color: reportType ? theme.text : theme.textMuted }]}>
                 {reportType || 'Select report type...'}
               </Text>
-              <Feather name="chevron-down" size={16} color={nativeDark ? theme.textSecondary : C.textSub} />
+              <Feather name="chevron-down" size={16} color={nativeDark ? '#ffffff' : C.textSub} />
             </TouchableOpacity>
           </View>
 
