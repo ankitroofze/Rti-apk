@@ -1504,11 +1504,11 @@ const handlePickImage = async () => {
         {/* web par bahar click se band ho */}
         {Platform.OS === 'web' ? <TouchableOpacity style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} activeOpacity={1} onPress={closeFollowList} /> : null}
           <View style={[ProfileStyles.followModalCard, Platform.OS === 'web' && { width: 440, maxWidth: '92%', borderRadius: 12 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={ProfileStyles.followModalHeader}>
+          <View style={[ProfileStyles.followModalHeader, nativeDark && { borderBottomColor: theme.cardBorder }]}>
             <Text style={[ProfileStyles.followModalTitle, nativeDark && { color: theme.text }]}>
               {followModalType === 'followers' ? 'Followers' : 'Following'}
             </Text>
-            <TouchableOpacity style={ProfileStyles.followModalClose} onPress={closeFollowList} activeOpacity={0.75}>
+            <TouchableOpacity style={[ProfileStyles.followModalClose, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={closeFollowList} activeOpacity={0.75}>
               <Feather name="x" size={18} color={nativeDark ? theme.text : '#111111'} />
             </TouchableOpacity>
           </View>
@@ -1537,7 +1537,7 @@ const handlePickImage = async () => {
                 );
 
                 return (
-                  <View key={itKey} style={ProfileStyles.followUserRow}>
+                  <View key={itKey} style={[ProfileStyles.followUserRow, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
                     <TouchableOpacity
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                       activeOpacity={0.8}
@@ -1550,13 +1550,16 @@ const handlePickImage = async () => {
                         <ProfileAvatar uri={item.profile_image} size={44} style={[ProfileStyles.followUserAvatar, { borderRadius: 22 }]} />
                       </View>
                       <View style={ProfileStyles.followUserInfo}>
-                        <NameWithTick name={item.name || 'User'} user={item} style={ProfileStyles.followUserName} />
+                        <NameWithTick name={item.name || 'User'} user={item} style={[ProfileStyles.followUserName, nativeDark && { color: theme.text }]} />
                         <Text style={[ProfileStyles.followUserEmail, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.email || ''}</Text>
                       </View>
                     </TouchableOpacity>
                     {!isMe ? (
                       <TouchableOpacity
-                        style={isFollowed ? ProfileStyles.modalFollowingBtn : ProfileStyles.modalFollowBtn}
+                        style={[
+                          isFollowed ? ProfileStyles.modalFollowingBtn : ProfileStyles.modalFollowBtn,
+                          nativeDark && isFollowed && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
+                        ]}
                         activeOpacity={0.8}
                         onPress={(event) => handleToggleFollowUser(item, isFollowed, event)}
                         disabled={isBusy}
@@ -1564,7 +1567,7 @@ const handlePickImage = async () => {
                         {isBusy ? (
                           <ActivityIndicator size="small" color={isFollowed ? '#475569' : '#ffffff'} />
                         ) : isFollowed ? (
-                          <Text style={ProfileStyles.modalFollowingBtnText}>Following</Text>
+                          <Text style={[ProfileStyles.modalFollowingBtnText, nativeDark && { color: theme.textSecondary }]}>Following</Text>
                         ) : (
                           <Text style={ProfileStyles.modalFollowBtnText}>Follow Back</Text>
                         )}
@@ -1978,8 +1981,8 @@ const handlePickImage = async () => {
 
     if (userPosts.length === 0) {
       return (
-        <View style={w.fullCard}>
-          <Text style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>
+        <View style={[w.fullCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={{ textAlign: 'center', color: nativeDark ? theme.textSecondary : '#64748b', padding: 20 }}>
             No posts yet. 
           </Text>
         </View>
@@ -2036,6 +2039,7 @@ const handlePickImage = async () => {
                   key={post.id || index}
                   style={[
                     w.postGridItem,
+                    nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
                     isWebNarrowGrid && { width: 'calc(33.333% - 2px)' },
                     isNativeApp && {
                       width: nativeTileSize,
@@ -2101,30 +2105,35 @@ const handlePickImage = async () => {
           </View>
         ) : (
           shownPosts.map((post, index) => (
-            <TouchableOpacity key={post.id || index} style={w.postCard} onPress={() => openUserPost(post)} activeOpacity={0.85}>
+            <TouchableOpacity
+              key={post.id || index}
+              style={[w.postCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+              onPress={() => openUserPost(post)}
+              activeOpacity={0.85}
+            >
               <View style={w.postHeader}>
                 <Image
                source={savedProfile.profile_image ? { uri: savedProfile.profile_image } : AVATAR_IMAGE}
-                  style={w.postAvatar}
+                  style={[w.postAvatar, nativeDark && { backgroundColor: theme.inputBg }]}
                 />
                 <View>
-                  <Text style={w.postAuthor}>{savedProfile.name || 'User'}</Text>
-                  <Text style={w.postTime}>{new Date(post.createdAt || post.date || Date.now()).toLocaleDateString()}{post.is_ad ? '  •  Advertisement' : ''}</Text>
+                  <Text style={[w.postAuthor, nativeDark && { color: theme.text }]}>{savedProfile.name || 'User'}</Text>
+                  <Text style={[w.postTime, nativeDark && { color: theme.textSecondary }]}>{new Date(post.createdAt || post.date || Date.now()).toLocaleDateString()}{post.is_ad ? '  •  Advertisement' : ''}</Text>
                   {renderExpiredBadge(post)}
                 </View>
                 {renderPostMenuButton(post)}
               </View>
-              <Text style={w.postContent}>{post.content || post.title || post.description || ''}</Text>
+              <Text style={[w.postContent, nativeDark && { color: theme.text }]}>{post.content || post.title || post.description || ''}</Text>
               {(getPostImage(post) || getPostVideo(post)) ? (
                 <View style={{ width: '100%', borderRadius: 6, marginBottom: 12, overflow: 'hidden', backgroundColor: '#0f172a' }}>
                   <PostGridThumb natural imageUri={getPostImage(post)} videoUri={getPostVideo(post)} />
                 </View>
               ) : null}
-              <View style={w.postActions}>
+              <View style={[w.postActions, nativeDark && { borderTopColor: theme.cardBorder }]}>
   {post.is_ad ? (
     <View style={w.postActionBtn}>
-      <Feather name="eye" size={18} color="#64748b" />
-      <Text style={w.postActionText}>{post.views || 0}</Text>
+      <Feather name="eye" size={18} color={nativeDark ? theme.textSecondary : '#64748b'} />
+      <Text style={[w.postActionText, nativeDark && { color: theme.textSecondary }]}>{post.views || 0}</Text>
     </View>
   ) : null}
   {!post.is_ad ? (
@@ -2133,8 +2142,8 @@ const handlePickImage = async () => {
     activeOpacity={0.75}
     onPress={() => handleProfilePostLike(post)}
   >
-    <Feather name="heart" size={18} color={isProfilePostLiked(post) ? '#ef4444' : '#64748b'} />
-    <Text style={[w.postActionText, isProfilePostLiked(post) ? { color: '#ef4444' } : null]}>{Number(post.likes || 0)}</Text>
+    <Feather name="heart" size={18} color={isProfilePostLiked(post) ? '#ef4444' : (nativeDark ? theme.textSecondary : '#64748b')} />
+    <Text style={[w.postActionText, nativeDark && { color: theme.textSecondary }, isProfilePostLiked(post) ? { color: '#ef4444' } : null]}>{Number(post.likes || 0)}</Text>
   </TouchableOpacity>
   ) : null}
 
@@ -2144,8 +2153,8 @@ const handlePickImage = async () => {
     activeOpacity={0.75}
     onPress={() => openUserPost(post)}
   >
-    <Feather name="message-circle" size={18} color="#64748b" />
-    <Text style={w.postActionText}>{Array.isArray(post.comments) ? post.comments.length : (Number(post.comments) || 0)}</Text>
+    <Feather name="message-circle" size={18} color={nativeDark ? theme.textSecondary : '#64748b'} />
+    <Text style={[w.postActionText, nativeDark && { color: theme.textSecondary }]}>{Array.isArray(post.comments) ? post.comments.length : (Number(post.comments) || 0)}</Text>
   </TouchableOpacity>
   ) : null}
 
@@ -2154,8 +2163,8 @@ const handlePickImage = async () => {
     activeOpacity={0.75}
     onPress={() => shareProfilePost(post)}
   >
-    <Feather name="share-2" size={18} color="#64748b" />
-    <Text style={w.postActionText}>Share</Text>
+    <Feather name="share-2" size={18} color={nativeDark ? theme.textSecondary : '#64748b'} />
+    <Text style={[w.postActionText, nativeDark && { color: theme.textSecondary }]}>Share</Text>
   </TouchableOpacity>
 </View>
             </TouchableOpacity>
