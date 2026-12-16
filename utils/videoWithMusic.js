@@ -473,10 +473,17 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
       }, 15000);
     });
 
-    // Accurately determine video duration
-    let targetDuration = (Number.isFinite(video.duration) && video.duration > 0 && video.duration !== Infinity)
+    const readSeekableEnd = () => {
+      try {
+        const ranges = video.seekable;
+        return ranges?.length ? Number(ranges.end(ranges.length - 1)) || 0 : 0;
+      } catch (_) { return 0; }
+    };
+    const readMediaDuration = () => Number.isFinite(video.duration) && video.duration > 0 && video.duration !== Infinity
       ? video.duration
       : 0;
+    // Prefer whichever source reports the longer timeline; some MP4 metadata reports a stale short duration.
+    let targetDuration = Math.max(readMediaDuration(), readSeekableEnd());
 
     // If duration is unknown/Infinity (e.g. fragmented WebM or some mobile browsers):
     if (targetDuration <= 0) {
@@ -486,11 +493,7 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
           if (done) return;
           done = true;
           video.removeEventListener('seeked', onSeeked);
-          if (Number.isFinite(video.duration) && video.duration > 0 && video.duration !== Infinity) {
-            targetDuration = video.duration;
-          } else if (Number.isFinite(video.currentTime) && video.currentTime > 0) {
-            targetDuration = video.currentTime;
-          }
+          targetDuration = Math.max(targetDuration, readMediaDuration(), readSeekableEnd(), Number(video.currentTime) || 0);
           r();
         };
         video.addEventListener('seeked', onSeeked);
@@ -641,20 +644,16 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
 
       // 1. Timeupdate: check if currentTime reached full video duration
       const onTimeUpdate = () => {
-        if (Number.isFinite(video.duration) && video.duration > targetDuration && video.duration !== Infinity) {
-          targetDuration = video.duration;
-        }
+        targetDuration = Math.max(targetDuration, readMediaDuration(), readSeekableEnd());
         if (Number.isFinite(video.currentTime) && video.currentTime > maxTimeReached) {
           maxTimeReached = video.currentTime;
-        }
-        if (targetDuration > 0 && video.currentTime >= targetDuration - 0.25) {
-          finish();
         }
       };
       video.addEventListener('timeupdate', onTimeUpdate);
 
       // 2. Ended: finish when video completes its full playback
       video.onended = () => {
+        targetDuration = Math.max(targetDuration, readMediaDuration(), readSeekableEnd());
         if (targetDuration > 0) {
           if (video.currentTime >= targetDuration - 0.5 || maxTimeReached >= targetDuration - 0.5) {
             finish();

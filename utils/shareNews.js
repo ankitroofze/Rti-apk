@@ -1,8 +1,8 @@
 // utils/shareNews.js
-// News sharing preserves the source video unless frame/audio processing is configured.
+// News sharing embeds the post's branding and configured audio into the video attachment.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { frameOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
+import { exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
@@ -135,6 +135,12 @@ export function buildShareText({ title, link, language = 'mr' }) {
   };
   const promo = lines[language] || lines.mr;
   return `${t ? `*${t}*\n\n` : ''}${promo}\n\n${link}`;
+}
+
+function buildMediaShareText(story, link) {
+  const title = String(story?.title || story?.tittle || '').trim();
+  const description = String(story?.description || story?.sub_title || story?.sub_tittle || story?.subtitle || '').trim();
+  return [title, description, link].filter(Boolean).join('\n\n');
 }
 
 export async function shareNewsLink({ story, postLink, language }) {
@@ -325,7 +331,31 @@ async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
   return { blob: c.blob, ext: c.ext, cleanup: () => { try { URL.revokeObjectURL(c.uri); } catch (_) { /* ignore */ } } };
 }
 
+async function shareWebNewsLink({ story, message, link }) {
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: String(story?.title || ''), text: message, url: link });
+      return { handled: true, shared: true, mode: 'link-only' };
+    } catch (e) {
+      if (e?.name === 'AbortError') return { handled: true, shared: false, mode: 'cancelled' };
+    }
+  }
+  return { handled: true, shared: false, mode: 'link-copied', needsPaste: await copyToClipboard(link) };
+}
+
+function browserCanShareVideoFile() {
+  if (typeof File !== 'function' || typeof navigator === 'undefined'
+    || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
+  try {
+    const probe = new File([new Uint8Array([0])], 'video-share-check.mp4', { type: 'video/mp4' });
+    return Boolean(navigator.canShare({ files: [probe] }));
+  } catch (_) { return false; }
+}
+
 async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm }) {
+  if (kind === 'video' && !browserCanShareVideoFile()) {
+    return await shareWebNewsLink({ story, message, link });
+  }
   let prepared = null;
   try {
     prepared = await prepareWebFile({ kind, mediaUrl, opts, frame });
@@ -339,8 +369,10 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
         && typeof navigator.canShare === 'function'
         && navigator.canShare({ files: [file] }));
     } catch (_) { canShareFile = false; }
+    // Browsers without file sharing should open the normal link share sheet, never a download prompt.
+    if (kind === 'video' && !canShareFile) return await shareWebNewsLink({ story, message, link });
     // browser ko "taaza click" chahiye — file banne ke baad popup se naya tap lete hain
-    const ok = confirm ? await confirm({ downloadOnly: !canShareFile }) : true;
+    const ok = confirm ? await confirm() : true;
     if (!ok) return { handled: true, shared: false };
     if (canShareFile) {
       try {
@@ -348,9 +380,11 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
         return { handled: true, shared: true, mode: 'media+link' };
       } catch (e) {
         if (e && e.name === 'AbortError') return { handled: true, shared: false, mode: 'cancelled' };
-        // File sharing may be disabled by this browser or its current context; use download fallback.
+        // File sharing may be disabled by this browser or its current context; share the news link.
+        if (kind === 'video') return await shareWebNewsLink({ story, message, link });
       }
     }
+    if (kind === 'video') return await shareWebNewsLink({ story, message, link });
     downloadBlobInBrowser(prepared.blob, fileName);
     const needsPaste = await copyToClipboard(link);
     return { handled: true, shared: false, mode: 'download+copied', needsPaste };
@@ -435,15 +469,16 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   const link = getPublicNewsUrl(shareStory) || String(postLink || '').trim();
   if (!link) throw new Error('News link could not be created because the news ID is missing.');
   const code = '';
-  // News video media from the API is already the server's final upload (frame/music included).
-  // Reapplying story defaults here re-encodes every share and can truncate it on some browsers.
-  // Only transform when a caller explicitly supplies export options.
-  const exportOpts = opts || {};
+  // Add the saved frame, logo, author watermark, and audio mix to the shared file.
+  // This render is required for the shared attachment to carry the same branding as the post.
+  const exportOpts = kind === 'video'
+    ? { ...exportOptsFromStory(shareStory), ...(opts || {}), forceBrand: true }
+    : (opts || {});
   const selectedFrame = frame || frameOptsFromStory(shareStory);
   const freshVideo = mediaValue(shareStory.video_url || shareStory.videoUrl || shareStory.video || shareStory.media_url || shareStory.media);
   const shareMediaUrl = kind === 'video' ? resolveMediaUrl(mediaUrl || freshVideo) : mediaUrl;
-  // The only caption sent with a media attachment is the public news page URL.
-  const message = link;
+  // Include the story context in the attachment caption so it travels with the video/image.
+  const message = buildMediaShareText(shareStory, link);
 
   if (kind !== 'none' && shareMediaUrl) {
     try {

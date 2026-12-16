@@ -86,8 +86,7 @@ async function probeSize(path) {
     const rot = Math.abs(Number(props?.tags?.rotate ?? sd?.rotation ?? 0)) % 180;
     if (rot === 90) { const t = w; w = h; h = t; }   // ffmpeg autorotate: portrait video ka output size ulta
   } catch (_) { /* ignore */ }
-  const duration = Number(info?.getDuration?.()) || 0;
-  return { w: Math.floor(w / 2) * 2, h: Math.floor(h / 2) * 2, duration };
+  return { w: Math.floor(w / 2) * 2, h: Math.floor(h / 2) * 2 };
 }
 
 const filterQuote = (value) => String(value || '').replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'");
@@ -133,7 +132,7 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
 
     const size = await probeSize(inPath);
     if (!size) return fail('video ka size ffprobe se nahi mila');
-    const { w, h, duration } = size;
+    const { w, h } = size;
 
     // Overlay PNG: bade video par bhi memory bachane ke liye max 1280px long side; ffmpeg ise video size par scale karega
     const k = Math.min(1, 1280 / Math.max(w, h));
@@ -162,7 +161,9 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
         const tickerLabel = `ticker${index}`;
         const fontColor = String(band.color || '#FFFFFF').replace('#', '0x');
         const speed = Math.max(16, (Number(band.speed) || 40) * (w / 640));
-        graph += `;color=c=black@0.0:s=${bw}x${bh}:r=30:d=${duration > 0 ? duration + 0.5 : 36000},format=rgba[${tickerLabel}src]`;
+        // The probe duration can be missing or stale (sometimes only reports ~1s).
+        // Keep ticker input alive so `shortest=1` is governed by the real video stream.
+        graph += `;color=c=black@0.0:s=${bw}x${bh}:r=30:d=36000,format=rgba[${tickerLabel}src]`;
         graph += `;[${tickerLabel}src]drawtext=fontfile='${filterQuote(fontPath)}':textfile='${filterQuote(tickerPath)}':expansion=none:fontcolor=${fontColor}:fontsize=${fontSize}:x=w-mod(t*${speed}\\,tw/3):y=(h-th)/2:shadowcolor=black@0.7:shadowx=1:shadowy=1[${tickerLabel}]`;
         graph += `;[${videoLabel}][${tickerLabel}]overlay=${x}:${y}:shortest=1:format=auto[${nextLabel}]`;
         videoLabel = nextLabel;

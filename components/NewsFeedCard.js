@@ -1505,7 +1505,9 @@ const handleLike = async () => {
         showPopup(r.needsPaste
           ? 'Video download ho gaya aur news link copy ho gaya. Video attach karke link caption me paste kar do.'
           : 'Video download ho gaya. News link copy nahi ho paaya; share karne se pehle news link copy kar lena.', 'info', { title: 'Next step' });
-      } else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
+      } else if (r.mode === 'link-only') showPopup('Video attachment yahan supported nahi hai; news link share ho gaya.', 'info', { title: 'Share' });
+      else if (r.mode === 'link-copied') showPopup(r.needsPaste ? 'Video attachment yahan supported nahi hai. News link copy ho gaya hai.' : 'Video attachment yahan supported nahi hai, aur news link copy nahi ho paaya.', 'info', { title: 'Share' });
+      else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
     } catch (error) {
       showPopup(error?.message || 'Could not prepare the video for sharing.', 'error', { title: 'Share failed' });
     }

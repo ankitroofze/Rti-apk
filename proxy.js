@@ -1,6 +1,5 @@
-// Local dev CORS proxy — sirf `expo start --web` ke liye.
-// Chalane ka tareeka:  npm i -D http-proxy   phir   node proxy.js
-// App (web, __DEV__) ab http://localhost:8082/api par request bhejta hai (AuthApi.js me WEB_DEV_PROXY_URL).
+// Optional standalone CORS proxy. The web app normally uses Metro's same-origin /api proxy on port 8081.
+// Run manually only when EXPO_PUBLIC_DEV_PROXY_URL is explicitly configured to this server.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
