@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { decodeVerificationData, getVerificationStatus, fmtDisplayDate, fmtDisplayDateTime } from '../utils/verificationHelpers';
 import { getResponsiveWindowWidth } from '../utils/webDevice';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ── Fixed organisation info — same for every member, so it isn't encoded in
 // the QR (keeps the QR small). Update these here if the org details change. ──
@@ -30,29 +31,37 @@ const GREEN = '#16a34a';
 const RED = '#dc2626';
 const ORANGE = '#F97316';
 
-function SectionCard({ title, icon, children }) {
+function SectionCard({ title, icon, children, dark, theme }) {
+  const ctx = useTheme();
+  dark = dark ?? (Platform.OS !== 'web' && ctx.isDark);
+  theme = theme || ctx.theme;
   return (
-    <View style={{ backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', padding: 16, marginBottom: 14 }}>
+    <View style={[{ backgroundColor: '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', padding: 16, marginBottom: 14 }, dark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         {icon}
-        <Text style={{ fontSize: 15, fontWeight: '800', color: '#0f172a' }}>{title}</Text>
+        <Text style={[{ fontSize: 15, fontWeight: '800', color: '#0f172a' }, dark && { color: theme.text }]}>{title}</Text>
       </View>
       {children}
     </View>
   );
 }
 
-function Row({ label, value }) {
+function Row({ label, value, dark, theme }) {
+  const ctx = useTheme();
+  dark = dark ?? (Platform.OS !== 'web' && ctx.isDark);
+  theme = theme || ctx.theme;
   if (!value) return null;
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}>
-      <Text style={{ fontSize: 13, color: '#64748b' }}>{label}</Text>
-      <Text style={{ fontSize: 13, color: '#0f172a', fontWeight: '700', maxWidth: '60%', textAlign: 'right' }}>{value}</Text>
+    <View style={[{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }, dark && { borderBottomColor: theme.border }]}>
+      <Text style={[{ fontSize: 13, color: '#64748b' }, dark && { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[{ fontSize: 13, color: '#0f172a', fontWeight: '700', maxWidth: '60%', textAlign: 'right' }, dark && { color: theme.text }]}>{value}</Text>
     </View>
   );
 }
 
 export default function VerifyMemberScreen({ route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { width } = useWindowDimensions();
   const colWidth = Math.min(getResponsiveWindowWidth(width), 480);
 
@@ -78,10 +87,10 @@ export default function VerifyMemberScreen({ route }) {
 
   if (!encoded || !payload || !isValid) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View style={[{ flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 }, nativeDark && { backgroundColor: theme.pageBg }]}>
         <Feather name="alert-triangle" size={48} color={RED} />
-        <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 12 }}>Invalid QR Code</Text>
-        <Text style={{ fontSize: 13, color: '#64748b', marginTop: 6, textAlign: 'center' }}>
+        <Text style={[{ fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 12 }, nativeDark && { color: theme.text }]}>Invalid QR Code</Text>
+        <Text style={[{ fontSize: 13, color: '#64748b', marginTop: 6, textAlign: 'center' }, nativeDark && { color: theme.textSecondary }]}>
           This link could not be verified. Please scan the QR code directly from a genuine ID card.
         </Text>
       </View>
@@ -92,7 +101,7 @@ export default function VerifyMemberScreen({ route }) {
   const statusBg = status.active ? '#f0fdf4' : '#fef2f2';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#f8fafc' }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12 }}>
+    <ScrollView style={[{ flex: 1, backgroundColor: '#f8fafc' }, nativeDark && { backgroundColor: theme.pageBg }]} contentContainerStyle={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12 }}>
       <View style={{ width: colWidth, maxWidth: '100%' }}>
 
         {/* 1. Live Verification Status */}
@@ -103,11 +112,11 @@ export default function VerifyMemberScreen({ route }) {
               {status.active ? 'ID VERIFIED' : 'ID EXPIRED'}
             </Text>
           </View>
-          <Text style={{ fontSize: 13, color: '#334155', marginTop: 6 }}>ID Status: <Text style={{ fontWeight: '800', color: statusColor }}>{status.label}</Text></Text>
-          <Text style={{ fontSize: 13, color: '#334155', marginTop: 2 }}>
+          <Text style={[{ fontSize: 13, color: '#334155', marginTop: 6 }, nativeDark && { color: theme.textSecondary }]}>ID Status: <Text style={{ fontWeight: '800', color: statusColor }}>{status.label}</Text></Text>
+          <Text style={[{ fontSize: 13, color: '#334155', marginTop: 2 }, nativeDark && { color: theme.textSecondary }]}>
             Verification: {status.active ? 'Successfully Verified' : 'Card Validity Has Expired'}
           </Text>
-          <Text style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Last Verified: {fmtDisplayDateTime(now.toISOString())}</Text>
+          <Text style={[{ fontSize: 12, color: '#64748b', marginTop: 6 }, nativeDark && { color: theme.textMuted }]}>Last Verified: {fmtDisplayDateTime(now.toISOString())}</Text>
         </View>
 
         {/* 2. Digital ID Card */}

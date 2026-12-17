@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * Bottom sheet / popup jab POST /api/news 403 + code "NEWS_LIMIT_REACHED" de.
@@ -20,6 +21,8 @@ import { Feather } from '@expo/vector-icons';
  *  - onCancel  : "Cancel" ya bahar tap / back press
  */
 export default function NewsLimitModal({ visible, message, onBuy, onCancel }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <Modal
       visible={Boolean(visible)}
@@ -30,21 +33,21 @@ export default function NewsLimitModal({ visible, message, onBuy, onCancel }) {
     >
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, nativeDark && { backgroundColor: theme.card }]}>
           <View style={styles.handle} />
           <View style={styles.iconWrap}>
             <Feather name="lock" size={24} color="#ea580c" />
           </View>
-          <Text style={styles.title}>Free limit reached</Text>
-          <Text style={styles.message}>
+          <Text style={[styles.title, nativeDark && { color: theme.text }]}>Free limit reached</Text>
+          <Text style={[styles.message, nativeDark && { color: theme.textSecondary }]}>
             {message || '2 free news used. Purchase a role subscription.'}
           </Text>
 
           <TouchableOpacity style={styles.buyBtn} onPress={onBuy} activeOpacity={0.85}>
             <Text style={styles.buyText}>Buy Role Subscription</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} activeOpacity={0.8}>
-            <Text style={styles.cancelText}>Cancel</Text>
+          <TouchableOpacity style={[styles.cancelBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={onCancel} activeOpacity={0.8}>
+            <Text style={[styles.cancelText, nativeDark && { color: theme.textSecondary }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </View>

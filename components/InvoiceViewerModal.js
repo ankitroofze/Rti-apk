@@ -7,23 +7,26 @@ import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../contexts/ThemeContext';
 
 // WebView sirf native par (web par react-native-webview kaam nahi karta)
 const NativeWebView = Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 
 export default function InvoiceViewerModal({ visible, html, title = 'Invoice', onClose, onDownload, downloading = false, onEmail, emailing = false }) {
   const insets = useSafeAreaInsets();
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const [loading, setLoading] = useState(true);
   const source = useMemo(() => ({ html: html || '' }), [html]);
 
   return (
     <Modal visible={!!visible} animationType="slide" onRequestClose={onClose} transparent={false}>
-      <View style={[st.root, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
-        <View style={st.header}>
+      <View style={[st.root, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }, nativeDark && { backgroundColor: theme.pageBg }]}>
+        <View style={[st.header, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Close">
-            <Feather name="x" size={24} color="#111827" />
+            <Feather name="x" size={24} color={nativeDark ? theme.text : '#111827'} />
           </TouchableOpacity>
-          <Text style={st.title} numberOfLines={1}>{title}</Text>
+          <Text style={[st.title, nativeDark && { color: theme.text }]} numberOfLines={1}>{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             {onEmail ? (
               <TouchableOpacity onPress={onEmail} disabled={emailing} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Email Copy">
@@ -36,7 +39,7 @@ export default function InvoiceViewerModal({ visible, html, title = 'Invoice', o
           </View>
         </View>
 
-        <View style={st.body}>
+        <View style={[st.body, nativeDark && { backgroundColor: theme.pageBg }]}>
           {Platform.OS === 'web' ? (
             React.createElement('iframe', {
               title: 'Invoice',
@@ -57,12 +60,12 @@ export default function InvoiceViewerModal({ visible, html, title = 'Invoice', o
           {loading && Platform.OS !== 'web' ? <ActivityIndicator style={StyleSheet.absoluteFill} color="#dc2626" /> : null}
         </View>
 
-        <View style={[st.footer, { paddingBottom: Math.max(12, insets.bottom) }]}>
+        <View style={[st.footer, { paddingBottom: Math.max(12, insets.bottom) }, nativeDark && { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
           <View style={st.btnRow}>
             {onEmail ? (
-              <TouchableOpacity style={[st.btn, st.btnMail, emailing && { opacity: 0.6 }]} onPress={onEmail} disabled={emailing} activeOpacity={0.85}>
+              <TouchableOpacity style={[st.btn, st.btnMail, emailing && { opacity: 0.6 }, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={onEmail} disabled={emailing} activeOpacity={0.85}>
                 {emailing ? <ActivityIndicator size="small" color="#2563eb" /> : <Feather name="mail" size={15} color="#2563eb" />}
-                <Text style={st.btnMailText}>{emailing ? 'Sending…' : 'Email Copy'}</Text>
+                <Text style={[st.btnMailText, nativeDark && { color: theme.textSecondary }]}>{emailing ? 'Sending…' : 'Email Copy'}</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity style={[st.btn, st.btnPrimary, downloading && { opacity: 0.6 }]} onPress={onDownload} disabled={downloading} activeOpacity={0.85}>

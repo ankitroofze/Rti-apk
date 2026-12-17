@@ -25,6 +25,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserStore } from '../store/UserStore';
 import { getCardTheme, HEADER_BG_IMAGE } from '../constants/subscriptionThemes';
 import { openWithSidebar } from '../utils/useQuickMenuRedirect';
+import { useTheme } from '../contexts/ThemeContext';
 
 const IS_WEB = Platform.OS === 'web';
 const { height: WIN_H } = Dimensions.get('window');
@@ -47,6 +48,8 @@ export default function SubscriptionPromoPopup({
   onClose,
 }) {
   const insets = useSafeAreaInsets();
+  const { isDark, theme: appTheme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const isFocused = useIsFocused();
   const [delayElapsed, setDelayElapsed] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -156,7 +159,7 @@ export default function SubscriptionPromoPopup({
       onRequestClose={handleDismiss}
     >
       <View style={st.backdrop}>
-        <View style={st.cardContainer}>
+        <View style={[st.cardContainer, nativeDark && { backgroundColor: appTheme.card, borderColor: appTheme.cardBorder }]}>
           {/* ── Banner Header ── */}
           <View style={st.bannerHeaderWrap}>
             <ImageBackground
@@ -196,47 +199,47 @@ export default function SubscriptionPromoPopup({
           </View>
 
           {/* ── 4 Key Perks ── */}
-          <View style={st.perksGrid}>
+          <View style={[st.perksGrid, nativeDark && { backgroundColor: appTheme.card, borderBottomColor: appTheme.cardBorder }]}>
             <View style={st.perkItem}>
               <View style={[st.perkIconWrap, { backgroundColor: '#fee2e2' }]}>
                 <Ionicons name="card" size={15} color="#dc2626" />
               </View>
-              <Text style={st.perkText}>Press ID Card</Text>
+              <Text style={[st.perkText, nativeDark && { color: appTheme.text }]}>Press ID Card</Text>
             </View>
             <View style={st.perkItem}>
               <View style={[st.perkIconWrap, { backgroundColor: '#fef3c7' }]}>
                 <Ionicons name="document-text" size={15} color="#d97706" />
               </View>
-              <Text style={st.perkText}>Appt. Letter</Text>
+              <Text style={[st.perkText, nativeDark && { color: appTheme.text }]}>Appt. Letter</Text>
             </View>
             <View style={st.perkItem}>
               <View style={[st.perkIconWrap, { backgroundColor: '#dbeafe' }]}>
                 <Ionicons name="checkmark-circle" size={15} color="#2563eb" />
               </View>
-              <Text style={st.perkText}>Blue Tick</Text>
+              <Text style={[st.perkText, nativeDark && { color: appTheme.text }]}>Blue Tick</Text>
             </View>
             <View style={st.perkItem}>
               <View style={[st.perkIconWrap, { backgroundColor: '#dcfce7' }]}>
                 <Ionicons name="megaphone" size={15} color="#16a34a" />
               </View>
-              <Text style={st.perkText}>Publish Rights</Text>
+              <Text style={[st.perkText, nativeDark && { color: appTheme.text }]}>Publish Rights</Text>
             </View>
           </View>
 
           {/* ── Role Plans Scrollable List ── */}
           <ScrollView
-            style={st.plansScroll}
+            style={[st.plansScroll, nativeDark && { backgroundColor: appTheme.card }]}
             contentContainerStyle={st.plansContent}
             showsVerticalScrollIndicator={false}
           >
             {loading ? (
               <View style={st.loadingBox}>
                 <ActivityIndicator size="large" color="#dc2626" />
-                <Text style={st.loadingText}>Loading role plans…</Text>
+                <Text style={[st.loadingText, nativeDark && { color: appTheme.textSecondary }]}>Loading role plans…</Text>
               </View>
             ) : plans.length === 0 ? (
               <View style={st.emptyBox}>
-                <Text style={st.emptyText}>Tap below to explore all available role plans.</Text>
+                <Text style={[st.emptyText, nativeDark && { color: appTheme.textSecondary }]}>Tap below to explore all available role plans.</Text>
               </View>
             ) : (
               plans.map((plan, idx) => {
@@ -305,7 +308,7 @@ export default function SubscriptionPromoPopup({
           </ScrollView>
 
           {/* ── Footer ── */}
-          <View style={st.footer}>
+          <View style={[st.footer, nativeDark && { backgroundColor: appTheme.card, borderTopColor: appTheme.cardBorder }]}>
             <TouchableOpacity
               style={st.exploreBtn}
               onPress={handleExploreAll}
@@ -320,7 +323,7 @@ export default function SubscriptionPromoPopup({
               onPress={handleDismiss}
               activeOpacity={0.7}
             >
-              <Text style={st.skipBtnText}>Continue to News Feed</Text>
+              <Text style={[st.skipBtnText, nativeDark && { color: appTheme.textSecondary }]}>Continue to News Feed</Text>
             </TouchableOpacity>
           </View>
         </View>

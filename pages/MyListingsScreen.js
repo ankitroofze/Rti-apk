@@ -61,19 +61,19 @@ const getStatusKey = (item = {}) => {
 };
 
 // ─── Mobile card ───────────────────────────────────────────────────────────────
-const ListingCardMobile = ({ item, onDelete }) => {
+const ListingCardMobile = ({ item, onDelete, dark, theme }) => {
   const status = getStatusKey(item);
   const pill = STATUS_CONFIG[status] || STATUS_CONFIG.active;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, dark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={[styles.cardAccent, status === 'pending' && styles.cardAccentAmber]} />
       <View style={styles.cardTop}>
         <View style={[styles.iconWrap, status === 'pending' && styles.iconWrapAmber]}>
           <Ionicons name="cube-outline" size={20} color={status === 'pending' ? '#d97706' : '#ea580c'} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.cardTitle, { fontFamily: FONT.bold }]} numberOfLines={1}>{item.title || 'Untitled Listing'}</Text>
-          <Text style={styles.cardMeta} numberOfLines={1}>
+          <Text style={[styles.cardTitle, { fontFamily: FONT.bold }, dark && { color: theme.text }]} numberOfLines={1}>{item.title || 'Untitled Listing'}</Text>
+          <Text style={[styles.cardMeta, dark && { color: theme.textMuted }]} numberOfLines={1}>
             {[item.sector, item.city || 'Location N/A'].filter(Boolean).join('  ·  ')}
           </Text>
         </View>
@@ -83,7 +83,7 @@ const ListingCardMobile = ({ item, onDelete }) => {
         {onDelete ? <PostMenuButton inline dark size={28} label="product" onDelete={() => onDelete(item)} style={{ marginLeft: 6 }} /> : null}
       </View>
       {item.description ? (
-        <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
+        <Text style={[styles.description, dark && { color: theme.textSecondary }]} numberOfLines={2}>{item.description}</Text>
       ) : null}
       <View style={styles.chipsRow}>
         <View style={[styles.chip, styles.chipPrice]}>
@@ -133,17 +133,18 @@ const ListingRowWeb = ({ item, onDelete }) => {
 };
 
 // ─── Stat card ─────────────────────────────────────────────────────────────────
-const StatCard = ({ label, value, sub, subColor }) => (
-  <View style={styles.statCard}>
-    <Text style={styles.statLabel}>{label}</Text>
+const StatCard = ({ label, value, sub, subColor, dark, theme }) => (
+  <View style={[styles.statCard, dark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <Text style={[styles.statLabel, dark && { color: theme.textSecondary }]}>{label}</Text>
     <Text style={[styles.statVal, { fontFamily: FONT.bold }]}>{value}</Text>
-    {sub ? <Text style={[styles.statSub, subColor && { color: subColor }]}>{sub}</Text> : null}
+    {sub ? <Text style={[styles.statSub, subColor && { color: subColor }, dark && !subColor && { color: theme.textMuted }]}>{sub}</Text> : null}
   </View>
 );
 
 // ─── Main screen ───────────────────────────────────────────────────────────────
 function MyListingsScreen__Inner({ navigation }) {
   const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { width: winWidth } = useWindowDimensions();
   const isTablet = !IS_WEB && winWidth >= 768;
@@ -211,7 +212,7 @@ function MyListingsScreen__Inner({ navigation }) {
   const pendingCount = listings.filter((l) => getStatusKey(l) === 'pending').length;
 
   return (
-    <SafeAreaView style={[styles.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
+    <SafeAreaView style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       {Platform.OS !== 'web' ? (
 <ModuleAndroidHeader title="My Listings" onBack={() => navigation.goBack()}
   rightExtra={<TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('Sell')} activeOpacity={0.8}>
@@ -220,7 +221,7 @@ function MyListingsScreen__Inner({ navigation }) {
 </TouchableOpacity>} />
 ) : (
 <>
-<View style={{ height: IS_WEB ? 0 : insets.top, backgroundColor: '#fff' }} />
+            <View style={{ height: IS_WEB ? 0 : insets.top, backgroundColor: nativeDark ? theme.pageBg : '#fff' }} />
 
       {/* ── Topbar — matches AdvertiseScreen header style ── */}
       <View style={styles.header}>
@@ -268,12 +269,14 @@ function MyListingsScreen__Inner({ navigation }) {
                 value={formattedTotal}
                 sub={`${listings.length} listing${listings.length !== 1 ? 's' : ''}`}
                 subColor="#94a3b8"
+                dark={nativeDark} theme={theme}
               />
               <StatCard
                 label="Active"
                 value={`${activeCount} / ${listings.length}`}
                 sub={pendingCount > 0 ? `${pendingCount} pending` : 'All clear'}
                 subColor={pendingCount > 0 ? '#a16207' : '#16a34a'}
+                dark={nativeDark} theme={theme}
               />
             </View>
           )}
@@ -282,10 +285,10 @@ function MyListingsScreen__Inner({ navigation }) {
             <>
               {/* ── Toolbar ── */}
               <View style={styles.toolbar}>
-                <View style={styles.searchWrap}>
+                <View style={[styles.searchWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                   <Ionicons name="search-outline" size={15} color="#94a3b8" style={styles.searchIcon} />
                   <TextInput
-                    style={styles.searchInput}
+                    style={[styles.searchInput, nativeDark && { color: theme.text }]}
                     placeholder="Search listings..."
                     placeholderTextColor="#94a3b8"
                     value={searchQuery}
@@ -316,11 +319,11 @@ function MyListingsScreen__Inner({ navigation }) {
                     IS_WEB ? (
                       <ListingRowWeb key={String(item.id)} item={item} onDelete={handleDeleteListing} />
                     ) : (
-                      <ListingCardMobile key={String(item.id)} item={item} onDelete={handleDeleteListing} />
+                      <ListingCardMobile key={String(item.id)} item={item} onDelete={handleDeleteListing} dark={nativeDark} theme={theme} />
                     )
                   )
                 ) : (
-                  <Text style={styles.noResults}>No listings match your search.</Text>
+                  <Text style={[styles.noResults, nativeDark && { color: theme.textSecondary }]}>No listings match your search.</Text>
                 )}
               </View>
 
@@ -340,12 +343,12 @@ function MyListingsScreen__Inner({ navigation }) {
             </>
           ) : (
             /* ── Empty state ── */
-            <View style={styles.emptyBox}>
+            <View style={[styles.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               <View style={styles.emptyIconWrap}>
                 <Ionicons name="layers-outline" size={32} color="#cbd5e1" />
               </View>
-              <Text style={[styles.emptyTitle, { fontFamily: FONT.bold }]}>No listings yet</Text>
-              <Text style={styles.emptySub}>Create your first product listing from the Sell screen.</Text>
+              <Text style={[styles.emptyTitle, { fontFamily: FONT.bold }, nativeDark && { color: theme.text }]}>No listings yet</Text>
+              <Text style={[styles.emptySub, nativeDark && { color: theme.textSecondary }]}>Create your first product listing from the Sell screen.</Text>
               <TouchableOpacity
                 style={styles.emptyBtn}
                 onPress={() => navigation.navigate('Sell')}

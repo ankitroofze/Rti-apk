@@ -17,6 +17,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useToast } from '../components/ui/ToastProvider';
 import S from '../styles/SubscriptionPlansStyles';
 import { UserStore } from '../store/UserStore';
+import { useTheme } from '../contexts/ThemeContext';
 
 // ─────────────────────────────────────────────
 // Role badge colors (kept outside StyleSheet — dynamic per role)
@@ -60,6 +61,8 @@ function SeatSelectModal({
   pendingPlan,
   onClose,
   onSelectSeatId,
+  dark,
+  theme,
 }) {
   const seatsToShow = Array.isArray(seats) ? seats : [];
   const isLoadingSeats = seatsToShow.length === 0;
@@ -76,18 +79,18 @@ function SeatSelectModal({
         activeOpacity={1}
         onPress={onClose}
       >
-      <View style={S.seatSheet}>
+      <View style={[S.seatSheet, dark && { backgroundColor: theme.card }]}>
         <View style={S.seatHandle} />
-        <Text style={S.seatTitle}>Select your seat</Text>
+        <Text style={[S.seatTitle, dark && { color: theme.text }]}>Select your seat</Text>
         <View style={S.seatStateRow}>
           <View style={S.seatStateDot} />
-          <Text style={S.seatStateText}>{stateName || '-'}</Text>
+          <Text style={[S.seatStateText, dark && { color: theme.textSecondary }]}>{stateName || '-'}</Text>
         </View>
         {pendingPlan ? (
-          <View style={S.pendingPlanBox}>
-            <Text style={S.pendingPlanLabel}>Selected Plan</Text>
-            <Text style={S.pendingPlanName}>{pendingPlan.plan_name}</Text>
-            <Text style={S.pendingPlanMeta}>₹{pendingPlan.price} · {pendingPlan.duration}</Text>
+          <View style={[S.pendingPlanBox, dark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+            <Text style={[S.pendingPlanLabel, dark && { color: theme.textSecondary }]}>Selected Plan</Text>
+            <Text style={[S.pendingPlanName, dark && { color: theme.text }]}>{pendingPlan.plan_name}</Text>
+            <Text style={[S.pendingPlanMeta, dark && { color: theme.textSecondary }]}>₹{pendingPlan.price} · {pendingPlan.duration}</Text>
           </View>
         ) : null}
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -115,13 +118,14 @@ function SeatSelectModal({
                     S.seatItem,
                     isSelected && S.seatItemSelected,
                     disabled   && S.seatItemDisabled,
+                    dark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
                   ]}
                 >
                   <View style={S.seatItemLeft}>
-                    <Text style={[S.seatItemName, disabled && S.seatItemNameDisabled]}>
+                    <Text style={[S.seatItemName, disabled && S.seatItemNameDisabled, dark && { color: theme.text }]}>
                       {seat.name}
                     </Text>
-                    <Text style={[S.seatItemStatus, disabled && S.seatItemStatusMuted]}>
+                    <Text style={[S.seatItemStatus, disabled && S.seatItemStatusMuted, dark && { color: theme.textSecondary }]}>
                       {statusText}
                     </Text>
                   </View>
@@ -673,6 +677,8 @@ function WebLayout({ subscriptionData, loading, handleBuyPlan, navigation, compa
 // Main Screen — Platform.OS check here only
 // ─────────────────────────────────────────────
 function SubscriptionPlansScreen__Inner({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const { width: windowWidth } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const isCompactWeb = isWeb && windowWidth <= 1024;
@@ -779,18 +785,18 @@ function SubscriptionPlansScreen__Inner({ navigation, route }) {
   // ── App (iOS / Android) — original code untouched ──
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-    <View style={S.root}>
+    <View style={[S.root, nativeDark && { backgroundColor: theme.pageBg }]}>
 
       <TouchableOpacity
         onPress={() => navigation.navigate('QuickMenu')}
-        style={S.backBtn}
+        style={[S.backBtn, nativeDark && { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}
       >
         <Feather name="arrow-left" size={20} color="#ea580c" />
         <Text style={S.backBtnText}>Back</Text>
       </TouchableOpacity>
 
       <ScrollView
-        contentContainerStyle={S.scrollContent}
+        contentContainerStyle={[S.scrollContent, nativeDark && { backgroundColor: theme.pageBg }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Hero */}
@@ -801,11 +807,11 @@ function SubscriptionPlansScreen__Inner({ navigation, route }) {
         </View>
 
         {/* Plans */}
-        <View style={S.card}>
-          <Text style={S.sectionTitle}>Available Plans</Text>
+        <View style={[S.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <Text style={[S.sectionTitle, nativeDark && { color: theme.text }]}>Available Plans</Text>
 
           {loading ? (
-            <Text style={S.loadingText}>Loading plans…</Text>
+            <Text style={[S.loadingText, nativeDark && { color: theme.textSecondary }]}>Loading plans…</Text>
           ) : (
             subscriptionData.plans.map((plan) => {
               const isActive = subscriptionData.activePlan?.plan_id === plan.plan_id;
@@ -817,30 +823,30 @@ function SubscriptionPlansScreen__Inner({ navigation, route }) {
                   activeOpacity={0.92}
                   disabled={isActive}
                   onPress={() => handleBuyPlan(plan)}
-                  style={[S.planCard, isActive && S.planCardActive]}
+                  style={[S.planCard, isActive && S.planCardActive, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
                 >
                   <View style={S.planTopRow}>
                     <View style={S.planTitleWrap}>
-                      <Text style={S.planName}>{plan.plan_name}</Text>
-                      <Text style={S.planDuration}>{plan.duration}</Text>
+                      <Text style={[S.planName, nativeDark && { color: theme.text }]}>{plan.plan_name}</Text>
+                      <Text style={[S.planDuration, nativeDark && { color: theme.textSecondary }]}>{plan.duration}</Text>
                     </View>
                     <RoleBadge role={planRole} />
                   </View>
 
-                  <Text style={S.planPrice}>₹{plan.price}</Text>
+                  <Text style={[S.planPrice, nativeDark && { color: theme.text }]}>{`₹${plan.price}`}</Text>
 
                   {Array.isArray(plan.features) && plan.features.length > 0 && (
                     <View style={S.featuresList}>
                       {plan.features.map((feature, idx) => (
                         <View key={idx} style={S.featureRow}>
                           <Feather name="check" size={13} color="#14b87a" style={S.featureIcon} />
-                          <Text style={S.featureText}>{feature}</Text>
+                          <Text style={[S.featureText, nativeDark && { color: theme.textSecondary }]}>{feature}</Text>
                         </View>
                       ))}
                     </View>
                   )}
 
-                  {!isActive && <Text style={S.tapHint}>Tap to continue →</Text>}
+                  {!isActive && <Text style={[S.tapHint, nativeDark && { color: '#4ade80' }]}>Tap to continue →</Text>}
                 </TouchableOpacity>
               );
             })
@@ -855,6 +861,7 @@ function SubscriptionPlansScreen__Inner({ navigation, route }) {
         selectedSeatId={selectedSeatId}
         pendingPlan={pendingPlan}
         onClose={() => setSeatModalOpen(false)}
+        dark={nativeDark} theme={theme}
         onSelectSeatId={(seatId) => {
           if (!seatId || !pendingPlan) return;
           setSelectedSeatId(seatId);

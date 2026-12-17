@@ -11,6 +11,7 @@ import { BackHandler, Platform, StyleSheet, Text, TextInput, TouchableOpacity, V
 import { Ionicons } from '@expo/vector-icons';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { otpStyles } from '../styles/RegisterStyles';
+import { useTheme } from '../contexts/ThemeContext';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -18,6 +19,8 @@ const OTP_VALID_MINUTES = 5;
 const emptyDigits = () => Array(OTP_LENGTH).fill('');
 
 export default function OtpModal({ visible, email, onClose, onVerified, onError, purpose = 'forgot' }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const isRegister = purpose === 'register';
   const verifyOtp = isRegister ? AuthAPI.verifyRegisterOTP : AuthAPI.verifyForgotOTP;
   const requestOtp = isRegister ? AuthAPI.requestRegisterOTP : AuthAPI.requestForgotOTP;
@@ -207,14 +210,14 @@ export default function OtpModal({ visible, email, onClose, onVerified, onError,
 
   return (
     <View style={otpStyles.overlay}>
-      <View style={otpStyles.card}>
+      <View style={[otpStyles.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={otpStyles.iconWrap}>
           <Ionicons name="shield-checkmark" size={32} color="#e8732a" />
         </View>
-        <Text style={otpStyles.title}>{isRegister ? 'Verify your email' : 'Enter OTP'}</Text>
-        <Text style={otpStyles.subtitle}>OTP has been sent to:</Text>
-        <Text style={otpStyles.sentTo}>📧 {email}</Text>
-        <Text style={[otpStyles.subtitle, local.validText]}>Valid for {OTP_VALID_MINUTES} minutes</Text>
+        <Text style={[otpStyles.title, nativeDark && { color: theme.text }]}>{isRegister ? 'Verify your email' : 'Enter OTP'}</Text>
+        <Text style={[otpStyles.subtitle, nativeDark && { color: theme.textSecondary }]}>OTP has been sent to:</Text>
+        <Text style={[otpStyles.sentTo, nativeDark && { color: theme.text } ]}>📧 {email}</Text>
+        <Text style={[otpStyles.subtitle, local.validText, nativeDark && { color: theme.textSecondary }]}>Valid for {OTP_VALID_MINUTES} minutes</Text>
 
         <View style={[otpStyles.digitRow, local.digitRow]}>
           {digits.map((digit, index) => {
@@ -229,13 +232,15 @@ export default function OtpModal({ visible, email, onClose, onVerified, onError,
                   local.digitBoxWrap,
                   isFilled && otpStyles.digitBoxFilled,
                   isCurrentFocus && !isFilled && local.digitBoxFocused,
+                  nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
                 ]}
               >
                 <TextInput
                   ref={(ref) => { inputRefs.current[index] = ref; }}
                   style={[
-                    local.innerInput,
-                    isFilled ? { color: '#ffffff' } : { color: '#111111' },
+                  local.innerInput,
+                  nativeDark && { color: theme.text },
+                    isFilled ? { color: '#ffffff' } : { color: nativeDark ? theme.text : '#111111' },
                   ]}
                   value={digit}
                   onChangeText={(text) => handleDigitChange(text, index)}
@@ -284,8 +289,8 @@ export default function OtpModal({ visible, email, onClose, onVerified, onError,
           )}
         </View>
 
-        <TouchableOpacity style={otpStyles.closeBtn} onPress={onClose}>
-          <Text style={otpStyles.closeBtnText}>Cancel</Text>
+        <TouchableOpacity style={[otpStyles.closeBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={onClose}>
+          <Text style={[otpStyles.closeBtnText, nativeDark && { color: theme.textSecondary }]}>Cancel</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BASE_URL } from '../constants/idCardVerifyConfig';
 import { DEFAULT_AVATAR } from '../constants/profileConstants';
+import { useTheme } from '../contexts/ThemeContext';
 
 const TIMEOUT_MS = 15000;
 
@@ -26,6 +27,8 @@ const fmtDate = (v) => {
 const cap = (v) => (v ? String(v).replace(/_/g, ' ') : '-');
 
 export default function IdCardVerifyScreen({ navigation, route }) {
+  const { isDark, theme } = useTheme();
+  const nativeDark = isDark;
   const token = route?.params?.token;
   const [state, setState] = useState({ phase: 'loading' }); // loading | ok | invalid | network | error
 
@@ -80,14 +83,14 @@ export default function IdCardVerifyScreen({ navigation, route }) {
 
   let content;
   if (state.phase === 'loading') {
-    content = <View style={s.center}><ActivityIndicator size="large" color="#B91C1C" /><Text style={s.muted}>Verifying...</Text></View>;
+    content = <View style={s.center}><ActivityIndicator size="large" color="#B91C1C" /><Text style={[s.muted, nativeDark && { color: theme.textSecondary }]}>Verifying...</Text></View>;
   } else if (state.phase === 'invalid') {
     content = (<ScrollView contentContainerStyle={s.body}><Badge ui={INVALID_UI} sub={state.message} />{Actions}</ScrollView>);
   } else if (state.phase === 'network' || state.phase === 'error') {
     content = (
       <View style={s.center}>
         <Ionicons name={state.phase === 'network' ? 'cloud-offline-outline' : 'warning-outline'} size={54} color="#6b7280" />
-        <Text style={s.errTitle}>{state.phase === 'network' ? 'Check your internet connection' : 'Something went wrong'}</Text>
+        <Text style={[s.errTitle, nativeDark && { color: theme.text }]}>{state.phase === 'network' ? 'Check your internet connection' : 'Something went wrong'}</Text>
         <TouchableOpacity style={[s.primary, { marginTop: 16 }]} onPress={load}><Ionicons name="refresh" size={18} color="#fff" /><Text style={s.primaryText}>Retry</Text></TouchableOpacity>
         <TouchableOpacity style={[s.secondary, { marginTop: 10 }]} onPress={scanAgain}><Text style={s.secondaryText}>Scan Again</Text></TouchableOpacity>
       </View>
@@ -103,13 +106,13 @@ export default function IdCardVerifyScreen({ navigation, route }) {
     content = (
       <ScrollView contentContainerStyle={s.body}>
         <Badge ui={ui} />
-        <View style={s.card}>
+        <View style={[s.card, nativeDark && { backgroundColor: theme.card }]}>
           <Image source={{ uri: d.profile_image_url || DEFAULT_AVATAR }} style={[s.avatar, { borderColor: ui.color }]} />
-          <Text style={s.name}>{d.name || '-'}</Text>
-          {d.designation ? <Text style={s.desig}>{d.designation}</Text> : null}
+          <Text style={[s.name, nativeDark && { color: theme.text }]}>{d.name || '-'}</Text>
+          {d.designation ? <Text style={[s.desig, nativeDark && { color: theme.textSecondary }]}>{d.designation}</Text> : null}
           <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
             {rows.map(([k, v]) => (
-              <View key={k} style={s.row}><Text style={s.k}>{k}</Text><Text style={s.v}>{v || '-'}</Text></View>
+              <View key={k} style={[s.row, nativeDark && { borderBottomColor: theme.border }]}><Text style={[s.k, nativeDark && { color: theme.textSecondary }]}>{k}</Text><Text style={[s.v, nativeDark && { color: theme.text }]}>{v || '-'}</Text></View>
             ))}
           </View>
         </View>
@@ -119,7 +122,7 @@ export default function IdCardVerifyScreen({ navigation, route }) {
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={[s.root, nativeDark && { backgroundColor: theme.pageBg }]} edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#B91C1C" />
       {Header}
       {content}
