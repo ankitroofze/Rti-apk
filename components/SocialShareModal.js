@@ -104,6 +104,12 @@ export function SocialShareModal({
   };
 
   const handlePlatformPress = async (action, shouldClose = true) => {
+    // Platform deep links only carry text and silently drop the media. For a
+    // media post, send the branded file through the system chooser instead.
+    if (mediaKind && onShareMedia && action !== handleCopyLink) {
+      await handleMediaShare();
+      return;
+    }
     try {
       const ok = await action();
       if (ok !== false) {
@@ -273,6 +279,10 @@ export function SocialShareModal({
   ];
 
   const handleSystemShare = async () => {
+    if (mediaKind && onShareMedia) {
+      await handleMediaShare();
+      return;
+    }
     try {
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({
@@ -348,7 +358,7 @@ export function SocialShareModal({
 
           {/* Social Platform Grid */}
           <View style={styles.grid}>
-            {platforms.map((p) => (
+            {platforms.filter((p) => !mediaKind || p.name === 'Copy Link' || p.name === 'Copied!').map((p) => (
               <TouchableOpacity
                 key={p.name}
                 style={styles.platformBtn}

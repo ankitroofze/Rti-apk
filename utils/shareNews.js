@@ -418,10 +418,16 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
     return { shared: true, mode: copied ? 'media+copied' : 'media', needsPaste: copied };
   } finally {
     if (prepared.owned) {
-      try {
-        const FS = require('expo-file-system/legacy');
-        await FS.deleteAsync(local, { idempotent: true });
-      } catch (_) { /* temporary share file cleanup is best-effort */ }
+      const cleanup = async () => {
+        try {
+          const FS = require('expo-file-system/legacy');
+          await FS.deleteAsync(local, { idempotent: true });
+        } catch (_) { /* temporary share file cleanup is best-effort */ }
+      };
+      // Android targets may open the chooser before the receiving app reads the
+      // content URI. Keep the backing file alive while that app imports it.
+      if (Platform.OS === 'android') setTimeout(cleanup, 10 * 60 * 1000);
+      else await cleanup();
     }
   }
 }
