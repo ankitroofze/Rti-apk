@@ -323,44 +323,27 @@ async function shareWebNewsLink({ story, message, link }) {
   return { handled: true, shared: false, mode: 'link-copied', needsPaste: await copyToClipboard(link) };
 }
 
-function browserCanShareVideoFile() {
-  if (typeof File !== 'function' || typeof navigator === 'undefined'
-    || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
-  try {
-    const probe = new File([new Uint8Array([0])], 'video-share-check.mp4', { type: 'video/mp4' });
-    return Boolean(navigator.canShare({ files: [probe] }));
-  } catch (_) { return false; }
-}
-
 async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm }) {
-  if (kind === 'video' && !browserCanShareVideoFile()) {
-    return await shareWebNewsLink({ story, message, link });
-  }
   let prepared = null;
   try {
     prepared = await prepareWebFile({ kind, mediaUrl, opts, frame });
     const type = prepared.blob.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg');
     const fileName = `rti-news-${kind}-${Date.now()}.${prepared.ext || (kind === 'video' ? 'mp4' : 'jpg')}`;
     const file = typeof File === 'function' ? new File([prepared.blob], fileName, { type }) : null;
-    let canShareFile = false;
-    try {
-      canShareFile = Boolean(file && typeof navigator !== 'undefined'
-        && typeof navigator.share === 'function'
-        && typeof navigator.canShare === 'function'
-        && navigator.canShare({ files: [file] }));
-    } catch (_) { canShareFile = false; }
-    // Browsers without file sharing should open the normal link share sheet, never a download prompt.
-    if (kind === 'video' && !canShareFile) return await shareWebNewsLink({ story, message, link });
+    const canAttemptFileShare = Boolean(file && typeof navigator !== 'undefined'
+      && typeof navigator.share === 'function');
     // browser ko "taaza click" chahiye — file banne ke baad popup se naya tap lete hain
     const ok = confirm ? await confirm() : true;
     if (!ok) return { handled: true, shared: false };
-    if (canShareFile) {
+    if (canAttemptFileShare) {
       try {
         await navigator.share({ files: [file], title: String(story?.title || ''), text: message });
         return { handled: true, shared: true, mode: 'media+link' };
       } catch (e) {
         if (e && e.name === 'AbortError') return { handled: true, shared: false, mode: 'cancelled' };
-        // File sharing may be disabled by this browser or its current context; share the news link.
+        // Try the real video file directly: some Android WebViews report false
+        // for navigator.canShare(files) even though their share sheet accepts it.
+        // If the actual share call rejects, fall back to the public news link.
         if (kind === 'video') return await shareWebNewsLink({ story, message, link });
       }
     }
