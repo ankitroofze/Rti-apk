@@ -132,14 +132,13 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
 
     const sourceSize = await probeSize(inPath);
     if (!sourceSize) return fail('video ka size ffprobe se nahi mila');
-    // A number of Android MediaCodec implementations reject 4K or other
-    // unusually large input dimensions. Keep the shared export at 1280px max,
-    // preserving aspect ratio and even dimensions for yuv420p.
-    const scale = Math.min(1, 1280 / Math.max(sourceSize.w, sourceSize.h));
+    // Keep the on-device export light so MediaCodec can finish quickly on
+    // mid-range phones. The 960px long side is enough for social sharing.
+    const scale = Math.min(1, 960 / Math.max(sourceSize.w, sourceSize.h));
     const w = Math.max(2, Math.floor((sourceSize.w * scale) / 2) * 2);
     const h = Math.max(2, Math.floor((sourceSize.h * scale) / 2) * 2);
 
-    // Overlay PNG: bade video par bhi memory bachane ke liye max 1280px long side; ffmpeg ise video size par scale karega
+    // Render the overlay at output size to avoid extra scaling work.
     const overlayUri = await requestVideoOverlayPng({ frame, width: w, height: h });
     if (!overlayUri) return fail('overlay (logo/frame) image nahi ban paayi');
     overlayPath = stripFileScheme(overlayUri);
@@ -181,7 +180,7 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
       '-y', '-i', inPath, '-i', overlayPath,
       '-filter_complex', graph,
       '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
-      '-c:v', encoder, '-b:v', '2500k', '-maxrate', '3500k', '-bufsize', '5000k', '-pix_fmt', 'yuv420p',
+      '-c:v', encoder, '-b:v', '1800k', '-maxrate', '2400k', '-bufsize', '3600k', '-pix_fmt', 'yuv420p',
       // Branding only changes the video stream. Copy the original audio stream to
       // avoid a second encode pass; configured music/voice is mixed afterward.
       ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',

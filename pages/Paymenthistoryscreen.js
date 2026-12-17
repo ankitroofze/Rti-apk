@@ -548,12 +548,12 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                         ) : null}
                       </View>
                       {canInvoicePayment(t) ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        <View style={S.invoiceActionsRow}>
                         <TouchableOpacity
                           onPress={() => handleViewInvoice(t)}
                           disabled={!!invoiceBusyId}
                           activeOpacity={0.8}
-                          style={{ marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#fecaca' }}
+                          style={[S.invoiceActionButton, { backgroundColor: '#fff', borderColor: '#fecaca' }]}
                         >
                           <Feather name="eye" size={13} color="#dc2626" />
                           <Text style={{ color: '#dc2626', fontSize: 12, fontWeight: '700' }}>
@@ -564,7 +564,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                           onPress={() => handleInvoice(t)}
                           disabled={invoiceBusyId === String(t.payment_id)}
                           activeOpacity={0.8}
-                          style={{ marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca' }}
+                          style={[S.invoiceActionButton, { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]}
                         >
                           <Feather name="download" size={13} color="#dc2626" />
                           <Text style={{ color: '#dc2626', fontSize: 12, fontWeight: '700' }}>
@@ -575,7 +575,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
                           onPress={() => handleEmailInvoice(t)}
                           disabled={invoiceBusyId === `email-${t.payment_id}`}
                           activeOpacity={0.8}
-                          style={{ marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe' }}
+                          style={[S.invoiceActionButton, { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }]}
                         >
                           <Feather name="mail" size={13} color="#2563eb" />
                           <Text style={{ color: '#2563eb', fontSize: 12, fontWeight: '700' }}>

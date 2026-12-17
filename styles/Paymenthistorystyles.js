@@ -154,6 +154,11 @@ const PaymentHistoryStyles = StyleSheet.create({
   statusPillActive: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#86EFAC' },
   statusPillExpired: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FCA5A5' },
   statusPillText: { fontSize: 10, fontWeight: '700', fontFamily: FONT.bold },
+  invoiceActionsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8, marginTop: 14 },
+  invoiceActionButton: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, borderWidth: 1,
+  },
 
   // ── Transaction list row ──
   txnRow: {
