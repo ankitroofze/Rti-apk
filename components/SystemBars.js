@@ -9,30 +9,32 @@
 
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
+import { useTheme } from '../contexts/ThemeContext';
 
-export const BRAND_BAR_COLOR = '#97010b'; // profile-red.png ka average rang
-const BUTTON_STYLE = 'light';             // red par white buttons
+export const BRAND_BAR_COLOR = '#97010b';
 
-export async function applySystemBars() {
+export async function applySystemBars(backgroundColor = BRAND_BAR_COLOR) {
   if (Platform.OS !== 'android') return;
   try {
     // lazy require: package/native module na ho to app crash nahi hoga, bas bar default rahega
     // eslint-disable-next-line global-require
     const NavigationBar = require('expo-navigation-bar');
-    await NavigationBar.setBackgroundColorAsync(BRAND_BAR_COLOR);
-    await NavigationBar.setButtonStyleAsync(BUTTON_STYLE);
-    if (NavigationBar.setBorderColorAsync) await NavigationBar.setBorderColorAsync(BRAND_BAR_COLOR);
+    await NavigationBar.setBackgroundColorAsync(backgroundColor);
+    await NavigationBar.setButtonStyleAsync('light');
+    if (NavigationBar.setBorderColorAsync) await NavigationBar.setBorderColorAsync(backgroundColor);
   } catch (e) {
     // edge-to-edge (Android 15) build me ye calls no-op hote hain — us case me neeche README dekho
   }
 }
 
 export default function SystemBars() {
+  const { isDark, theme } = useTheme();
+  const backgroundColor = isDark ? theme.navBg : BRAND_BAR_COLOR;
   useEffect(() => {
-    applySystemBars();
-    // camera / gallery / dusre app se wapas aane par Android bar ka rang reset kar deta hai — dobara lagao
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') applySystemBars(); });
+    applySystemBars(backgroundColor);
+    // App resumed hone par Android navigation area ko active theme se dobara match karo.
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') applySystemBars(backgroundColor); });
     return () => sub?.remove?.();
-  }, []);
+  }, [backgroundColor]);
   return null;
 }

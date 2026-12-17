@@ -619,11 +619,15 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
   return (
     <View style={[styles.mobileBottomBar, { paddingBottom: bottomPad }, nativeDark && {
       backgroundColor: theme.card,
+      borderWidth: 0,
       borderTopColor: theme.card,
       borderTopWidth: 0,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
       elevation: 0,
+      shadowColor: theme.card,
+      shadowOffset: { width: 0, height: 0 },
+      shadowRadius: 0,
       shadowOpacity: 0,
     }]}>
       {MOBILE_NAV_ITEMS.map((item) => {

@@ -4,7 +4,6 @@ import { useFonts } from 'expo-font';
 import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import * as NavigationBar from 'expo-navigation-bar';
 import './components/initFontDefaults';
 import AppNavigator from './navigation/AppNavigator';
 import { WebMotionStyles } from './styles/WebMotion';
@@ -238,12 +237,6 @@ export default function App() {
       }).catch(() => {});
     }, 400);
     return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') return; // expo-navigation-bar sirf Android par kaam karta hai
-    NavigationBar.setBackgroundColorAsync('#b91c1c');
-    NavigationBar.setButtonStyleAsync('light');
   }, []);
 
   useEffect(() => {
