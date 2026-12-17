@@ -19,16 +19,15 @@ module.exports = function withMaintainedFfmpegAndroid(config) {
       throw new Error('Could not locate the FFmpegKit Maven dependency to update');
     }
 
-    // The maintained `video` artifact already contains the FFmpegKit classes.
-    // Exclude the upstream `min` artifact, which otherwise gets added alongside
-    // it and makes Android's release duplicate-class check fail.
-    const rootGradleFile = path.join(modConfig.modRequest.platformProjectRoot, 'build.gradle');
-    if (!fs.existsSync(rootGradleFile)) throw new Error('Android root build.gradle was not found');
-    const rootGradle = fs.readFileSync(rootGradleFile, 'utf8');
-    const exclusion = "subprojects {\n    configurations.configureEach {\n        exclude group: 'io.github.maitrungduc1410', module: 'ffmpeg-kit-min'\n    }\n}\n";
-    if (!rootGradle.includes("module: 'ffmpeg-kit-min'")) {
-      fs.writeFileSync(rootGradleFile, `${rootGradle.trimEnd()}\n\n${exclusion}`);
-    }
+    // react-native-video-trim has its own FFmpeg dependency. Point it at the
+    // same maintained artifact so it can compile against the full video API
+    // without adding a second FFmpeg package (which causes duplicate classes).
+    const trimGradleProperties = path.join(modConfig.modRequest.projectRoot, 'node_modules', 'react-native-video-trim', 'android', 'gradle.properties');
+    if (!fs.existsSync(trimGradleProperties)) throw new Error('react-native-video-trim Android gradle.properties was not found');
+    const trimProperties = fs.readFileSync(trimGradleProperties, 'utf8');
+    const packageKey = /^VideoTrim_ffmpeg_package=.*$/m;
+    if (!packageKey.test(trimProperties)) throw new Error('Could not locate VideoTrim_ffmpeg_package in react-native-video-trim');
+    fs.writeFileSync(trimGradleProperties, trimProperties.replace(packageKey, 'VideoTrim_ffmpeg_package=video'));
     return modConfig;
   }]);
 
