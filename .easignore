@@ -41,6 +41,18 @@ app-example
 /ios
 /android
 
+# Generated web exports and archives are not needed for native EAS builds.
+/dist/
+/dist.zip
+/out/
+
+# Source CSVs are only consumed by the location data generation script.
+/data/lgd/
+
+# Local build/debug logs are not application assets.
+/apk-build.log
+/debug.log
+
 .vercel
 
 .vercel
