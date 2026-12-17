@@ -1,6 +1,6 @@
 // contexts/ThemeContext.js
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useColorScheme as useDeviceColorScheme, Platform, StatusBar } from 'react-native';
+import { useColorScheme as useDeviceColorScheme, Platform, StatusBar, Text, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { webThemeCss } from '../theme/webColors';
 
@@ -80,6 +80,8 @@ export function ThemeProvider({ children }) {
   const deviceColorScheme = useDeviceColorScheme();
   const [themeMode, setThemeModeState] = useState(getInitialThemeMode);
   const themeChanged = useRef(false);
+  const baseTextStyle = useRef(Text.defaultProps?.style);
+  const baseTextInputStyle = useRef(TextInput.defaultProps?.style);
 
   useEffect(() => {
     (async () => {
@@ -119,6 +121,22 @@ export function ThemeProvider({ children }) {
   const activeTheme = useMemo(() => {
     return isDark ? darkTheme : lightTheme;
   }, [isDark]);
+
+  // Native Text/TextInput without an explicit color should follow the active
+  // theme too. Screen-level colors still take precedence when intentionally set.
+  useEffect(() => {
+    Text.defaultProps = Text.defaultProps || {};
+    Text.defaultProps.style = [{ color: activeTheme.text }, baseTextStyle.current].filter(Boolean);
+
+    TextInput.defaultProps = TextInput.defaultProps || {};
+    TextInput.defaultProps.style = [
+      { color: activeTheme.text, backgroundColor: activeTheme.inputBg },
+      baseTextInputStyle.current,
+    ].filter(Boolean);
+    TextInput.defaultProps.placeholderTextColor = activeTheme.textMuted;
+    TextInput.defaultProps.selectionColor = activeTheme.primary;
+    TextInput.defaultProps.keyboardAppearance = isDark ? 'dark' : 'light';
+  }, [activeTheme, isDark]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;

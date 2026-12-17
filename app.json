@@ -123,9 +123,6 @@
     "owner": "ankityadav3216",
     "extra": {
       "eas": {
-        "updates": {
-          "url": "https://u.expo.dev/0c7d31bb-fb96-4cd6-8848-ba39460ed50b"
-        },
         "projectId": "1dedb0f7-9dc5-47e3-9679-427549c6138a"
       }
     },

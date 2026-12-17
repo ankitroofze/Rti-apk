@@ -1,11 +1,11 @@
 // utils/useRotatingAds.js
 // ─────────────────────────────────────────────────────────
 // Ads ko RANDOM order me, har 2 MINUTE me badalne wala hook.
-//   const slots = useRotatingRandomAds(adsPool, slotCount, 120000);
+//   const slots = useRotatingRandomAds(adsPool, slotCount, AD_ROTATE_MS);
 //   slots[0], slots[1] ... => har slot me abhi kaunsa ad dikhana hai
 //
 // • Ek hi tick me alag-alag slots me jahan tak ho sake DUPLICATE ad nahi aata.
-// • Naya tick pichle tick wale ads ko avoid karta hai (taaki har 2 sec me kuch naya dikhe).
+// • Naya tick pichle tick wale ads ko avoid karta hai (taaki har 2 minute me kuch naya dikhe).
 // • Pool me 1 hi ad ho to wahi dikhta rahega (rotate karne ko kuch nahi).
 // • Ad-free subscription walon ke liye bhi chalta hai — unke sirf POPUP ads band hote hain.
 // ─────────────────────────────────────────────────────────
