@@ -544,8 +544,13 @@ export default function NewspaperPage({ route, navigation }) {
             .no-print { display:none !important; }
             * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
             body { margin:0 !important; padding:0 !important; }
-            .newspaper-preview-wrap { box-shadow:none !important; }
-            @page { size:A4 landscape; margin:5mm; }
+            html, body, #root { width:279mm !important; min-width:279mm !important; margin:0 !important; padding:0 !important; }
+            @page { size:279mm 558mm; margin:0; }
+            .newspaper-preview-wrap {
+              width:1056px !important; max-width:1056px !important; margin:0 !important;
+              box-shadow:none !important; break-inside:avoid !important; page-break-inside:avoid !important;
+            }
+            .newspaper-preview-wrap, .newspaper-preview-wrap * { overflow:visible !important; }
           }
         `}</style>
 

@@ -196,12 +196,13 @@ function buildHtml(sections = {}, templateId = 'layout1') {
 
     @media print {
       @page {
-        size: A3 portrait;
+        size: 297mm 420mm;
         margin: 10mm;
       }
       body { background: #fff !important; }
       .newspaper-page {
-        width: 100% !important;
+        width: 277mm !important;
+        min-height: 400mm !important;
         box-shadow: none !important;
         border: none !important;
         margin: 0 !important;
@@ -230,7 +231,10 @@ export async function exportToPdf(sections, templateId) {
   try {
     setGenerating(true);
     const html = buildHtml(sections, templateId);
-    const { uri } = await Print.printToFileAsync({ html, base64: false });
+    // Expo Print otherwise defaults to US Letter dimensions on Android. The
+    // newspaper HTML is A3 portrait, so pass matching page dimensions to keep
+    // the page centred and full-width instead of leaving a large blank strip.
+    const { uri } = await Print.printToFileAsync({ html, base64: false, width: 842, height: 1191 });
     setLastUri(uri);
     setGenerating(false);
     const canShare = await Sharing.isAvailableAsync();
