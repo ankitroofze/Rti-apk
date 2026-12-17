@@ -617,7 +617,15 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
     return () => { mounted = false; };
   }, [activeScreen]);
   return (
-    <View style={[styles.mobileBottomBar, { paddingBottom: bottomPad }, nativeDark && { backgroundColor: theme.card, borderTopColor: theme.border }]}>
+    <View style={[styles.mobileBottomBar, { paddingBottom: bottomPad }, nativeDark && {
+      backgroundColor: theme.card,
+      borderTopColor: theme.card,
+      borderTopWidth: 0,
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
+      elevation: 0,
+      shadowOpacity: 0,
+    }]}>
       {MOBILE_NAV_ITEMS.map((item) => {
         const isActive = activeScreen === item.screen;
         const iconColor = nativeDark ? (isActive ? theme.text : theme.textSecondary) : (isActive ? '#0f172a' : '#334155');
