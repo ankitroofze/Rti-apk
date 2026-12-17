@@ -125,6 +125,8 @@ export function ThemeProvider({ children }) {
   // Native Text/TextInput without an explicit color should follow the active
   // theme too. Screen-level colors still take precedence when intentionally set.
   useEffect(() => {
+    if (Platform.OS === 'web') return;
+
     Text.defaultProps = Text.defaultProps || {};
     Text.defaultProps.style = [{ color: activeTheme.text }, baseTextStyle.current].filter(Boolean);
 
