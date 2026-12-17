@@ -909,16 +909,25 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         mediaUrl,
         opts: {},
         frame: null,
-        confirm: kind === 'video' ? ({ downloadOnly = false } = {}) => new Promise((resolve) => {
-          // The news feed uses a toast rather than an actionable confirmation modal.
-          // Resolve immediately so the web-share code can use its download fallback.
-          showToast(downloadOnly
-            ? 'Browser cannot share video attachments; preparing a download and copying the news link.'
-            : 'Preparing the video for sharing.', 'info');
-          resolve(true);
+        confirm: kind === 'video' && Platform.OS === 'web' ? () => new Promise((resolve) => {
+          // Video rendering takes time, so browser user activation expires. Ask
+          // for a fresh tap after rendering before navigator.share({ files }).
+          showPopup(
+            'The video is ready. Tap Share to attach it with the news link.',
+            'info', {
+              title: 'Share video',
+              primaryLabel: 'Share',
+              onPrimaryPress: () => resolve(true),
+              secondaryLabel: 'Cancel',
+              onSecondaryPress: () => resolve(false),
+            }
+          );
         }) : undefined,
       });
       if (r?.shared) await handleShareSuccess();
+      if (r?.mode === 'link-only' || r?.mode === 'link-copied') {
+        showPopup('This browser cannot attach video files to shares. Open RTI News in Chrome on Android or Safari on iPhone to share the video.', 'info', { title: 'Video sharing unavailable' });
+      }
       if (r?.mode === 'download+copied') showToast(r.needsPaste
         ? 'Video downloaded and news link copied. Attach the video and paste the link in your chat.'
         : 'Video downloaded. Copy the news link before sharing.', 'info');
