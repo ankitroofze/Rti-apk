@@ -2,13 +2,13 @@
 // News sharing embeds the post's branding and configured audio into the video attachment.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, toCorsSafeMediaUrl } from './videoWithMusic';
+import { exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, shareWatermarkFromStory, toCorsSafeMediaUrl } from './videoWithMusic';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
 import { resolveMediaUrl } from './storyHelpers';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
-import { normalizeFrameTemplateId } from '../constants/frameTemplates';
+import { DEFAULT_FRAME_ID, normalizeFrameTemplateId } from '../constants/frameTemplates';
 
 const APP_NAME = 'RTI Voice';
 // Play Store / app download link — apna final link yahan daalo.
@@ -294,21 +294,6 @@ const mimeForKind = (kind, uri) => {
 };
 
 // ── WEB: file + link ──────────────────────────────────────────────────────────
-function downloadBlobInBrowser(blob, filename) {
-  if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') {
-    throw new Error('This browser cannot download the video.');
-  }
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch (_) { /* ignore */ } }, 60000);
-}
-
 async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
   const safeMediaUrl = toCorsSafeMediaUrl(mediaUrl);
   if (kind === 'video') {
@@ -321,11 +306,6 @@ async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
     const m = await getVideoWithMusic(safeMediaUrl, opts);
     if (!m.merged || !m.blob) throw new Error(m.error || 'video merge failed');
     return { blob: m.blob, ext: m.ext || 'mp4', cleanup: () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ } } };
-  }
-  if (!frame) {   // Original image share; no logo/frame is baked into the downloaded file.
-    const r = await fetch(safeMediaUrl, { mode: 'cors', cache: 'no-store' });
-    if (!r.ok) throw new Error('image fetch failed');
-    return { blob: await r.blob(), ext: extFromUrl(safeMediaUrl, 'jpg'), cleanup: () => {} };
   }
   const c = await composeFramedImageWeb(safeMediaUrl, frame);
   return { blob: c.blob, ext: c.ext, cleanup: () => { try { URL.revokeObjectURL(c.uri); } catch (_) { /* ignore */ } } };
@@ -384,37 +364,36 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
         if (kind === 'video') return await shareWebNewsLink({ story, message, link });
       }
     }
-    if (kind === 'video') return await shareWebNewsLink({ story, message, link });
-    downloadBlobInBrowser(prepared.blob, fileName);
-    const needsPaste = await copyToClipboard(link);
-    return { handled: true, shared: false, mode: 'download+copied', needsPaste };
+    return await shareWebNewsLink({ story, message, link });
   } catch (e) {
     if (e && e.name === 'AbortError') return { handled: true, shared: false };
-    if (kind === 'video') throw e;
-    return { handled: false };
+    return await shareWebNewsLink({ story, message, link });
   } finally {
     try { prepared?.cleanup?.(); } catch (_) { /* ignore */ }
   }
 }
 
 // ── NATIVE: file + link ───────────────────────────────────────────────────────
-async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile }) {
+async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage }) {
   if (kind === 'video') {
     const m = await getVideoWithMusic(mediaUrl, opts);
     if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video for sharing.');
     const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, 'mp4') : m.uri;
     return { uri: local, owned: Boolean(m.owned) || local !== m.uri };
   }
+  if (captureImage) {
+    const out = await captureImage(mediaUrl, opts.frame);
+    if (out) return { uri: out, owned: true };
+  }
   if (getNativeImageFile) {
     const out = await getNativeImageFile();               // framed / branded image (view-shot) ka local uri
     if (out) return { uri: out, owned: false };
   }
-  const local = /^https?:/i.test(mediaUrl) ? await downloadToCache(mediaUrl, 'jpg') : mediaUrl;
-  return { uri: local, owned: local !== mediaUrl };
+  throw new Error('Could not add the RTI logo and frame to this image. Please try sharing again.');
 }
 
-async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, message, link }) {
-  const prepared = await prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile });
+async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, captureImage, message, link }) {
+  const prepared = await prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage });
   const local = prepared.uri;
   const type = mimeForKind(kind, local);
   const fileUrl = /^file:\/\//i.test(local) ? local : `file://${local}`;
@@ -460,7 +439,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, me
  * @returns {Promise<{shared:boolean, mode:string, link:string, code:string, needsPaste?:boolean}>}
  *   mode: 'media+link' | 'media+copied' | 'media' | 'link' | 'cancelled'
  */
-export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, confirm }) {
+export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, captureImage, confirm }) {
   const storyVideo = mediaValue(story?.video_url || story?.videoUrl || story?.video || story?.media_url || story?.media);
   const hasUsableLink = Boolean(getPublicNewsUrl(story) || String(postLink || '').trim());
   const shareStory = !hasUsableLink || (kind === 'video' && !mediaUrl && !storyVideo)
@@ -471,10 +450,26 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   const code = '';
   // Add the saved frame, logo, author watermark, and audio mix to the shared file.
   // This render is required for the shared attachment to carry the same branding as the post.
-  const exportOpts = kind === 'video'
-    ? { ...exportOptsFromStory(shareStory), ...(opts || {}), forceBrand: true }
-    : (opts || {});
-  const selectedFrame = frame || frameOptsFromStory(shareStory);
+  const storyFrame = frame || frameOptsFromStory(shareStory) || {
+    templateId: DEFAULT_FRAME_ID,
+    title: String(shareStory?.title || shareStory?.tittle || 'RTI NEWS'),
+    description: String(shareStory?.description || shareStory?.sub_tittle || shareStory?.subtitle || ''),
+  };
+  const watermark = shareWatermarkFromStory(shareStory);
+  const selectedFrame = {
+    ...storyFrame,
+    templateId: storyFrame.templateId || DEFAULT_FRAME_ID,
+    title: storyFrame.title || String(shareStory?.title || shareStory?.tittle || 'RTI NEWS'),
+    description: storyFrame.description || String(shareStory?.description || shareStory?.sub_tittle || shareStory?.subtitle || ''),
+    username: watermark.username || storyFrame.username || 'RTI Voice',
+    location: watermark.location || storyFrame.location || 'RTI INDIA NEWS',
+  };
+  const exportOpts = {
+    ...exportOptsFromStory(shareStory),
+    ...(opts || {}),
+    frame: selectedFrame,
+    forceBrand: kind === 'video',
+  };
   const freshVideo = mediaValue(shareStory.video_url || shareStory.videoUrl || shareStory.video || shareStory.media_url || shareStory.media);
   const shareMediaUrl = kind === 'video' ? resolveMediaUrl(mediaUrl || freshVideo) : mediaUrl;
   // Include the story context in the attachment caption so it travels with the video/image.
@@ -486,7 +481,7 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
         const r = await shareWebPackage({ story: shareStory, kind, mediaUrl: shareMediaUrl, opts: exportOpts, frame: selectedFrame, message, link, confirm });
         if (r.handled) return { ...r, link, code, mode: r.mode || (r.shared ? 'media+link' : 'cancelled') };
       } else {
-        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, message, link });
+        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, captureImage, message, link });
         return { ...r, link, code };
       }
     } catch (error) {

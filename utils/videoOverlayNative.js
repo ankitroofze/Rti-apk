@@ -178,7 +178,9 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
       '-filter_complex', graph,
       '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
       '-c:v', encoder, '-b:v', '5M', '-pix_fmt', 'yuv420p',
-      ...(muteOriginal ? [] : ['-c:a', 'aac', '-b:a', '128k']), '-movflags', '+faststart',
+      // Branding only changes the video stream. Copy the original audio stream to
+      // avoid a second encode pass; configured music/voice is mixed afterward.
+      ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',
       outPath,
     ];
     const session = await FFmpegKit.executeWithArguments(args);

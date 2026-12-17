@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { buildShareText } from '../utils/shareNews';
+import useFramedImageCapture from './useFramedImageCapture';
 
 const isMobileBrowser = () => {
   if (Platform.OS !== 'web') return false;
@@ -68,6 +69,7 @@ export function SocialShareModal({
   const [copied, setCopied] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
   const [effectiveUrl, setEffectiveUrl] = useState(() => toPublicShareUrl(url));
+  const { capture: captureImage, host: imageCaptureHost } = useFramedImageCapture();
 
   useEffect(() => {
     const base = toPublicShareUrl(url);
@@ -90,7 +92,7 @@ export function SocialShareModal({
     if (mediaBusy || !onShareMedia) return;
     setMediaBusy(true);
     try {
-      await onShareMedia();
+      await onShareMedia({ captureImage });
       // Keep the share choices visible while the video is being prepared and
       // until the system/browser share UI has returned.
       onClose?.();
@@ -296,6 +298,7 @@ export function SocialShareModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
+      {imageCaptureHost}
       <View style={styles.overlay}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
         <View style={styles.sheet}>

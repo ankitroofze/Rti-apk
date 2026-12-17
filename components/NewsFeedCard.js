@@ -1471,7 +1471,7 @@ const handleLike = async () => {
   // Share the full source video/image with the public frontend news link.
   const shareMediaKind = hasShareVideo ? 'video' : hasShareImage ? 'image' : '';
 
-  const handleShareMediaPackage = async () => {
+  const handleShareMediaPackage = async ({ captureImage } = {}) => {
     try {
       const kind = hasShareVideo ? 'video' : hasShareImage ? 'image' : 'none';
       const mediaUrl = hasShareVideo ? effectiveVideoUri : hasShareImage ? effectiveImageUri : '';
@@ -1484,16 +1484,15 @@ const handleLike = async () => {
         // Preserve the source video unless it has configured frame/audio edits.
         opts: {},
         frame: null,
+        captureImage,
         // WEB: browser share ko taaza tap chahiye — file ready hone ke baad popup ke "Share" button se
-        confirm: ({ downloadOnly = false } = {}) => new Promise((resolve) => {
+        confirm: () => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
           showPopup(
-            downloadOnly
-              ? 'This browser cannot send video attachments. Tap Download to save the full video; the news link will be copied so you can attach the video and paste the link in your chat.'
-              : 'Video is ready. Tap Share to send it with the news link.',
+            'Media is ready. Tap Share to open the share options with the news link.',
             'success', {
-            title: downloadOnly ? 'Download video' : 'Share',
-            primaryLabel: downloadOnly ? 'Download' : 'Share',
+            title: 'Share',
+            primaryLabel: 'Share',
             onPrimaryPress: () => { clearTimeout(t); resolve(true); },
             secondaryLabel: 'Cancel',
             onSecondaryPress: () => { clearTimeout(t); resolve(false); },
@@ -1501,15 +1500,12 @@ const handleLike = async () => {
         }),
       });
       if (r.shared) await countShare();
-      if (r.mode === 'download+copied') {
-        showPopup(r.needsPaste
-          ? 'Video download ho gaya aur news link copy ho gaya. Video attach karke link caption me paste kar do.'
-          : 'Video download ho gaya. News link copy nahi ho paaya; share karne se pehle news link copy kar lena.', 'info', { title: 'Next step' });
-      } else if (r.mode === 'link-only') showPopup('Video attachment yahan supported nahi hai; news link share ho gaya.', 'info', { title: 'Share' });
+      if (r.mode === 'link-only') showPopup('Is browser me media attachment supported nahi hai; news link share ho gaya.', 'info', { title: 'Share' });
       else if (r.mode === 'link-copied') showPopup(r.needsPaste ? 'Video attachment yahan supported nahi hai. News link copy ho gaya hai.' : 'Video attachment yahan supported nahi hai, aur news link copy nahi ho paaya.', 'info', { title: 'Share' });
       else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
     } catch (error) {
       showPopup(error?.message || 'Could not prepare the video for sharing.', 'error', { title: 'Share failed' });
+      throw error;
     }
   };
 
