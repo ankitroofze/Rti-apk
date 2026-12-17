@@ -275,6 +275,8 @@ function NotificationBell({ navigation, style }) {
 
 function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
   useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
+  const { isDark, theme } = useTheme();
+  const nativeDark = !IS_WEB && isDark;
   const { language } = useLanguage();
   const { isLoggedIn, logout, refresh } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -363,23 +365,23 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
   const dropdownContent = (
     <>
       <TouchableOpacity
-        style={styles.profileDropdownItem}
+        style={[styles.profileDropdownItem, nativeDark && { backgroundColor: theme.card }]}
         onPress={() => { setIsOpen(false); openWithSidebar(navigation, 'Profile'); }}
         activeOpacity={0.7}
       >
         <Ionicons name="person-outline" size={18} color="#ef4444" />
-        <Text style={styles.profileDropdownText}>{hc.profile}</Text>
+        <Text style={[styles.profileDropdownText, nativeDark && { color: theme.text }]}>{hc.profile}</Text>
       </TouchableOpacity>
 
-      <View style={styles.dropdownDivider} />
+      <View style={[styles.dropdownDivider, nativeDark && { backgroundColor: theme.border }]} />
 
       <TouchableOpacity
-        style={[styles.profileDropdownItem, styles.logoutItem]}
+        style={[styles.profileDropdownItem, styles.logoutItem, nativeDark && { backgroundColor: theme.card }]}
         onPress={handleLogout}
         activeOpacity={0.7}
       >
         <Ionicons name="log-out-outline" size={18} color="#e8732a" />
-        <Text style={[styles.profileDropdownText, styles.logoutText]}>{hc.logout}</Text>
+        <Text style={[styles.profileDropdownText, styles.logoutText, nativeDark && { color: theme.text }]}>{hc.logout}</Text>
       </TouchableOpacity>
     </>
   );
@@ -419,7 +421,7 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
               activeOpacity={1}
               onPress={() => { blurActiveElement(); setIsOpen(false); }}
             />
-            <View style={styles.profileDropdownCard}>
+            <View style={[styles.profileDropdownCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               {dropdownContent}
             </View>
           </>
@@ -442,6 +444,7 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
                 styles.profileDropdownCard,
                 styles.modalDropdownCard,
                 { top: dropdownPos.top, right: dropdownPos.right },
+                nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
               ]}
             >
               {dropdownContent}
