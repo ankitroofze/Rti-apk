@@ -2749,7 +2749,7 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
       {postMenu}
 
            {Platform.OS !== 'web' ? (
-        <View style={ProfileStyles.bottomShell}>
+        <View style={[ProfileStyles.bottomShell, nativeDark && { backgroundColor: theme.navBg, borderTopColor: theme.navBorder }]}>
           <AppNavbar navigation={navigation} activeScreen="Profile" hideTopHeader={true} />
         </View>
       ) : null}

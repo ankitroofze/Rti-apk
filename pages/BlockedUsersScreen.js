@@ -49,15 +49,18 @@ const s = StyleSheet.create({
 
 
 
-const UnblockConfirmModal = ({ visible, name, onCancel, onConfirm }) => (
+const UnblockConfirmModal = ({ visible, name, onCancel, onConfirm }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  return (
   <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
     <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-      <View style={{ width: '100%', maxWidth: 360, backgroundColor: '#ffffff', borderRadius: 16, padding: 24 }}>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: '#0f172a', marginBottom: 8 }}>Unblock User</Text>
-        <Text style={{ fontSize: 14, color: '#475569', marginBottom: 20 }}>{`Are you sure you want to unblock "${name || 'this user'}"? They will be able to appear in your feed again.`}</Text>
+      <View style={{ width: '100%', maxWidth: 360, backgroundColor: nativeDark ? theme.card : '#ffffff', borderColor: theme.cardBorder, borderWidth: nativeDark ? 1 : 0, borderRadius: 16, padding: 24 }}>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: nativeDark ? theme.text : '#0f172a', marginBottom: 8 }}>Unblock User</Text>
+        <Text style={{ fontSize: 14, color: nativeDark ? theme.textSecondary : '#475569', marginBottom: 20 }}>{`Are you sure you want to unblock "${name || 'this user'}"? They will be able to appear in your feed again.`}</Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', alignItems: 'center' }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: '#334155' }}>Cancel</Text>
+          <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#e2e8f0', alignItems: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: nativeDark ? theme.text : '#334155' }}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={onConfirm} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: '#ef4444', alignItems: 'center' }}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Unblock</Text>
@@ -66,7 +69,8 @@ const UnblockConfirmModal = ({ visible, name, onCancel, onConfirm }) => (
       </View>
     </View>
   </Modal>
-);
+  );
+};
 
 function BlockedUsersScreen__Inner({ navigation }) {
   const { isDark, theme } = useTheme();
@@ -135,11 +139,11 @@ const { showToast, showPopup } = useToast();
     const key = String(item.id ?? item.email ?? '');
     const isUnblocking = unblockingId === key;
     return (
-      <View style={s.row}>
+      <View style={[s.row, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <ProfileAvatar uri={item.profile_image} size={44} style={s.avatar} />
         <View style={s.info}>
-          <NameWithTick name={item.name || 'User'} user={item} style={s.name} />
-          {item.email ? <Text style={s.email} numberOfLines={1}>{item.email}</Text> : null}
+          <NameWithTick name={item.name || item.full_name || item.username || 'User'} user={item} style={[s.name, nativeDark && { color: theme.text }]} />
+          {item.email ? <Text style={[s.email, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{item.email}</Text> : null}
         </View>
         <TouchableOpacity
           style={[s.unblockBtn, isUnblocking && s.unblockBtnDisabled]}

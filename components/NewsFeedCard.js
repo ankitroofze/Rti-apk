@@ -1867,9 +1867,9 @@ const handleLike = async () => {
                 <Ionicons
                   name={isFollowingAuthor ? 'person' : 'person-add-outline'}
                   size={14}
-                  color={nativeDark ? theme.accent : '#dc2626'}
+                  color={nativeDark ? '#ffffff' : '#dc2626'}
                 />
-                <Text style={[styles.storyFollowBtnText, nativeDark && { color: theme.accent }]}> 
+                <Text style={[styles.storyFollowBtnText, nativeDark && { color: '#ffffff' }]}>
                   {isFollowingAuthor ? 'Following' : 'Follow'}
                 </Text>
               </View>

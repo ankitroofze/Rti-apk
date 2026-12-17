@@ -285,15 +285,18 @@ const ProductGallery = ({ item, selectedIndex = 0, onSelectIndex, compact = fals
   );
 };
 
-const InfoRow = ({ icon, label, value }) => {
+const InfoRow = ({ icon, label, value, nativeDark, theme }) => {
+  const currentTheme = useTheme();
+  nativeDark = Platform.OS !== 'web' && currentTheme.isDark;
+  theme = currentTheme.theme;
   if (!value) return null;
   return (
     <View style={styles.infoRow}>
       <View style={styles.infoIconWrap}>
         <Ionicons name={icon} size={14} color="#16a34a" />
       </View>
-      <Text style={styles.infoLabel}>{label}: </Text>
-      <Text style={styles.infoValue}>{value}</Text>
+      <Text style={[styles.infoLabel, nativeDark && { color: theme.textSecondary }]}>{label}: </Text>
+      <Text style={[styles.infoValue, nativeDark && { color: theme.text }]}>{value}</Text>
     </View>
   );
 };
@@ -379,11 +382,11 @@ const EnquiryFormModal = ({ product, onClose, onSaved }) => {
             keyboardDismissMode="on-drag"
           >
             <View style={[styles.productInfoBox, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-              <View style={{width:36,height:36,borderRadius:10,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#fecaca'}}>
+              <View style={{width:36,height:36,borderRadius:10,backgroundColor:nativeDark ? theme.card : '#fff',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:nativeDark ? theme.cardBorder : '#fecaca'}}>
                 <Ionicons name="cube-outline" size={18} color="#dc2626" />
               </View>
               <View style={{flex:1}}>
-                <Text style={styles.productInfoLabel}>Product</Text>
+                <Text style={[styles.productInfoLabel, nativeDark && { color: theme.textSecondary }]}>Product</Text>
                 <Text style={[styles.productInfoValue, nativeDark && { color: theme.text }]}>{product.title}</Text>
               </View>
             </View>
@@ -392,28 +395,28 @@ const EnquiryFormModal = ({ product, onClose, onSaved }) => {
               <Ionicons name="person-outline" size={16} color="#94a3b8" />
               <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={firstName} onChangeText={setFirstName} placeholder="Enter first name" placeholderTextColor="#94a3b8" />
             </View>
-            <Text style={styles.formLabel}>Last Name</Text>
-            <View style={styles.inputWrap}>
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>Last Name</Text>
+            <View style={[styles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="person-outline" size={16} color="#94a3b8" />
-              <TextInput onSubmitEditing={handleSubmit} style={styles.input} value={lastName} onChangeText={setLastName} placeholder="Enter last name" placeholderTextColor="#94a3b8" />
+              <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={lastName} onChangeText={setLastName} placeholder="Enter last name" placeholderTextColor="#94a3b8" />
             </View>
-            <Text style={styles.formLabel}>Email</Text>
-            <View style={styles.inputWrap}>
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>Email</Text>
+            <View style={[styles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="mail-outline" size={16} color="#94a3b8" />
-              <TextInput onSubmitEditing={handleSubmit} style={styles.input} value={email} onChangeText={setEmail} placeholder="Enter email" placeholderTextColor="#94a3b8" keyboardType="email-address" autoCapitalize="none" />
+              <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={email} onChangeText={setEmail} placeholder="Enter email" placeholderTextColor="#94a3b8" keyboardType="email-address" autoCapitalize="none" />
             </View>
-            <Text style={styles.formLabel}>Contact Number</Text>
-            <View style={styles.inputWrap}>
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>Contact Number</Text>
+            <View style={[styles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="call-outline" size={16} color="#94a3b8" />
-              <TextInput onSubmitEditing={handleSubmit} style={styles.input} value={contact} onChangeText={(v) => setContact(normalizeIndianMobileNumber(v))} placeholder="Enter contact number" placeholderTextColor="#94a3b8" keyboardType="phone-pad" maxLength={10} />
+              <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={contact} onChangeText={(v) => setContact(normalizeIndianMobileNumber(v))} placeholder="Enter contact number" placeholderTextColor="#94a3b8" keyboardType="phone-pad" maxLength={10} />
             </View>
-            <Text style={styles.formLabel}>Quantity</Text>
-            <View style={styles.inputWrap}>
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>Quantity</Text>
+            <View style={[styles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Ionicons name="layers-outline" size={16} color="#94a3b8" />
-              <TextInput onSubmitEditing={handleSubmit} style={styles.input} value={quantity} onChangeText={setQuantity} placeholder="Enter quantity (e.g. 10 kg, 2 pcs)" placeholderTextColor="#94a3b8" />
+              <TextInput onSubmitEditing={handleSubmit} style={[styles.input, nativeDark && { color: theme.text }]} value={quantity} onChangeText={setQuantity} placeholder="Enter quantity (e.g. 10 kg, 2 pcs)" placeholderTextColor="#94a3b8" />
             </View>
-            <Text style={styles.formLabel}>Message</Text>
-            <TextInput style={[styles.input, styles.textArea]} value={message} onChangeText={setMessage} placeholder="e.g. What is the final price?" placeholderTextColor="#94a3b8" multiline />
+            <Text style={[styles.formLabel, nativeDark && { color: theme.textSecondary }]}>Message</Text>
+            <TextInput style={[styles.input, styles.textArea, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, color: theme.text }]} value={message} onChangeText={setMessage} placeholder="e.g. What is the final price?" placeholderTextColor="#94a3b8" multiline />
             <TouchableOpacity style={[styles.submitEnquiryBtn, saving && { opacity: 0.65 }]} onPress={handleSubmit} activeOpacity={0.85} disabled={saving}>
               {saving ? <ActivityIndicator size="small" color="#fff" /> : (
                 <>
@@ -939,7 +942,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       />
                     </View>
                     <View style={styles.modalWideRight}>
-                  <View style={isWideModal ? styles.modalProductInfoWide : styles.modalProductInfo}>
+                  <View style={[isWideModal ? styles.modalProductInfoWide : styles.modalProductInfo, nativeDark && { backgroundColor: theme.card }]}>
                     <View style={styles.modalTitlePriceRow}>
                       <Text style={[styles.modalProductTitle, nativeDark && { color: theme.text }]}>{selectedProduct.title || 'Untitled Product'}</Text>
                       <View style={styles.modalPriceBadge}>
@@ -950,7 +953,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       {selectedProduct.sector ? (
                         <View style={styles.metaChip}>
                           <Ionicons name="grid-outline" size={12} color="#0369a1" />
-                          <Text style={styles.metaChipText}>
+                          <Text style={[styles.metaChipText, nativeDark && { color: theme.textSecondary }]}>
                             {selectedProduct.sector.charAt(0).toUpperCase() + selectedProduct.sector.slice(1).toLowerCase()}
                           </Text>
                         </View>
@@ -958,7 +961,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       {selectedProduct.city ? (
                         <View style={styles.metaChip}>
                           <Ionicons name="location-outline" size={12} color="#0369a1" />
-                          <Text style={styles.metaChipText}>{selectedProduct.city}</Text>
+                          <Text style={[styles.metaChipText, nativeDark && { color: theme.textSecondary }]}>{selectedProduct.city}</Text>
                         </View>
                       ) : null}
                       {selectedProduct.in_stock === false ? (
@@ -1014,9 +1017,9 @@ export default function FarmingBuyScreen({ navigation, route }) {
                     selectedIndex={selectedImageIndex}
                     onSelectIndex={setSelectedImageIndex}
                   />
-                  <View style={isWideModal ? styles.modalProductInfoWide : styles.modalProductInfo}>
+                  <View style={[isWideModal ? styles.modalProductInfoWide : styles.modalProductInfo, nativeDark && { backgroundColor: theme.card }]}>
                     <View style={styles.modalTitlePriceRow}>
-                      <Text style={styles.modalProductTitle}>{selectedProduct.title || 'Untitled Product'}</Text>
+                      <Text style={[styles.modalProductTitle, nativeDark && { color: theme.text }]}>{selectedProduct.title || 'Untitled Product'}</Text>
                       <View style={styles.modalPriceBadge}>
                         <Text style={styles.modalPriceText}>{money(selectedProduct.price)}</Text>
                       </View>
@@ -1025,7 +1028,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       {selectedProduct.sector ? (
                         <View style={styles.metaChip}>
                           <Ionicons name="grid-outline" size={12} color="#0369a1" />
-                          <Text style={styles.metaChipText}>
+                          <Text style={[styles.metaChipText, nativeDark && { color: theme.textSecondary }]}>
                             {selectedProduct.sector.charAt(0).toUpperCase() + selectedProduct.sector.slice(1).toLowerCase()}
                           </Text>
                         </View>
@@ -1033,7 +1036,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                       {selectedProduct.city ? (
                         <View style={styles.metaChip}>
                           <Ionicons name="location-outline" size={12} color="#0369a1" />
-                          <Text style={styles.metaChipText}>{selectedProduct.city}</Text>
+                          <Text style={[styles.metaChipText, nativeDark && { color: theme.textSecondary }]}>{selectedProduct.city}</Text>
                         </View>
                       ) : null}
                       {selectedProduct.in_stock === false ? (
@@ -1050,8 +1053,8 @@ export default function FarmingBuyScreen({ navigation, route }) {
                     </View>
                     {selectedProduct.description ? (
                       <View style={styles.modalDescSection}>
-                        <Text style={styles.modalSectionLabel}>Description</Text>
-                        <Text style={styles.modalDescText} numberOfLines={isWideModal ? 4 : undefined}>{selectedProduct.description}</Text>
+                        <Text style={[styles.modalSectionLabel, nativeDark && { color: theme.text }]}>Description</Text>
+                        <Text style={[styles.modalDescText, nativeDark && { color: theme.textSecondary }]} numberOfLines={isWideModal ? 4 : undefined}>{selectedProduct.description}</Text>
                       </View>
                     ) : null}
                     <View style={styles.modalInfoGrid}>
@@ -1062,7 +1065,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
                     </View>
                   </View>
                   </ScrollView>
-                  <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: sheetBottomPad, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#e2e8f0' }}>
+                  <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: sheetBottomPad, backgroundColor: nativeDark ? theme.card : '#fff', borderTopWidth: 1, borderTopColor: nativeDark ? theme.cardBorder : '#e2e8f0' }}>
                     {!isMyProduct(selectedProduct) ? (
                     <>
                     <View style={styles.modalActions}>

@@ -2692,13 +2692,21 @@ const _broadcastFollowChange = (email, id, isFollowing, info = null) => {
 // "name" chahiye hota hai, isliye yahin normalize kar do taaki Followers/Following
 // modal aur app mein kahin bhi yeh list use ho, sahi naam/image dikhe.
 const _normalizeFollowListItem = (raw) => {
-  const u = raw || {};
-  const fullName = [u.firstname, u.lastname].filter((p) => p && String(p).trim()).join(' ').trim();
+  const source = raw || {};
+  const u = source.user || source.profile || source.blocked_user || source;
+  const fullName = [
+    u.first_name || u.firstName || u.firstname,
+    u.middle_name || u.middleName || u.middlename,
+    u.last_name || u.lastName || u.lastname,
+  ].filter((p) => p && String(p).trim()).join(' ').trim();
+  const name = fullName || u.full_name || u.fullName || u.display_name || u.name || u.username
+    || source.blocked_user_name || source.full_name || source.fullName || source.display_name || source.name || source.username;
   return {
+    ...source,
     ...u,
-    id: u.id ?? u.user_id ?? null,
-    name: fullName || u.name || u.username || 'User',
-    email: String(u.email || u.user_email || '').trim().toLowerCase(),
+    id: u.id ?? u.user_id ?? source.user_id ?? source.blocked_user_id ?? null,
+    name: String(name || '').trim() || 'User',
+    email: String(u.email || u.user_email || source.email || source.user_email || '').trim().toLowerCase(),
     profile_image: resolveMediaUrl(
       u.profile_image || u.profile_image_url || u.profile_photo || u.profile_photo_url
       || u.avatar || u.avatar_url || u.photo || u.image
@@ -7143,12 +7151,18 @@ export const UserStore = {
     const result = await AuthAPI.getBlockedUsersApi();
     if (!result.ok) return result;
     const list = (Array.isArray(result.list) ? result.list : []).map((raw) => {
-      const u = raw?.blocked_user || raw?.user || raw || {};
+      const u = raw?.blocked_user || raw?.user || raw?.profile || raw || {};
+      const first = u.first_name || u.firstName || u.firstname || '';
+      const middle = u.middle_name || u.middleName || u.middlename || '';
+      const last = u.last_name || u.lastName || u.lastname || '';
+      const name = [first, middle, last].filter((part) => String(part).trim()).join(' ').trim()
+        || u.full_name || u.fullName || u.display_name || u.name || u.username
+        || raw?.blocked_user_name || raw?.full_name || raw?.fullName || raw?.display_name || raw?.name || raw?.username;
       return {
         id: u.id ?? u.user_id ?? raw?.user_id ?? raw?.blocked_user_id ?? null,
         email: String(u.email || raw?.email || '').trim().toLowerCase(),
-        name: u.name || raw?.name || 'User',
-        profile_image: u.profile_image || raw?.profile_image || '',
+        name: String(name || '').trim() || 'User',
+        profile_image: u.profile_image || u.avatar || u.profile_image_url || raw?.profile_image || raw?.avatar || '',
       };
     });
     return { ok: true, list };

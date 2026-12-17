@@ -194,6 +194,8 @@ const PROFILE_SHARE_BASE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://uat.bha
 const PROFILE_SHARE_PATH = '/UserPublicProfile';
 
 const ShareProfileSheet = ({ visible, onClose, name, url, message, onCopy, onMore }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   const text = encodeURIComponent(message);
   const link = encodeURIComponent(url);
   const open = (target) => { onClose?.(); Linking.openURL(target).catch(() => {}); };
@@ -211,22 +213,22 @@ const ShareProfileSheet = ({ visible, onClose, name, url, message, onCopy, onMor
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end', alignItems: 'center' }}>
           <TouchableWithoutFeedback>
-            <View style={{ width: '100%', maxWidth: 520, backgroundColor: '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 12, paddingBottom: Platform.OS === 'ios' ? 36 : 24 }}>
+            <View style={{ width: '100%', maxWidth: 520, backgroundColor: nativeDark ? theme.card : '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 12, paddingBottom: Platform.OS === 'ios' ? 36 : 24 }}>
               <View style={{ width: 40, height: 4, backgroundColor: '#e2e8f0', borderRadius: 2, alignSelf: 'center', marginBottom: 14 }} />
-              <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a', textAlign: 'center' }}>Share Profile</Text>
-              <Text style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginTop: 2, marginBottom: 14, paddingHorizontal: 24 }} numberOfLines={1}>{name}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: nativeDark ? theme.text : '#0f172a', textAlign: 'center' }}>Share Profile</Text>
+              <Text style={{ fontSize: 12, color: nativeDark ? theme.textSecondary : '#64748b', textAlign: 'center', marginTop: 2, marginBottom: 14, paddingHorizontal: 24 }} numberOfLines={1}>{name}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 }}>
                 {options.map((o) => (
                   <TouchableOpacity key={o.key} onPress={o.onPress} activeOpacity={0.75} style={{ width: '25%', alignItems: 'center', paddingVertical: 12 }}>
                     <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: o.color, justifyContent: 'center', alignItems: 'center' }}>
                       <MaterialCommunityIcons name={o.icon} size={26} color="#ffffff" />
                     </View>
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginTop: 6 }} numberOfLines={1}>{o.label}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: nativeDark ? theme.text : '#334155', marginTop: 6 }} numberOfLines={1}>{o.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
               <TouchableOpacity onPress={onClose} activeOpacity={0.7} style={{ paddingVertical: 14, alignItems: 'center', marginTop: 4 }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: '#64748b' }}>Cancel</Text>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: nativeDark ? theme.textSecondary : '#64748b' }}>Cancel</Text>
               </TouchableOpacity>
             </View>
           </TouchableWithoutFeedback>
@@ -237,6 +239,8 @@ const ShareProfileSheet = ({ visible, onClose, name, url, message, onCopy, onMor
 };
 
 const ProfileMenuSheet = ({ visible, anchor, onClose, onCopyLink, onReport, onBlock }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
   if (Platform.OS === 'web' || anchor) {
     const top = anchor?.top ?? 80;
     const left = anchor?.left ?? 80;
@@ -251,10 +255,10 @@ const ProfileMenuSheet = ({ visible, anchor, onClose, onCopyLink, onReport, onBl
                   top,
                   left,
                   width: 210,
-                  backgroundColor: '#ffffff',
+                  backgroundColor: nativeDark ? theme.card : '#ffffff',
                   borderRadius: 8,
                   borderWidth: 1,
-                  borderColor: '#e2e8f0',
+                  borderColor: nativeDark ? theme.cardBorder : '#e2e8f0',
                   paddingVertical: 4,
                   ...Platform.select({
                     web: { boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)' },
@@ -268,18 +272,18 @@ const ProfileMenuSheet = ({ visible, anchor, onClose, onCopyLink, onReport, onBl
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, gap: 10 }}
                 >
                   <Feather name="link" size={16} color={ORANGE} />
-                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0f172a' }}>Copy Profile Link</Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: nativeDark ? theme.text : '#0f172a' }}>Copy Profile Link</Text>
                 </TouchableOpacity>
-                <View style={{ height: 1, backgroundColor: '#f1f5f9' }} />
+                <View style={{ height: 1, backgroundColor: nativeDark ? theme.border : '#f1f5f9' }} />
                 <TouchableOpacity
                   onPress={onReport}
                   activeOpacity={0.8}
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, gap: 10 }}
                 >
                   <Feather name="flag" size={16} color="#f97316" />
-                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0f172a' }}>Report account</Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: nativeDark ? theme.text : '#0f172a' }}>Report account</Text>
                 </TouchableOpacity>
-                <View style={{ height: 1, backgroundColor: '#f1f5f9' }} />
+                <View style={{ height: 1, backgroundColor: nativeDark ? theme.border : '#f1f5f9' }} />
                 <TouchableOpacity
                   onPress={onBlock}
                   activeOpacity={0.8}
@@ -301,25 +305,25 @@ const ProfileMenuSheet = ({ visible, anchor, onClose, onCopyLink, onReport, onBl
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
           <TouchableWithoutFeedback>
-            <View style={{ backgroundColor: '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 12, paddingBottom: Platform.OS === 'ios' ? 36 : 24 }}>
+            <View style={{ backgroundColor: nativeDark ? theme.card : '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 12, paddingBottom: Platform.OS === 'ios' ? 36 : 24 }}>
               <View style={{ width: 40, height: 4, backgroundColor: '#e2e8f0', borderRadius: 2, alignSelf: 'center', marginBottom: 16 }} />
               <TouchableOpacity onPress={onCopyLink} activeOpacity={0.7} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24, gap: 16 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF0E6', justifyContent: 'center', alignItems: 'center' }}><Feather name="link" size={18} color={ORANGE} /></View>
-                <View><Text style={{ fontSize: 15, fontWeight: '600', color: '#0f172a' }}>Copy Profile Link</Text><Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Share this profile with others</Text></View>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: nativeDark ? theme.inputBg : '#FFF0E6', justifyContent: 'center', alignItems: 'center' }}><Feather name="link" size={18} color={ORANGE} /></View>
+                <View><Text style={{ fontSize: 15, fontWeight: '600', color: nativeDark ? theme.text : '#0f172a' }}>Copy Profile Link</Text><Text style={{ fontSize: 12, color: nativeDark ? theme.textSecondary : '#64748b', marginTop: 2 }}>Share this profile with others</Text></View>
               </TouchableOpacity>
-              <View style={{ height: 1, backgroundColor: '#f1f5f9', marginHorizontal: 24 }} />
+              <View style={{ height: 1, backgroundColor: nativeDark ? theme.border : '#f1f5f9', marginHorizontal: 24 }} />
               <TouchableOpacity onPress={onReport} activeOpacity={0.7} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24, gap: 16 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff7ed', justifyContent: 'center', alignItems: 'center' }}><Feather name="flag" size={18} color="#f97316" /></View>
-                <View><Text style={{ fontSize: 15, fontWeight: '600', color: '#0f172a' }}>Report account</Text><Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Report this account for review</Text></View>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: nativeDark ? theme.inputBg : '#fff7ed', justifyContent: 'center', alignItems: 'center' }}><Feather name="flag" size={18} color="#f97316" /></View>
+                <View><Text style={{ fontSize: 15, fontWeight: '600', color: nativeDark ? theme.text : '#0f172a' }}>Report account</Text><Text style={{ fontSize: 12, color: nativeDark ? theme.textSecondary : '#64748b', marginTop: 2 }}>Report this account for review</Text></View>
               </TouchableOpacity>
-              <View style={{ height: 1, backgroundColor: '#f1f5f9', marginHorizontal: 24 }} />
+              <View style={{ height: 1, backgroundColor: nativeDark ? theme.border : '#f1f5f9', marginHorizontal: 24 }} />
               <TouchableOpacity onPress={onBlock} activeOpacity={0.7} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24, gap: 16 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff1f2', justifyContent: 'center', alignItems: 'center' }}><Feather name="slash" size={18} color="#ef4444" /></View>
-                <View><Text style={{ fontSize: 15, fontWeight: '600', color: '#ef4444' }}>Block</Text><Text style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Block this user from your feed</Text></View>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: nativeDark ? theme.inputBg : '#fff1f2', justifyContent: 'center', alignItems: 'center' }}><Feather name="slash" size={18} color="#ef4444" /></View>
+                <View><Text style={{ fontSize: 15, fontWeight: '600', color: '#ef4444' }}>Block</Text><Text style={{ fontSize: 12, color: nativeDark ? theme.textSecondary : '#64748b', marginTop: 2 }}>Block this user from your feed</Text></View>
               </TouchableOpacity>
-              <View style={{ height: 8, backgroundColor: '#f8fafc', marginTop: 8 }} />
+              <View style={{ height: 8, backgroundColor: nativeDark ? theme.pageBg : '#f8fafc', marginTop: 8 }} />
               <TouchableOpacity onPress={onClose} activeOpacity={0.7} style={{ paddingVertical: 16, alignItems: 'center' }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: '#64748b' }}>Cancel</Text>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: nativeDark ? theme.textSecondary : '#64748b' }}>Cancel</Text>
               </TouchableOpacity>
             </View>
           </TouchableWithoutFeedback>
@@ -329,24 +333,28 @@ const ProfileMenuSheet = ({ visible, anchor, onClose, onCopyLink, onReport, onBl
   );
 };
 
-const BlockConfirmModal = ({ visible, name, onCancel, onConfirm }) => (
-  <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
-    <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-      <View style={{ width: '100%', maxWidth: 360, backgroundColor: '#ffffff', borderRadius: 16, padding: 24 }}>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: '#0f172a', marginBottom: 8 }}>Block User</Text>
-        <Text style={{ fontSize: 14, color: '#475569', marginBottom: 20 }}>{`Are you sure you want to block "${name}"?`}</Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', alignItems: 'center' }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: '#334155' }}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onConfirm} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: '#ef4444', alignItems: 'center' }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Block</Text>
-          </TouchableOpacity>
+const BlockConfirmModal = ({ visible, name, onCancel, onConfirm }) => {
+  const { isDark, theme } = useTheme();
+  const nativeDark = Platform.OS !== 'web' && isDark;
+  return (
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+        <View style={{ width: '100%', maxWidth: 360, backgroundColor: nativeDark ? theme.card : '#ffffff', borderRadius: 16, padding: 24, borderWidth: nativeDark ? 1 : 0, borderColor: theme.cardBorder }}>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: nativeDark ? theme.text : '#0f172a', marginBottom: 8 }}>Block User</Text>
+          <Text style={{ fontSize: 14, color: nativeDark ? theme.textSecondary : '#475569', marginBottom: 20 }}>{`Are you sure you want to block "${name}"?`}</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#e2e8f0', alignItems: 'center' }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: nativeDark ? theme.text : '#334155' }}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onConfirm} activeOpacity={0.75} style={{ flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: '#ef4444', alignItems: 'center' }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Block</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 const COLLAPSE_CHAR_LIMIT = 180;
 const ExpandableDescription = ({ text }) => {
@@ -2070,14 +2078,14 @@ export default function UserPublicProfileScreen({ route, navigation }) {
       <Modal visible={Boolean(followModalType)} transparent animationType="slide" onRequestClose={() => setFollowModalType('')}>
         <TouchableOpacity style={styles.followModalOverlay} activeOpacity={1} onPress={() => setFollowModalType('')}>
           <TouchableWithoutFeedback>
-            <View style={[styles.followModalCard, nativeDark && { backgroundColor: theme.card }]}>
+            <View style={[styles.followModalCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
               <View style={[styles.followModalHeader, nativeDark && { borderBottomColor: theme.border }]}>
                 <Text style={[styles.followModalTitle, nativeDark && { color: theme.text }]}>{followModalType === 'followers' ? 'Followers' : 'Following'}</Text>
                 <TouchableOpacity style={[styles.followModalClose, nativeDark && { backgroundColor: theme.inputBg }]} onPress={() => setFollowModalType('')} activeOpacity={0.75}>
                   <Feather name="x" size={18} color={nativeDark ? theme.text : '#0f172a'} />
                 </TouchableOpacity>
               </View>
-              <ScrollView style={styles.followModalList} contentContainerStyle={styles.followModalListContent}>
+              <ScrollView style={[styles.followModalList, nativeDark && { backgroundColor: theme.card }]} contentContainerStyle={[styles.followModalListContent, nativeDark && { backgroundColor: theme.card }]}>
                 {followModalLoading ? (
                   <View style={{ paddingVertical: 32, alignItems: 'center' }}>
                     <ActivityIndicator size="small" color="#e8732a" />
@@ -2114,7 +2122,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                     );
 
                     return (
-                      <View key={itKey} style={[styles.followUserRow, nativeDark && { borderBottomColor: theme.border }]}>
+                      <View key={itKey} style={[styles.followUserRow, nativeDark && { borderBottomColor: theme.border, backgroundColor: theme.card }]}>
                         <TouchableOpacity
                           style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                           activeOpacity={0.8}
@@ -2147,7 +2155,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
                             {isBusy ? (
                               <ActivityIndicator size="small" color={isFollowedByViewer ? '#475569' : '#ffffff'} />
                             ) : isFollowedByViewer ? (
-                              <Text style={styles.modalFollowingBtnText}>Following</Text>
+                            <Text style={[styles.modalFollowingBtnText, nativeDark && { color: theme.text }]}>Following</Text>
                             ) : (
                               <Text style={styles.modalFollowBtnText}>Follow</Text>
                             )}
