@@ -192,6 +192,7 @@ const BASE_CSS = `
     background: #f8fafc;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    overflow-x: hidden;
   }
   .page {
     width: 100%;
@@ -202,13 +203,19 @@ const BASE_CSS = `
     border-radius: 8px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     border: 1px solid #e2e8f0;
+    overflow: hidden;
   }
   @media print {
-    body { background: #fff; }
-    .page { margin: 0; padding: 20px; box-shadow: none; border: none; max-width: 100%; }
+    body { background: #fff; overflow: visible; }
+    .page { margin: 0; padding: 8px; box-shadow: none; border: none; max-width: 100%; overflow: visible; }
+    .col-card, .tax-box, .totals-box, .items tr, .note, .foot { break-inside: avoid; page-break-inside: avoid; }
+    .summary-wrap { display: block; }
+    .tax-box, .totals-box { width: 100%; }
+    .totals-box { margin-top: 10px; }
+    .tax-table { font-size: 9px; }
   }
   .accent-bar { height: 4px; background: #dc2626; border-radius: 4px 4px 0 0; margin: -32px -36px 24px -36px; }
-  @media print { .accent-bar { margin: -20px -20px 20px -20px; } }
+  @media print { .accent-bar { margin: -8px -8px 16px -8px; } }
   .top {
     display: flex;
     justify-content: space-between;
@@ -275,12 +282,12 @@ const BASE_CSS = `
   .table-kv td { padding: 3px 0; font-size: 12px; vertical-align: top; }
   .table-kv .k { width: 42%; color: #64748b; font-weight: 500; }
   .table-kv .v { color: #0f172a; font-weight: 600; word-break: break-all; }
-  .items { width: 100%; border-collapse: collapse; margin-top: 22px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+  .items { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 22px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
   .items th {
     background: #f1f5f9;
     border: 1px solid #e2e8f0;
-    padding: 10px 12px;
-    font-size: 11px;
+    padding: 8px 6px;
+    font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -289,10 +296,11 @@ const BASE_CSS = `
   }
   .items td {
     border: 1px solid #e2e8f0;
-    padding: 11px 12px;
-    font-size: 12.5px;
+    padding: 9px 6px;
+    font-size: 11px;
     vertical-align: middle;
     color: #1e293b;
+    overflow-wrap: anywhere;
   }
   .items .sub-desc { font-size: 11px; color: #64748b; margin-top: 3px; }
   .r { text-align: right; }
@@ -346,6 +354,34 @@ const BASE_CSS = `
     color: #64748b;
     border-top: 1px dashed #cbd5e1;
     padding-top: 12px;
+  }
+  @media screen and (max-width: 680px) {
+    .page { margin: 0; padding: 20px 16px; border: 0; border-radius: 0; box-shadow: none; }
+    .accent-bar { margin: -20px -16px 18px; }
+    .top { display: block; padding-bottom: 14px; }
+    .brand-group { gap: 10px; }
+    .brand-logo { width: 48px; height: 48px; }
+    .brand { font-size: 17px; }
+    .co-details { font-size: 10px; overflow-wrap: anywhere; }
+    .doc { margin-top: 16px; text-align: left; }
+    .doc h1 { font-size: 20px; }
+    .doc-meta { font-size: 11px; }
+    .cols, .summary-wrap { display: block; }
+    .col-card, .tax-box, .totals-box { width: 100%; margin: 12px 0 0; }
+    .items, .tax-table { display: block; width: 100%; border: 0; overflow: visible; }
+    .items thead, .tax-table thead { display: none; }
+    .items tbody, .items tr, .tax-table tbody, .tax-table tr { display: block; width: 100%; }
+    .items tbody tr, .tax-table tbody tr { margin: 0 0 10px; padding: 4px 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .items td, .tax-table td { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 12px; }
+    .items td:last-child, .tax-table td:last-child { border-bottom: 0; }
+    .items td::before, .tax-table td::before { content: attr(data-label); flex: 0 0 42%; color: #64748b; font-size: 10px; font-weight: 700; text-align: left; text-transform: uppercase; }
+    .items td[data-label="Description"], .items td[data-label="Particulars"] { display: block; text-align: left; }
+    .items td[data-label="Description"]::before, .items td[data-label="Particulars"]::before { display: block; margin-bottom: 4px; }
+    .items .sub-desc { line-height: 1.5; }
+    .summary-wrap { margin-top: 12px; }
+    .tax-box { padding: 12px; }
+    .note { margin-top: 16px; font-size: 10px; }
+    .foot { margin-top: 16px; font-size: 10px; }
   }
   @page { size: A4; margin: 12mm; }
 `;
@@ -466,26 +502,24 @@ export function buildSubscriptionInvoiceHtml(payment = {}, user = {}, logoSrc = 
       <thead>
         <tr>
           <th style="width:5%" class="c">#</th>
-          <th>Description &amp; Service Particulars</th>
-          <th style="width:13%" class="c">HSN / SAC</th>
-          <th style="width:18%">Validity</th>
-          <th class="r" style="width:15%">Taxable Value</th>
-          <th class="c" style="width:10%">GST Rate</th>
-          <th class="r" style="width:15%">Total (INR)</th>
+          <th style="width:35%">Description &amp; Service Particulars</th>
+          <th style="width:12%" class="c">HSN / SAC</th>
+          <th class="r" style="width:17%">Taxable Value</th>
+          <th class="c" style="width:11%">GST Rate</th>
+          <th class="r" style="width:20%">Total (INR)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td class="c">1</td>
-          <td>
+          <td class="c" data-label="#">1</td>
+          <td data-label="Description">
             <b>${esc(planTitle)}</b>
-            <div class="sub-desc">${esc(moduleLabel)} · Digital Access Services</div>
+            <div class="sub-desc">${esc(moduleLabel)} · Digital Access Services<br/>Validity: ${esc(validity)}</div>
           </td>
-          <td class="c">${esc(gst.sacCode)}</td>
-          <td>${esc(validity)}</td>
-          <td class="r">${esc(inr(gst.baseAmount))}</td>
-          <td class="c">${gst.gstRatePercent}%</td>
-          <td class="r">${esc(inr(gst.totalAmount))}</td>
+          <td class="c" data-label="HSN / SAC">${esc(gst.sacCode)}</td>
+          <td class="r" data-label="Taxable Value">${esc(inr(gst.baseAmount))}</td>
+          <td class="c" data-label="GST Rate">${gst.gstRatePercent}%</td>
+          <td class="r" data-label="Total (INR)">${esc(inr(gst.totalAmount))}</td>
         </tr>
       </tbody>
     </table>
@@ -505,30 +539,30 @@ export function buildSubscriptionInvoiceHtml(payment = {}, user = {}, logoSrc = 
           <tbody>
             ${!gst.isInterState ? `
               <tr>
-                <td>Central GST (CGST)</td>
-                <td class="c">9.0%</td>
-                <td class="r">${esc(inr(gst.baseAmount))}</td>
-                <td class="r">${esc(inr(gst.cgstAmount))}</td>
+                <td data-label="Tax Component">Central GST (CGST)</td>
+                <td class="c" data-label="Rate">9.0%</td>
+                <td class="r" data-label="Taxable Value">${esc(inr(gst.baseAmount))}</td>
+                <td class="r" data-label="Tax Amount">${esc(inr(gst.cgstAmount))}</td>
               </tr>
               <tr>
-                <td>State GST (SGST)</td>
-                <td class="c">9.0%</td>
-                <td class="r">${esc(inr(gst.baseAmount))}</td>
-                <td class="r">${esc(inr(gst.sgstAmount))}</td>
+                <td data-label="Tax Component">State GST (SGST)</td>
+                <td class="c" data-label="Rate">9.0%</td>
+                <td class="r" data-label="Taxable Value">${esc(inr(gst.baseAmount))}</td>
+                <td class="r" data-label="Tax Amount">${esc(inr(gst.sgstAmount))}</td>
               </tr>
             ` : `
               <tr>
-                <td>Integrated GST (IGST)</td>
-                <td class="c">18.0%</td>
-                <td class="r">${esc(inr(gst.baseAmount))}</td>
-                <td class="r">${esc(inr(gst.igstAmount))}</td>
+                <td data-label="Tax Component">Integrated GST (IGST)</td>
+                <td class="c" data-label="Rate">18.0%</td>
+                <td class="r" data-label="Taxable Value">${esc(inr(gst.baseAmount))}</td>
+                <td class="r" data-label="Tax Amount">${esc(inr(gst.igstAmount))}</td>
               </tr>
             `}
             <tr class="tot-row">
-              <td><b>Total Tax (18%)</b></td>
-              <td class="c"><b>18.0%</b></td>
-              <td class="r"><b>${esc(inr(gst.baseAmount))}</b></td>
-              <td class="r"><b>${esc(inr(gst.gstAmount))}</b></td>
+              <td data-label="Tax Component"><b>Total Tax (18%)</b></td>
+              <td class="c" data-label="Rate"><b>18.0%</b></td>
+              <td class="r" data-label="Taxable Value"><b>${esc(inr(gst.baseAmount))}</b></td>
+              <td class="r" data-label="Tax Amount"><b>${esc(inr(gst.gstAmount))}</b></td>
             </tr>
           </tbody>
         </table>
@@ -663,25 +697,25 @@ export function buildWithdrawalReceiptHtml(w = {}, user = {}, logoSrc = '') {
       </thead>
       <tbody>
         <tr>
-          <td>
+          <td data-label="Particulars">
             <b>Wallet Balance Withdrawal</b>
             <div class="sub-desc">Earnings disbursed to beneficiary via ${esc(modeLabel)}</div>
           </td>
-          <td class="c">Gross Amount</td>
-          <td class="r">${esc(inr(gross))}</td>
+          <td class="c" data-label="Type">Gross Amount</td>
+          <td class="r" data-label="Amount (INR)">${esc(inr(gross))}</td>
         </tr>
         ${fee ? `
           <tr>
-            <td>Processing / Service Fee</td>
-            <td class="c">Deduction</td>
-            <td class="r" style="color:#dc2626">- ${esc(inr(fee))}</td>
+            <td data-label="Particulars">Processing / Service Fee</td>
+            <td class="c" data-label="Type">Deduction</td>
+            <td class="r" data-label="Amount (INR)" style="color:#dc2626">- ${esc(inr(fee))}</td>
           </tr>
         ` : ''}
         ${tds ? `
           <tr>
-            <td>TDS / Withholding Tax</td>
-            <td class="c">Statutory Tax</td>
-            <td class="r" style="color:#dc2626">- ${esc(inr(tds))}</td>
+            <td data-label="Particulars">TDS / Withholding Tax</td>
+            <td class="c" data-label="Type">Statutory Tax</td>
+            <td class="r" data-label="Amount (INR)" style="color:#dc2626">- ${esc(inr(tds))}</td>
           </tr>
         ` : ''}
       </tbody>
