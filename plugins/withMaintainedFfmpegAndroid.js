@@ -18,6 +18,17 @@ module.exports = function withMaintainedFfmpegAndroid(config) {
     } else if (!original.includes('io.github.maitrungduc1410:ffmpeg-kit-video:')) {
       throw new Error('Could not locate the FFmpegKit Maven dependency to update');
     }
+
+    // The maintained `video` artifact already contains the FFmpegKit classes.
+    // Exclude the upstream `min` artifact, which otherwise gets added alongside
+    // it and makes Android's release duplicate-class check fail.
+    const rootGradleFile = path.join(modConfig.modRequest.platformProjectRoot, 'build.gradle');
+    if (!fs.existsSync(rootGradleFile)) throw new Error('Android root build.gradle was not found');
+    const rootGradle = fs.readFileSync(rootGradleFile, 'utf8');
+    const exclusion = "subprojects {\n    configurations.configureEach {\n        exclude group: 'io.github.maitrungduc1410', module: 'ffmpeg-kit-min'\n    }\n}\n";
+    if (!rootGradle.includes("module: 'ffmpeg-kit-min'")) {
+      fs.writeFileSync(rootGradleFile, `${rootGradle.trimEnd()}\n\n${exclusion}`);
+    }
     return modConfig;
   }]);
 
