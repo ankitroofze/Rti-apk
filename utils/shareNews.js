@@ -2,7 +2,7 @@
 // News sharing embeds the post's branding and configured audio into the video attachment.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, shareWatermarkFromStory, toCorsSafeMediaUrl } from './videoWithMusic';
+import { brandedFrameFromStory, exportOptsFromStory, getVideoWithMusic, needsVideoMerge, shareWatermarkFromStory, toCorsSafeMediaUrl } from './videoWithMusic';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
@@ -439,11 +439,8 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   const code = '';
   // Add the saved frame, logo, author watermark, and audio mix to the shared file.
   // This render is required for the shared attachment to carry the same branding as the post.
-  const storyFrame = frame || frameOptsFromStory(shareStory) || {
-    templateId: DEFAULT_FRAME_ID,
-    title: String(shareStory?.title || shareStory?.tittle || 'RTI NEWS'),
-    description: String(shareStory?.description || shareStory?.sub_tittle || shareStory?.subtitle || ''),
-  };
+  const sourceAlreadyBranded = flagValue(shareStory?.frame_merged ?? shareStory?.frameMerged ?? shareStory?.is_frame_merged);
+  const storyFrame = frame || brandedFrameFromStory(shareStory);
   const watermark = shareWatermarkFromStory(shareStory);
   const selectedFrame = {
     ...storyFrame,
@@ -456,8 +453,8 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   const exportOpts = {
     ...exportOptsFromStory(shareStory),
     ...(opts || {}),
-    frame: selectedFrame,
-    forceBrand: kind === 'video',
+    frame: kind === 'video' && sourceAlreadyBranded ? null : selectedFrame,
+    forceBrand: kind === 'video' && !sourceAlreadyBranded,
   };
   const freshVideo = mediaValue(shareStory.video_url || shareStory.videoUrl || shareStory.video || shareStory.media_url || shareStory.media);
   const shareMediaUrl = kind === 'video' ? resolveMediaUrl(mediaUrl || freshVideo) : mediaUrl;

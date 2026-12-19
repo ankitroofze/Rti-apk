@@ -23,6 +23,18 @@ export function MediaLogo({ size = 56 }) {
   );
 }
 
+export function MediaWatermark({ username = 'RTI Voice', location = 'RTI INDIA NEWS', bottom = 8 }) {
+  const cleanName = String(username || '').trim().replace(/^@+/, '');
+  const cleanLocation = String(location || '').trim();
+  if (!cleanName && !cleanLocation) return null;
+  return (
+    <View pointerEvents="none" style={[st.watermark, { bottom }]}>
+      {cleanName ? <Text numberOfLines={1} style={st.watermarkName}>@{cleanName}</Text> : null}
+      {cleanLocation ? <Text numberOfLines={1} style={st.watermarkLocation}>{cleanLocation}</Text> : null}
+    </View>
+  );
+}
+
 export function MediaTicker({ text = 'RTI INDIA NEWS', speed = 50 }) {
   const [segW, setSegW] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
@@ -77,6 +89,19 @@ const st = StyleSheet.create({
     zIndex: 5,
     elevation: 5,
   },
+  watermark: {
+    position: 'absolute',
+    right: 8,
+    maxWidth: '62%',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 7,
+    backgroundColor: 'rgba(0,0,0,0.68)',
+    zIndex: 6,
+    elevation: 6,
+  },
+  watermarkName: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  watermarkLocation: { color: '#e5e7eb', fontSize: 10, marginTop: 2 },
   tickerBar: {
     position: 'absolute',
     left: 0,

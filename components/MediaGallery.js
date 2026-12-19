@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Text, Platform, useWindowDimensions } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Text, Platform, Modal, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import NewsMusicSync from './NewsMusicSync';
 import AutoFitAdImage from './AutoFitAdImage';
 import MediaControlBar, { isAudioUrl } from './MediaControlBar';
 import NewsVideoControls, { isHoverDevice } from './NewsVideoControls';
+import NewsFrameOverlay, { getLowerBannerHeight } from './NewsFrameOverlay';
+import { MediaLogo, MediaWatermark } from './MediaBrandOverlay';
+import { getFrameTemplate } from '../constants/frameTemplates';
 import { subscribeUserScroll } from '../utils/feedScrollBus';
 import { toCorsSafeMediaUrl } from '../utils/videoWithMusic';
 import * as MediaDownloadButtonModule from './MediaDownloadButton';
@@ -146,7 +149,7 @@ function AdVideoControls({ player, playing, ended, buffering, onToggle, onFullsc
   );
 }
 
-function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, adAutoPlay = false, active = true, musicUrl = '', musicVolume = 0.6, muteOriginal = false, bannerH = 0 }) {
+function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, adAutoPlay = false, active = true, musicUrl = '', musicVolume = 0.6, muteOriginal = false, bannerH = 0, fullscreenBranding = null }) {
   const safeVideoUri = toCorsSafeMediaUrl(uri);
   const [ratio, setRatio] = useState(null);
   const [audioOnly, setAudioOnly] = useState(() => isAudioUrl(safeVideoUri));
@@ -154,6 +157,9 @@ function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, 
   const [waiting, setWaiting] = useState(false);
   const [vel, setVel] = useState(null);
   const vref = useRef(null);
+  const fullscreenRef = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const { width: screenW, height: screenH } = useWindowDimensions();
   // stable callback ref (naya function har render par banta to ref baar-baar reset hota)
   const setVideoNode = useCallback((n) => { vref.current = n; setVel(n); }, []);
   useWebAutoPause(vref, !adAutoPlay);
@@ -216,14 +222,29 @@ function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, 
   };
 
   const goFullscreen = () => {
-    const v = vref.current;
-    if (!v) return;
+    const target = fullscreenRef.current;
+    if (!target) return;
     try {
-      if (v.requestFullscreen) v.requestFullscreen();
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-      else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+      if (target.requestFullscreen) target.requestFullscreen();
+      else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
     } catch (err) { /* ignore */ }
   };
+  const closeFullscreen = () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+    } catch (err) { /* ignore */ }
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
+    };
+  }, []);
 
   // ✅ Frame hamesha poori width (kaala background) — video apne asli ratio me beech me, crop / stretch nahi.
   const frameH = coverMode ? Math.round(width * 9 / 16) : getVideoBox(width, ratio, maxHeight).h;
@@ -232,8 +253,18 @@ function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, 
 
   if (!uri) return null;
 
+  const frameId = fullscreenBranding?.frameTemplate;
+  const framed = Boolean(fullscreenBranding?.useFrame && frameId);
+  const fullW = Math.max(1, Math.min(screenW, Math.round(screenH * (ratio || (16 / 9)))));
+  const fullH = Math.max(1, Math.min(screenH, Math.round(fullW / (ratio || (16 / 9)))));
+  const overlayW = framed ? screenW : fullW;
+  const overlayH = framed ? Math.round(screenW * 9 / 16) : fullH;
+  const frameTemplate = framed ? getFrameTemplate(frameId) : null;
   return (
-    <View style={{ width, height: frameH, backgroundColor: '#000', borderRadius: radius || 0, overflow: 'hidden' }}>
+    <View ref={fullscreenRef} style={fullscreen
+      ? { width: '100vw', height: '100vh', backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }
+      : { width, height: frameH, backgroundColor: '#000', borderRadius: radius || 0, overflow: 'hidden' }}>
+      <View style={fullscreen ? { width: overlayW, height: overlayH, backgroundColor: '#000', overflow: 'hidden' } : { width: '100%', height: '100%', backgroundColor: '#000', overflow: 'hidden' }}>
       {React.createElement('video', {
         key: safeVideoUri,
         ref: setVideoNode,
@@ -290,16 +321,29 @@ function WebVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, 
           <Ionicons name={st.muted ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
         </TouchableOpacity>
       ) : null}
+      {fullscreen && framed ? <NewsFrameOverlay width={overlayW} height={overlayH} title={fullscreenBranding.title || ''} description={fullscreenBranding.description || ''} templateId={frameTemplate.id} /> : null}
+      {fullscreen && !fullscreenBranding?.frameMerged ? <MediaLogo /> : null}
+      {fullscreen && !fullscreenBranding?.frameMerged ? <MediaWatermark username={fullscreenBranding?.username} location={fullscreenBranding?.location} bottom={framed ? getLowerBannerHeight(frameTemplate, overlayW) + 8 : 8} /> : null}
+      {fullscreen ? (
+        <TouchableOpacity onPress={closeFullscreen} accessibilityRole="button" accessibilityLabel="Close expanded video" style={{ position: 'absolute', top: 12, right: 12, zIndex: 30, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.68)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close" size={24} color="#fff" />
+        </TouchableOpacity>
+      ) : null}
+      </View>
     </View>
   );
 }
 
-function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, adAutoPlay = false, active = true, musicUrl = '', musicVolume = 0.6, muteOriginal = false, bannerH = 0 }) {
+function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 0, adAutoPlay = false, active = true, musicUrl = '', musicVolume = 0.6, muteOriginal = false, bannerH = 0, fullscreenBranding = null }) {
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = Boolean(adAutoPlay);
     if (adAutoPlay) { try { p.muted = true; p.play(); } catch (e) { /* ignore */ } }
   });
   const [adMuted, setAdMuted] = useState(true);
+  const [userMuted, setUserMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [resumeAfterFullscreen, setResumeAfterFullscreen] = useState(false);
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const userPausedRef = useRef(false);
   // AD MODE: dusri slide par jaane par pause, wapas aane par (user ne pause na kiya ho to) play
   useEffect(() => {
@@ -314,7 +358,6 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
   const [st, setSt] = useState({ playing: false, cur: 0, dur: 0, muted: false });
   const [np, setNp] = useState({ playing: false, ended: false, loading: false });
   const boxRef = useRef(null);
-  const videoViewRef = useRef(null);
   useNativeAutoPause(boxRef, adAutoPlay ? null : player);
 
   useEffect(() => { if (ratio) onRatio?.(uri, ratio); }, [ratio, uri, onRatio]);
@@ -386,7 +429,22 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
   };
 
   const goFullscreen = () => {
-    try { videoViewRef.current?.enterFullscreen?.(); } catch (e) { /* ignore */ }
+    try {
+      setResumeAfterFullscreen(Boolean(player.playing));
+      setFullscreen(true);
+    } catch (e) { /* ignore */ }
+  };
+
+  const closeFullscreen = () => {
+    setFullscreen(false);
+    if (resumeAfterFullscreen) {
+      try { player.play(); } catch (e) { /* ignore */ }
+    }
+  };
+  const toggleMute = () => {
+    const next = !userMuted;
+    setUserMuted(next);
+    try { player.muted = next || Boolean(muteOriginal); } catch (e) { /* ignore */ }
   };
 
   // frame banner jitna video par chadhta hai utna controls (seek bar) upar rakho
@@ -423,16 +481,15 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
   const frameH = coverMode ? Math.round(width * 9 / 16) : getVideoBox(width, ratio, maxHeight).h;
   return (
     <View ref={boxRef} collapsable={false} style={{ width, height: frameH, backgroundColor: '#000', borderRadius: radius || 0, overflow: 'hidden' }}>
-      <VideoView
-        ref={videoViewRef}
+      {!fullscreen ? <VideoView
         player={player}
         style={{ width: '100%', height: '100%' }}
         contentFit="contain"
         nativeControls={false}
-        fullscreenOptions={{ enable: true }}
+        fullscreenOptions={{ enable: false }}
         surfaceType={surface}
-      />
-      {musicUrl && !adAutoPlay ? <NewsMusicSync player={player} musicUrl={musicUrl} volume={musicVolume} muteOriginal={muteOriginal} /> : null}
+      /> : null}
+      {musicUrl && !adAutoPlay ? <NewsMusicSync player={player} musicUrl={musicUrl} volume={musicVolume} muted={userMuted} muteOriginal={muteOriginal} /> : null}
       {bar}
       {adAutoPlay && !audioOnly ? (
         <TouchableOpacity
@@ -445,6 +502,81 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
           <Ionicons name={adMuted ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
         </TouchableOpacity>
       ) : null}
+      <Modal
+        visible={fullscreen}
+        animationType="fade"
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+        onRequestClose={closeFullscreen}
+      >
+        {(() => {
+          const frameId = fullscreenBranding?.frameTemplate;
+          const framed = Boolean(fullscreenBranding?.useFrame && frameId);
+          const fullW = Math.max(1, Math.min(screenW, Math.round(screenH * (ratio || (16 / 9)))));
+          const fullH = Math.max(1, Math.min(screenH, Math.round(fullW / (ratio || (16 / 9)))));
+          const overlayW = framed ? screenW : fullW;
+          const overlayH = framed ? Math.round(screenW * 9 / 16) : fullH;
+          const frameTemplate = framed ? getFrameTemplate(frameId) : null;
+          const fullBannerH = framed ? getLowerBannerHeight(frameTemplate, overlayW) : 0;
+          return (
+            <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: overlayW, height: overlayH, backgroundColor: '#000', overflow: 'hidden' }}>
+                <VideoView
+                  player={player}
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="contain"
+                  nativeControls={false}
+                  fullscreenOptions={{ enable: false }}
+                  surfaceType={surface}
+                />
+                {framed ? (
+                  <NewsFrameOverlay
+                    width={overlayW}
+                    height={overlayH}
+                    title={fullscreenBranding.title || ''}
+                    description={fullscreenBranding.description || ''}
+                    templateId={frameTemplate.id}
+                  />
+                ) : null}
+                {!fullscreenBranding?.frameMerged ? <MediaLogo /> : null}
+                {!fullscreenBranding?.frameMerged ? <MediaWatermark username={fullscreenBranding?.username} location={fullscreenBranding?.location} bottom={framed ? fullBannerH + 8 : 8} /> : null}
+                <View style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, elevation: 20, flexDirection: 'row', gap: 10 }}>
+                  <TouchableOpacity
+                    onPress={toggleMute}
+                    accessibilityRole="button"
+                    accessibilityLabel={userMuted ? 'Unmute video' : 'Mute video'}
+                    style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.68)', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name={userMuted ? 'volume-mute' : 'volume-high'} size={22} color="#fff" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={closeFullscreen}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close expanded video"
+                    style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.68)', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name="close" size={24} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+                {!audioOnly ? (
+                  <NewsVideoControls
+                    player={player}
+                    visible
+                    paused={!np.playing}
+                    ended={np.ended}
+                    buffering={np.loading}
+                    onTogglePlay={toggle}
+                    onInteract={() => {}}
+                    bottomInset={fullBannerH}
+                    compact
+                    showFullscreen={false}
+                  />
+                ) : null}
+              </View>
+            </View>
+          );
+        })()}
+      </Modal>
     </View>
   );
 }
@@ -454,7 +586,7 @@ function VideoSlide(props) {
 }
 
 // images = [url, url...], video = 'url' (optional). Swipe + auto-slide (Android, iOS, web)
-export default function MediaGallery({ images = [], video = '', width, maxHeight = 420, onPressImage, radius = 0, fit = 'contain', adAutoPlay = false, downloadable = false, downloadOriginal = false, musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, bannerH = 0, frame = null, brandedVideo = '' }) {
+export default function MediaGallery({ images = [], video = '', width, maxHeight = 420, onPressImage, radius = 0, fit = 'contain', adAutoPlay = false, downloadable = false, downloadOriginal = false, musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, bannerH = 0, frame = null, brandedVideo = '', fullscreenBranding = null }) {
   const [page, setPage] = useState(0);
   const [failedUris, setFailedUris] = useState([]);
   const scrollRef = useRef(null);
@@ -568,7 +700,7 @@ export default function MediaGallery({ images = [], video = '', width, maxHeight
               ]}
             >
               {s.type === 'video' ? (
-                <VideoSlide uri={s.uri} width={width} maxHeight={maxHeight} coverMode={coverMode} onRatio={handleVideoRatio} radius={radius} adAutoPlay={adAutoPlay} active={i === page} musicUrl={musicUrl} musicVolume={musicVolume} muteOriginal={muteOriginal} bannerH={bannerH} />
+                <VideoSlide uri={s.uri} width={width} maxHeight={maxHeight} coverMode={coverMode} onRatio={handleVideoRatio} radius={radius} adAutoPlay={adAutoPlay} active={i === page} musicUrl={musicUrl} musicVolume={musicVolume} muteOriginal={muteOriginal} bannerH={bannerH} fullscreenBranding={fullscreenBranding} />
               ) : (
                 <TouchableOpacity activeOpacity={0.92} disabled={!onPressImage} onPress={onPressImage}>
                   <AutoFitAdImage
@@ -606,7 +738,7 @@ export default function MediaGallery({ images = [], video = '', width, maxHeight
               voiceUri={!downloadOriginal && currentSlide.type === 'video' ? voiceUri : null}
               musicVolume={musicVolume}
               muteOriginal={!downloadOriginal && muteOriginal}
-              frame={downloadOriginal ? null : frame}
+              frame={downloadOriginal || brandedVideo ? null : frame}
             />
           </View>
         ) : null}

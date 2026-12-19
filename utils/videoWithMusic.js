@@ -12,7 +12,7 @@
 //   owned=true   => (web) uri naya blob: URL hai, caller baad me revoke kare.
 import { Image as RNImage, Platform } from 'react-native';
 import { resolveMusicUrl } from '../constants/musicLibrary';
-import { getFrameTemplate } from '../constants/frameTemplates';
+import { DEFAULT_FRAME_ID, getFrameTemplate } from '../constants/frameTemplates';
 import { loadShareLogo, drawShareLogo } from './shareLogo';
 import { FRAME_DATA_URIS } from '../constants/frameBase64';
 import { mergeAudioOnDevice, getLastMergeError } from './mergeAudioOnDevice';
@@ -120,6 +120,22 @@ export function frameOptsFromStory(story) {
     title: title || 'RTI NEWS',
     description: desc,
     ...shareWatermarkFromStory(story),
+  };
+}
+
+// Video posts ko export karte waqt frame/logo/watermark ek hi normalized payload me rakho.
+// Frame select na hua ho to bhi news video ko default RTI frame ke saath brand karo.
+export function brandedFrameFromStory(story = {}) {
+  const configured = frameOptsFromStory(story) || {};
+  const watermark = shareWatermarkFromStory(story);
+  const rawTemplate = configured.templateId || story.frameTemplate || story.frame_template || DEFAULT_FRAME_ID;
+  return {
+    ...configured,
+    templateId: getFrameTemplate(rawTemplate).id,
+    title: configured.title || String(story.title || story.headline || story.tittle || 'RTI NEWS'),
+    description: configured.description || String(story.description || story.excerpt || story.subtitle || story.sub_tittle || ''),
+    username: watermark.username || configured.username || 'RTI Voice',
+    location: watermark.location || configured.location || 'RTI INDIA NEWS',
   };
 }
 

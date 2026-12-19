@@ -66,6 +66,7 @@ export default function NewsVideoControls({
   onFullscreen,
   onInteract,        // koi bhi button dabe to auto-hide timer reset
   compact = false,
+  showFullscreen = true,
 }) {
   const [times, setTimes] = useState({ cur: 0, dur: 0 });
   const [speedIdx, setSpeedIdx] = useState(0);
@@ -239,7 +240,7 @@ export default function NewsVideoControls({
             {SPEEDS[speedIdx] !== 1 ? <Text style={st.speedTxt}>{SPEEDS[speedIdx]}x</Text> : null}
             <Ionicons name="settings-sharp" size={20} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity
+          {showFullscreen ? <TouchableOpacity
             onPress={(e) => { e?.stopPropagation?.(); onInteract?.(); onFullscreen?.(); }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
@@ -247,7 +248,7 @@ export default function NewsVideoControls({
             accessibilityLabel="Fullscreen"
           >
             <Ionicons name="scan-outline" size={20} color="#fff" />
-          </TouchableOpacity>
+          </TouchableOpacity> : null}
         </View>
       </View>
     </View>

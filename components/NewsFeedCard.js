@@ -36,7 +36,7 @@ import MediaGallery from './MediaGallery';
 import AutoFitAdImage from './AutoFitAdImage';
 import * as MediaDownloadButtonModule from './MediaDownloadButton';
 const MediaDownloadButton = MediaDownloadButtonModule.MediaDownloadButton || MediaDownloadButtonModule.default;
-import { MediaLogo } from './MediaBrandOverlay';
+import { MediaLogo, MediaWatermark } from './MediaBrandOverlay';
 import DocumentThumb, { getPostFile, isImageFile } from './DocumentThumb';
 import NewsFrameOverlay, { getFrameBoxAspect, getFrameWindow, getLowerBannerHeight } from './NewsFrameOverlay';
 import NewsVideoControls, { isHoverDevice } from './NewsVideoControls';
@@ -46,6 +46,7 @@ import SocialShareModal from './SocialShareModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { getPublicNewsUrl, shareNewsLink, shareNewsPackage } from '../utils/shareNews';
+import { brandedFrameFromStory } from '../utils/videoWithMusic';
 import {
   applyEditedComment,
   buildNestedReplies,
@@ -1078,7 +1079,9 @@ function NewsFeedCardInner({
     .filter((u) => isValidImageUrl(u) && !String(u).includes('picsum.photos'));
   const hasImageGallery = galleryImages.length > 1;
   // ✅ Breaking-news red frame: sirf tab jab user ne news add karte time frame select kiya ho
-  const framed = Boolean(story.useFrame && story.frameTemplate) && !isAdStory && !isFileAttachment && (canPlayVideo || Boolean(safeImage));
+  const framed = !isAdStory && !isFileAttachment && (canPlayVideo
+    ? !story.frameMerged
+    : Boolean(story.useFrame && story.frameTemplate && safeImage));
   // Kaunsa template (glossy / bar / banner) — backend `frame_template`; purani news => default template
   const frameTpl = getFrameTemplate(story.frameTemplate);
   const frameWin = getFrameWindow(frameTpl);
@@ -1921,7 +1924,16 @@ const handleLike = async () => {
               maxHeight={framed ? Math.round(frameBoxH * frameWin.height) : 420}
               bannerH={framed ? getLowerBannerHeight(frameTpl, mediaWidth) : 0}
               downloadable={!isAdStory}
-              frame={null}
+              frame={canPlayVideo && !story.frameMerged ? brandedFrameFromStory(story) : null}
+              fullscreenBranding={{
+                title: story.title,
+                description: story.description || story.excerpt || story.subtitle || '',
+                useFrame: framed,
+                frameTemplate: frameTpl.id,
+                frameMerged: Boolean(story.frameMerged),
+                username: story.author_name || story.createdByName || story.username || 'RTI Voice',
+                location: [story.location, story.author_area, story.area, story.taluka, story.district, story.state].filter(Boolean).join(', ') || 'RTI INDIA NEWS',
+              }}
             />
           ) : isFileAttachment ? (
             <View style={styles.fileAttachmentBox}>
@@ -1982,6 +1994,13 @@ const handleLike = async () => {
           ) : null}
           {/* ✅ Logo hamesha top-left corner me (frame ke saath bhi) — frameMerged me logo already image me baked hota hai */}
           {story.frameMerged ? null : <MediaLogo />}
+          {canPlayVideo && !story.frameMerged ? (
+            <MediaWatermark
+              username={story.author_name || story.createdByName || story.username || 'RTI Voice'}
+              location={[story.location, story.author_area, story.area, story.taluka, story.district, story.state].filter(Boolean).join(', ') || 'RTI INDIA NEWS'}
+              bottom={framed ? getLowerBannerHeight(frameTpl, mediaWidth) + 8 : 8}
+            />
+          ) : null}
           {story.isFeatured ? (
             <View style={styles.topStoryRibbon}>
               <Text style={styles.topStoryRibbonText}>{commonCopy?.topStory || 'TOP STORY'}</Text>

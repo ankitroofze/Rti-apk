@@ -9,7 +9,9 @@ import LGD from '../data/location/india-location.json';
 const TALUKA_OVERRIDES = {
   Maharashtra: {
     'Mumbai Suburban': ['Andheri', 'Borivali', 'Kurla'],
-    'Mumbai': ['Mumbai'],
+    // Mumbai City (district) is represented by this single revenue taluka.
+    // Andheri, Borivali and Kurla belong to Mumbai Suburban, already listed above.
+    'Mumbai': ['Mumbai City'],
   },
 };
 
@@ -90,7 +92,7 @@ const VILLAGE_OVERRIDES = {
       ],
     },
     Mumbai: {
-      Mumbai: [
+      'Mumbai City': [
         'Colaba', 'Fort', 'Churchgate', 'Marine Lines', 'Girgaon', 'Grant Road',
         'Malabar Hill', 'Byculla', 'Dadar East', 'Dadar West', 'Worli', 'Parel',
         'Lower Parel', 'Mahalaxmi', 'Mazgaon', 'Matunga', 'Wadala', 'Mahim',

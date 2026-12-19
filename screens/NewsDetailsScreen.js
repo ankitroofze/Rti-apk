@@ -21,9 +21,10 @@ import { Ionicons } from '@expo/vector-icons';
 import RightUtilityPanel from '../components/RightUtilityPanel';
 import ReportModal from '../components/ReportModal';
 import { normalizeStoryItem, dedupeStories } from '../utils/storyHelpers';
-import { MediaLogo } from '../components/MediaBrandOverlay';
+import { MediaLogo, MediaWatermark } from '../components/MediaBrandOverlay';
 import NewsFrameOverlay, { getLowerBannerHeight } from '../components/NewsFrameOverlay';
 import { shareNewsPackage, shareNewsLink, getPublicNewsUrl } from '../utils/shareNews';
+import { brandedFrameFromStory } from '../utils/videoWithMusic';
 import SocialShareModal from '../components/SocialShareModal';
 import { useToast } from '../components/ui/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -1668,6 +1669,16 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       // frame overlay ho to seek bar / controls banner ke UPAR rahein, neeche chhupein nahi
                       bannerH={article.useFrame && article.frameTemplate && heroWrapWidth > 0 ? getLowerBannerHeight(getFrameTemplate(article.frameTemplate), heroWrapWidth) : 0}
                       downloadable
+                      frame={article.frameMerged ? null : brandedFrameFromStory(article)}
+                      fullscreenBranding={{
+                        title: article.title,
+                        description: article.description || article.excerpt || article.subtitle || '',
+                        useFrame: !article.frameMerged,
+                        frameTemplate: getFrameTemplate(article.frameTemplate).id,
+                        frameMerged: Boolean(article.frameMerged),
+                        username: article.author_name || article.createdByName || article.username || 'RTI Voice',
+                        location: [article.location, article.author_area, article.area, article.taluka, article.district, article.state].filter(Boolean).join(', ') || 'RTI INDIA NEWS',
+                      }}
                     />
                   ) : isFilePost ? (
                     <View style={{ width: '100%', height: '100%', backgroundColor: '#f8fafc', overflow: 'hidden' }}>
@@ -1721,7 +1732,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                     </View>
                   )}
                   {/* Frame: image par hamesha; video par tab jab user ne useFrame choose kiya ho */}
-                  {article.useFrame && article.frameTemplate && !isFilePost && heroWrapWidth > 0 && (canPlayVideo || Boolean(heroImageSource?.uri)) ? (
+                  {((canPlayVideo && !article.frameMerged) || (!canPlayVideo && article.useFrame && article.frameTemplate)) && !isFilePost && heroWrapWidth > 0 && (canPlayVideo || Boolean(heroImageSource?.uri)) ? (
                     <NewsFrameOverlay
                       width={heroWrapWidth}
                       height={(!canPlayVideo && article.images.length > 1) ? heroFrameHeight + 26 : heroFrameHeight}
@@ -1732,6 +1743,13 @@ export default function NewsDetailsScreen({ route, navigation }) {
                   ) : null}
                   {!article.frameMerged && (canPlayVideo || isFilePost || article.images.length > 1 || heroImageSource?.uri) ? (
                     <MediaLogo />
+                  ) : null}
+                  {canPlayVideo && !article.frameMerged ? (
+                    <MediaWatermark
+                      username={article.author_name || article.createdByName || article.username || 'RTI Voice'}
+                      location={[article.location, article.author_area, article.area, article.taluka, article.district, article.state].filter(Boolean).join(', ') || 'RTI INDIA NEWS'}
+                      bottom={getLowerBannerHeight(getFrameTemplate(article.frameTemplate), heroWrapWidth) + 8}
+                    />
                   ) : null}
                 </View>
 

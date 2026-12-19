@@ -30,7 +30,7 @@ import { showFollowSparkle } from '../utils/followSparkle';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl, storeWebUriToIdbMedia } from '../utils/webMediaStore';
 import { resolveMediaUrl } from '../utils/storyHelpers';
-import { toCorsSafeMediaUrl } from '../utils/videoWithMusic';
+import { brandedFrameFromStory, toCorsSafeMediaUrl } from '../utils/videoWithMusic';
 import { safePause, safePlay, safeSetMuted } from '../utils/videoPlayerSafe';
 import { useGlobalMuted, getGlobalMuted, setGlobalMuted } from '../utils/Globalmutestore';
 import { getResponsiveWindowWidth, isMobileWebDevice } from '../utils/webDevice';
@@ -3471,11 +3471,11 @@ const syncActiveIndexFromScroll = useCallback((event) => {
         musicVolume: post.musicVolume ?? post.localMusicVolume ?? 0.6,
         muteOriginal: Boolean(post.muteOriginal ?? post.localMuteOriginal ?? post.mute_original),
         voiceUri: voiceUrl,
-        frame: post.useFrame ? {
-          templateId: post.frameTemplate || 'glossy2',
+        frame: isVideo ? brandedFrameFromStory({
+          ...post,
           title: post.headline || post.title || 'RTI NEWS',
           description: post.caption || post.description || '',
-        } : null,
+        }) : null,
       });
       if (res?.ok) {
         showToast(res.message || (Platform.OS === 'web' ? 'Downloaded successfully!' : 'Saved to Gallery!'), 'success');

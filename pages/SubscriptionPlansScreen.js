@@ -66,7 +66,7 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
             {value || placeholder}
           </Text>
         </View>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={disabled ? '#C0C5CE' : '#6B7280'} />
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={disabled ? '#C0C5CE' : isDark ? theme.textMuted : '#6B7280'} />
       </TouchableOpacity>
 
       {open && !disabled && (
@@ -79,18 +79,18 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
             shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 8, marginTop: 4, marginBottom: 4, paddingHorizontal: 8, height: 34, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, backgroundColor: '#F9FAFB' }}>
-            <Feather name="search" size={13} color="#9CA3AF" />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 8, marginTop: 4, marginBottom: 4, paddingHorizontal: 8, height: 34, borderWidth: 1, borderColor: isDark ? theme.cardBorder : '#E5E7EB', borderRadius: 8, backgroundColor: isDark ? theme.inputBg : '#F9FAFB' }}>
+            <Feather name="search" size={13} color={isDark ? theme.textMuted : '#9CA3AF'} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder={`Search ${String(label).toLowerCase()}...`}
-              placeholderTextColor="#9CA3AF"
-              style={[{ flex: 1, fontSize: 12.5, color: '#111827', paddingVertical: 0 }, Platform.OS === 'web' ? { outlineStyle: 'none' } : null]}
+              placeholderTextColor={isDark ? theme.textMuted : '#9CA3AF'}
+              style={[{ flex: 1, fontSize: 12.5, color: isDark ? theme.text : '#111827', paddingVertical: 0 }, Platform.OS === 'web' ? { outlineStyle: 'none' } : null]}
             />
             {query ? (
               <TouchableOpacity onPress={() => setQuery('')}>
-                <Feather name="x" size={13} color="#9CA3AF" />
+                <Feather name="x" size={13} color={isDark ? theme.textMuted : '#9CA3AF'} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -101,12 +101,12 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
               </TouchableOpacity>
             ) : null}
             {options.length === 0 ? (
-              <Text style={{ fontSize: 12.5, color: '#9CA3AF', paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Text style={{ fontSize: 12.5, color: isDark ? theme.textMuted : '#9CA3AF', paddingVertical: 8, paddingHorizontal: 12 }}>
                 {label === 'Village' ? 'No villages found' : 'No data found'}
               </Text>
             ) : null}
             {options.length > 0 && filteredOptions.length === 0 ? (
-              <Text style={{ fontSize: 12.5, color: '#9CA3AF', paddingVertical: 8, paddingHorizontal: 12 }}>No results found</Text>
+              <Text style={{ fontSize: 12.5, color: isDark ? theme.textMuted : '#9CA3AF', paddingVertical: 8, paddingHorizontal: 12 }}>No results found</Text>
             ) : null}
             {filteredOptions.map((opt) => (
               <TouchableOpacity
@@ -114,7 +114,7 @@ function LocationFilterDropdown({ label, value, options, onChange, placeholder =
                 style={{ paddingVertical: 8, paddingHorizontal: 12 }}
                 onPress={() => { onChange(opt); setOpen(false); }}
               >
-                <Text style={{ fontSize: 12.5, color: opt === value ? '#dc2626' : '#374151', fontWeight: opt === value ? '700' : '500' }}>
+                <Text style={{ fontSize: 12.5, color: opt === value ? '#dc2626' : isDark ? theme.text : '#374151', fontWeight: opt === value ? '700' : '500' }}>
                   {opt}
                 </Text>
               </TouchableOpacity>
@@ -152,6 +152,7 @@ export default function SubscriptionPlansScreen({ navigation, route }) {
   // ✅ Sold seats (plan + location key). Backend 409 seat_unavailable aate hi yahan add hota hai.
   const [soldKeys, setSoldKeys] = useState([]);
   const [paying, setPaying] = useState(false);        // checkout chal raha hai — buttons disable
+  const [payingPlanId, setPayingPlanId] = useState(null);
   const [loadError, setLoadError] = useState('');      // plans refresh fail hone par inline message
   const navTimerRef = useRef(null);
 
@@ -366,6 +367,7 @@ const markPlanSold = (plan) => {
 const startSubscriptionPayment = async (plan, seatRoleId) => {
   if (payingRef.current) return; // pichla order/checkout abhi chal raha hai
   payingRef.current = true;
+  setPayingPlanId(plan?.plan_id ?? null);
   setPaying(true);
   try {
     await runSubscriptionPayment(plan, seatRoleId);
@@ -374,6 +376,7 @@ const startSubscriptionPayment = async (plan, seatRoleId) => {
     showPopup('Something went wrong. If money was deducted, it will be confirmed automatically. Please try again.', 'error');
   } finally {
     payingRef.current = false;
+    setPayingPlanId(null);
     setPaying(false);
   }
 };
@@ -759,12 +762,12 @@ const handleBuyPlan = (plan) => {
 
                     <TouchableOpacity
                       activeOpacity={0.85}
-                      disabled={isActive || paying}
+                      disabled={isActive || (paying && payingPlanId === plan.plan_id)}
                       onPress={() => handleBuyPlan(plan)}
-                      style={[S.selectPlanBtn, isSelected && S.selectPlanBtnActive, isSold && { opacity: 0.6, backgroundColor: '#e5e7eb' }, paying && !isActive && !isSold && { opacity: 0.6 }]}
+                      style={[S.selectPlanBtn, isSelected && S.selectPlanBtnActive, isSold && { opacity: 0.6, backgroundColor: '#e5e7eb' }, paying && payingPlanId === plan.plan_id && !isActive && !isSold && { opacity: 0.6 }]}
                     >
                       <Text style={[S.selectPlanBtnText, isSold && { color: '#6b7280' }]}>
-                        {isActive ? 'Currently active' : isSold ? 'Sold' : paying ? 'Please wait…' : needLoc ? `Select ${LEVEL_LABEL[needLoc]}` : 'Pay Now'}
+                        {isActive ? 'Currently active' : isSold ? 'Sold' : paying && payingPlanId === plan.plan_id ? 'Please wait…' : needLoc ? `Select ${LEVEL_LABEL[needLoc]}` : 'Pay Now'}
                       </Text>
                       {!isActive && !isSold && <Feather name="chevron-right" size={14} color="#b91c1c" />}
                     </TouchableOpacity>

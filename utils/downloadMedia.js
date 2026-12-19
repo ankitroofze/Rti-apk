@@ -178,7 +178,7 @@ export async function downloadMedia(url, { type = 'image', musicUrl = '', voiceU
         target = m.uri;
         extra = { ext: m.ext, owned: m.owned };
       } else {
-        warn = `Could not add frame or audio${m.error ? ` (${m.error})` : ''}. Original video was saved.`;
+        return { ok: false, message: `Could not attach the frame, logo, watermark, or audio${m.error ? ` (${m.error})` : ''}. The unbranded video was not saved.` };
       }
     } else if (type === 'image' && frame && Platform.OS === 'web') {
       // ✅ USER REQUEST: "images bhi agar mai download karu to mujhe usse image me bhi ye niche ke text scroll hote huye dikhne chiye"
