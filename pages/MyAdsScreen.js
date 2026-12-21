@@ -13,6 +13,7 @@ import { useToast } from '../components/ui/ToastProvider';
 import Text from '../components/RobotoText';
 import ModuleWebHeader from '../components/Modulewebheader';
 import ModuleMobileHeader from '../components/ModuleMobileHeader';
+import AdVideoPlayer from '../components/AdVideoPlayer';
 import { useTheme } from '../contexts/ThemeContext';
 
 // ── Design Tokens ───
@@ -163,9 +164,7 @@ function AdCard({ ad, onEdit, onDelete, isWeb, isWide, nativeDark, theme }) {
         {coverImage ? (
           <Image source={{ uri: coverImage }} style={ac.coverImg} resizeMode="contain" />
         ) : ad.video ? (
-          <View style={[ac.coverPlaceholder, { backgroundColor: '#000' }]}>
-            <Ionicons name="play-circle" size={44} color="#fff" />
-          </View>
+          <AdVideoPlayer uri={ad.video} style={ac.coverVideo} />
         ) : (
           <View style={[ac.coverPlaceholder, nativeDark && { backgroundColor: theme.inputBg }]}>
             <Ionicons name="megaphone-outline" size={34} color={C.orangeMid} />
@@ -247,6 +246,7 @@ const ac = StyleSheet.create({
 
   cover:    { width: '100%', height: 150, backgroundColor: C.orangeLight },
   coverImg: { width: '100%', height: '100%' },
+  coverVideo: { width: '100%', height: '100%' },
   coverPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.orangeLight },
   coverBadgeLeft:  { position: 'absolute', top: 10, left: 10 },
   coverBadgeRight: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 6 },

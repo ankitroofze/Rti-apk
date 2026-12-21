@@ -8,6 +8,16 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
+let VideoTrim = null;
+try {
+  // Native encoder included in the app's development/release build.
+  // It is intentionally loaded lazily so Expo web never tries to load it.
+  // eslint-disable-next-line global-require
+  VideoTrim = require('react-native-video-trim');
+} catch (_) {
+  VideoTrim = null;
+}
+
 // Maximum size limits (matching backend RTI News server limits)
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;    // 5MB
 export const MAX_VIDEO_SIZE_BYTES = 10 * 1024 * 1024;   // 10MB (NEWS_VIDEO_MAX_MB)
@@ -224,6 +234,72 @@ export const compressVideo = async (videoAsset, options = {}) => {
 
   const sizeMB = (sizeBytes / (1024 * 1024)).toFixed(2);
   const isTooLarge = sizeBytes > maxBytes;
+
+  // Small videos should retain their original quality and upload immediately.
+  if (!isTooLarge) {
+    return {
+      ok: true,
+      uri,
+      sizeBytes,
+      sizeMB: `${sizeMB} MB`,
+      isTooLarge: false,
+      wasCompressed: false,
+      message: 'Video is ready for upload.',
+    };
+  }
+
+  // On Android/iOS, actually re-encode oversized videos instead of rejecting
+  // them. Two passes keep a 60-second recording within the 10 MB API limit
+  // while preserving audio and the full original duration.
+  if (Platform.OS !== 'web' && VideoTrim?.compress) {
+    const passes = [
+      { bitrate: 1200000, width: 960, quality: 'medium' },
+      { bitrate: 800000, width: 854, quality: 'low' },
+      { bitrate: 500000, width: 640, quality: 'low' },
+      { bitrate: 320000, width: 480, quality: 'low' },
+    ];
+    let lastUri = uri;
+    let lastBytes = sizeBytes;
+    for (const pass of passes) {
+      try {
+        const result = await VideoTrim.compress(lastUri, {
+          ...pass,
+          height: -1,
+          frameRate: 30,
+          outputExt: 'mp4',
+          removeAudio: false,
+        });
+        const outputUri = result?.outputPath || result?.uri || '';
+        if (!outputUri) continue;
+        const outputBytes = await getFileSize(outputUri);
+        if (!outputBytes) continue;
+        lastUri = outputUri.startsWith('file://') ? outputUri : `file://${outputUri}`;
+        lastBytes = outputBytes;
+        if (outputBytes <= maxBytes) {
+          return {
+            ok: true,
+            uri: lastUri,
+            sizeBytes: outputBytes,
+            sizeMB: `${(outputBytes / (1024 * 1024)).toFixed(2)} MB`,
+            isTooLarge: false,
+            wasCompressed: true,
+            message: 'Video compressed and ready for upload.',
+          };
+        }
+      } catch (err) {
+        console.warn('[mediaCompressor.compressVideo] Native compression pass failed:', err);
+      }
+    }
+    return {
+      ok: false,
+      uri: lastUri,
+      sizeBytes: lastBytes,
+      sizeMB: `${(lastBytes / (1024 * 1024)).toFixed(2)} MB`,
+      isTooLarge: true,
+      maxAllowedMB: `${maxMB} MB`,
+      message: `Video could not be compressed below ${maxMB} MB. Please choose a shorter video.`,
+    };
+  }
 
   if (isTooLarge) {
     return {

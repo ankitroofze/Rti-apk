@@ -858,13 +858,13 @@ const editAd = route?.params?.editAd || null;
 
       if (videos.length) {
         const v = videos[0];
-        const vBytes = await getVideoBytes(v, v.uri);
-        if (vBytes > MAX_VIDEO_MB * 1024 * 1024) {
-          showToast(videoTooLargeMsg(vBytes), 'error', { title: 'Video too large' });
+        const compressed = await compressVideo(v, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+        if (!compressed.ok) {
+          showToast(compressed.message || 'Video could not be compressed for upload.', 'error', { title: 'Video compression failed' });
           return;
         }
         // ek ad me ya video ya photo (backend media_type 1/2) — video chuna to photos hata do
-        setAdVideo(v.uri);
+        setAdVideo(compressed.uri || v.uri);
         setPhoto(null);
         setExtraPhotos([]);
       } else if (images.length) {
@@ -940,12 +940,12 @@ const editAd = route?.params?.editAd || null;
       });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
-      const size = await getVideoBytes(asset, asset.uri);
-      if (size > MAX_VIDEO_MB * 1024 * 1024) {
-        showToast(videoTooLargeMsg(size), 'error', { title: 'Video too large' });
+      const compressed = await compressVideo(asset, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+      if (!compressed.ok) {
+        showToast(compressed.message || 'Video could not be compressed for upload.', 'error', { title: 'Video compression failed' });
         return;
       }
-      setAdVideo(asset.uri);
+      setAdVideo(compressed.uri || asset.uri);
       setPhoto(null);          // ek ad me ya video ya photo
       setExtraPhotos([]);
     } catch (e) {
@@ -1004,7 +1004,13 @@ const editAd = route?.params?.editAd || null;
     if (adVideo) {
       const submitVideoBytes = await getVideoBytes(null, adVideo);
       if (submitVideoBytes > MAX_VIDEO_MB * 1024 * 1024) {
-        showToast(videoTooLargeMsg(submitVideoBytes), 'error');
+        const compressed = await compressVideo(adVideo, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+        if (!compressed.ok) {
+          showToast(compressed.message || 'Video could not be compressed for upload.', 'error');
+          return;
+        }
+        setAdVideo(compressed.uri || adVideo);
+        showToast('Video compressed. Tap Next once more to continue.', 'success');
         return;
       }
     }

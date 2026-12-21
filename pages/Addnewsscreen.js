@@ -728,8 +728,8 @@ const admin = user.role === 'admin';
       showToast('Video must be at least 15 seconds.', 'error');
       return false;
     }
-    if (safeDuration > 60000) {
-      showToast('Video must be 1 minute or less.', 'error');
+    if (safeDuration > 30 * 60 * 1000) {
+      showToast('Video must be 30 minutes or less.', 'error');
       return false;
     }
     return true;
@@ -861,13 +861,16 @@ const admin = user.role === 'admin';
 
         if (!validateVideoDuration(asset.duration)) return;
 
-        videoOriginalUriRef.current = asset.uri;
-        setVideo(asset.uri);
+        // Use the encoded output when the selected file was larger than the
+        // upload limit; otherwise keep the original URI unchanged.
+        const uploadVideoUri = vComp.uri || asset.uri;
+        videoOriginalUriRef.current = uploadVideoUri;
+        setVideo(uploadVideoUri);
         setAudioMix(null);
-        storeWebUriToIdbMedia(asset.uri, { prefix: 'video', mimeType: asset.mimeType || '' }).catch(() => {});
+        storeWebUriToIdbMedia(uploadVideoUri, { prefix: 'video', mimeType: asset.mimeType || '' }).catch(() => {});
         setTimeout(() => setAudioEditorVisible(true), 350); // ✅ web par bhi music/voice editor
 
-        const thumb = await generateVideoThumbnail(asset.uri);
+        const thumb = await generateVideoThumbnail(uploadVideoUri);
         if (thumb) setVideoThumb(thumb);
 
         showToast('Video selected.', 'success');
@@ -883,7 +886,7 @@ const admin = user.role === 'admin';
         allowsMultipleSelection: false,
         base64: false,
         quality: 0.8,
-        videoMaxDuration: 60,
+        videoMaxDuration: 30 * 60,
         allowsEditing: false,
       });
 
@@ -902,7 +905,7 @@ const admin = user.role === 'admin';
         }
 
         if (!validateVideoDuration(asset.duration)) return;
-        setVideo(asset.uri);
+        setVideo(vComp.uri || asset.uri);
         setAudioMix(null);
         setTimeout(() => setAudioEditorVisible(true), 350);
         setTimeout(() => titleEditorRef.current?.focusContentEditor?.(), 180);
@@ -921,7 +924,7 @@ const admin = user.role === 'admin';
         const res = await ImagePicker.launchCameraAsync({
           mediaTypes: mode === 'video' ? ['videos'] : ['images'],
           quality: 0.7,
-          videoMaxDuration: 60,
+          videoMaxDuration: 30 * 60,
         });
         if (!res.canceled && res.assets?.[0]) {
           const a = res.assets[0];
@@ -1286,7 +1289,7 @@ console.log("Platform:", Platform.OS);
 
   const videoUploadBlock = mediaType === 'Video' ? (
     <View style={T.mediaBlock}>
-      <Text style={T.subLabel}>Upload one video (15s to 1 minute, max 10MB).</Text>
+      <Text style={T.subLabel}>Upload one video (15 seconds to 30 minutes). Large videos are compressed before upload.</Text>
       {video ? (
         <View
           style={[T.videoPreviewWrap, useFrame && frameTemplate ? { backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' } : null]}

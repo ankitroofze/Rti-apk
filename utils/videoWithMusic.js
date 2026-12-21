@@ -501,6 +501,26 @@ async function composeOnWeb(videoSrc, { musicSrc, voiceSrc, musicVolume, muteOri
     // Prefer whichever source reports the longer timeline; some MP4 metadata reports a stale short duration.
     let targetDuration = Math.max(readMediaDuration(), readSeekableEnd());
 
+    // Android browsers can fire `loadeddata` as soon as the first segment is
+    // available. At that instant duration/seekable may incorrectly report about
+    // one second even though the source video is much longer. Starting the
+    // recorder then creates a one-second shared file. Give the media timeline a
+    // brief chance to settle and retain the longest duration it reports.
+    await new Promise((resolve) => {
+      const sampleTimeline = () => {
+        targetDuration = Math.max(targetDuration, readMediaDuration(), readSeekableEnd());
+      };
+      const events = ['durationchange', 'progress', 'canplay', 'canplaythrough'];
+      events.forEach((event) => video.addEventListener(event, sampleTimeline));
+      const poll = setInterval(sampleTimeline, 100);
+      setTimeout(() => {
+        clearInterval(poll);
+        events.forEach((event) => video.removeEventListener(event, sampleTimeline));
+        sampleTimeline();
+        resolve();
+      }, 1500);
+    });
+
     // If duration is unknown/Infinity (e.g. fragmented WebM or some mobile browsers):
     if (targetDuration <= 0) {
       await new Promise((r) => {

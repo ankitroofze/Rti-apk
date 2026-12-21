@@ -1179,7 +1179,7 @@ function UploadModal({ visible, onClose, onPost }) {
         const res = await ImagePicker.launchCameraAsync({
           mediaTypes: mode === 'video' ? ['videos'] : ['images'],
           quality: 0.7,
-          videoMaxDuration: 60,
+          videoMaxDuration: 30 * 60,
         });
         if (!res.canceled && res.assets?.[0]) {
           const a = res.assets[0];
@@ -1242,7 +1242,7 @@ function UploadModal({ visible, onClose, onPost }) {
         mediaTypes: ImagePicker.MediaTypeOptions?.All || undefined,
         allowsMultipleSelection: false,
         quality: 0.8,
-        videoMaxDuration: 60,
+        videoMaxDuration: 30 * 60,
       });
       if (result.canceled || !result.assets?.[0]?.uri) return;
       const asset = result.assets[0];
@@ -1254,11 +1254,11 @@ function UploadModal({ visible, onClose, onPost }) {
       } else {
         const vComp = await compressVideo(asset);
         if (!vComp.ok) {
-          showToast(vComp.message || 'Please select a video under 10 MB.', 'warning');
+          showToast(vComp.message || 'Video could not be compressed for upload.', 'warning');
           return;
         }
         setMediaType('Video');
-        setMediaUri(asset.uri);
+        setMediaUri(vComp.uri || asset.uri);
         openEditorForVideo();
       }
       setAudioMix(null);
