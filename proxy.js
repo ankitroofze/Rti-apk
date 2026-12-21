@@ -16,7 +16,7 @@ try {
   });
 } catch (e) { /* .env na ho to neeche ka default chalega */ }
 
-const PORT = 8082;
+const PORT = 8081;
 // ⚠️ API host (apiuat), website host (uat) nahi.
 const TARGET = (process.env.EXPO_PUBLIC_API_ORIGIN || 'https://uatapi.bhartiyamahitiadhikar.com').replace(/\/+$/, '');
 

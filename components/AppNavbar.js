@@ -300,8 +300,9 @@ function ProfileDropdown({ navigation, showNameLabel, iconOnly = false }) {
           const user = await UserStore.getCurrentUser();
           if (!alive) return;
           const uri = String(user?.profile_image || '').trim();
-         const userTier = getProfileTier({ ...user, has_blue_tick: UserStore.hasBlueTick(user) });
-          const validUri = userTier.key !== 'common' && isValidImageUrl(uri) ? uri : '';
+          // Profile photo is available to every logged-in user. Subscription/tier only
+          // affects plan features; it must not hide a free user's first uploaded photo.
+          const validUri = isValidImageUrl(uri) ? uri : '';
           setAvatarUri(prev => {
             if (prev !== validUri) setAvatarError(false);
             return validUri;

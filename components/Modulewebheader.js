@@ -22,7 +22,7 @@ import { Feather } from '@expo/vector-icons';
 import { UserStore } from '../store/UserStore';
 import { useTheme } from '../contexts/ThemeContext';
 import ThemeToggle from './ThemeToggle';
-import { getProfileTier, AVATAR_IMAGE } from '../utils/profileHelpers';
+import { AVATAR_IMAGE } from '../utils/profileHelpers';
 import { MODULE_HEADER_HEIGHT_WEB, HEADER_BG_IMAGE } from '../constants/subscriptionThemes';
 import { isMobileWebDevice, getResponsiveWindowWidth } from '../utils/webDevice';
 
@@ -124,7 +124,8 @@ export default function ModuleWebHeader({
   // Phone browser ki width galat aaye tab bhi touch device ko compact hi maana jaata hai.
   const compactHeader = Platform.OS === 'web' && (isMobileWebDevice() || getResponsiveWindowWidth(headerWinW) <= 640);
   // ── Mobile par kuch render nahi — Android/iOS bilkul pehle jaisa ──
-   // Profile circle: user ki apni photo (sirf Role/Premium/Verified ke liye) warna default avatar.png
+   // Profile circle: every logged-in user ki uploaded photo dikhao; subscription
+   // photo visibility ki condition nahi hai.
   const [selfAvatar, setSelfAvatar] = useState(null);
   useEffect(() => {
     if (avatarUri || Platform.OS !== 'web') return undefined;
@@ -133,9 +134,8 @@ export default function ModuleWebHeader({
       try {
         const user = await UserStore.getCurrentUser();
         if (!alive || !user) return;
-        const tier = getProfileTier({ ...user, has_blue_tick: UserStore.hasBlueTick(user) });
         const uri = String(user.profile_image || '').trim();
-        setSelfAvatar(tier.key !== 'common' && uri ? { uri } : AVATAR_IMAGE);
+        setSelfAvatar(uri ? { uri } : AVATAR_IMAGE);
       } catch { /* icon fallback rahega */ }
     })();
     return () => { alive = false; };
