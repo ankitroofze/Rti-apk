@@ -1707,6 +1707,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       maxHeight={heroFrameHeight}
                       radius={5}
                       downloadable
+                      frame={article.frameMerged ? null : brandedFrameFromStory(article)}
                     />
                   ) : heroImageSource?.uri ? (
                     <>
@@ -1718,7 +1719,12 @@ export default function NewsDetailsScreen({ route, navigation }) {
                       />
                       {heroImageSource?.uri ? (
                         <View pointerEvents="box-none" style={{ position: 'absolute', top: 10, right: 10, zIndex: 8, elevation: 8 }}>
-                          <MediaDownloadButton uri={heroImageSource.uri} type="image" size={32} />
+                          <MediaDownloadButton
+                            uri={heroImageSource.uri}
+                            type="image"
+                            size={32}
+                            frame={article.frameMerged ? null : brandedFrameFromStory(article)}
+                          />
                         </View>
                       ) : null}
                     </>

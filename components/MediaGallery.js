@@ -738,7 +738,11 @@ export default function MediaGallery({ images = [], video = '', width, maxHeight
               voiceUri={!downloadOriginal && currentSlide.type === 'video' ? voiceUri : null}
               musicVolume={musicVolume}
               muteOriginal={!downloadOriginal && muteOriginal}
-              frame={downloadOriginal || brandedVideo ? null : frame}
+              // A `brandedVideo` URL alone is not proof that its frame/logo is
+              // already baked in. Skip export branding only when the story
+              // explicitly confirms `frameMerged`; otherwise downloads must
+              // retain the visible RTI frame, logo and watermark.
+              frame={downloadOriginal || fullscreenBranding?.frameMerged ? null : frame}
             />
           </View>
         ) : null}

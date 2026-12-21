@@ -1086,6 +1086,10 @@ function NewsFeedCardInner({
   const frameTpl = getFrameTemplate(story.frameTemplate);
   const frameWin = getFrameWindow(frameTpl);
   const frameBoxH = mediaWidth ? Math.round(mediaWidth / getFrameBoxAspect(frameTpl)) : 0;
+  // Downloaded media must carry the same RTI branding as the on-screen post.
+  // `brandedFrameFromStory` also supplies a default RTI frame/logo for news
+  // that was posted without an explicit frame template.
+  const downloadFrame = !story.frameMerged ? brandedFrameFromStory(story) : null;
   const MediaBox = framed ? View : React.Fragment;
   const mediaBoxProps = framed
     ? {
@@ -1924,7 +1928,7 @@ const handleLike = async () => {
               maxHeight={framed ? Math.round(frameBoxH * frameWin.height) : 420}
               bannerH={framed ? getLowerBannerHeight(frameTpl, mediaWidth) : 0}
               downloadable={!isAdStory}
-              frame={canPlayVideo && !story.frameMerged ? brandedFrameFromStory(story) : null}
+              frame={downloadFrame}
               fullscreenBranding={{
                 title: story.title,
                 description: story.description || story.excerpt || story.subtitle || '',
@@ -1958,8 +1962,7 @@ const handleLike = async () => {
               width={framed ? Math.round(mediaWidth * frameWin.width) : mediaWidth}
               maxHeight={framed ? Math.round(frameBoxH * frameWin.height) : 480}
               downloadable={!isAdStory}
-              downloadOriginal
-              frame={null}
+              frame={downloadFrame}
               onPressImage={handleImagePress}
             />
           ) : singleFitImage && mediaWidth && safeImage ? (
@@ -1979,7 +1982,7 @@ const handleLike = async () => {
           {/* ⬇ Download: news ki single image (gallery / video me MediaGallery ka apna button hai) */}
           {!isAdStory && !isFileAttachment && !canPlayVideo && !(hasImageGallery && mediaWidth) && isValidImageUrl(effectiveImageUri) ? (
             <View pointerEvents="box-none" style={{ position: 'absolute', top: 10, right: 10, zIndex: 20, elevation: 20 }}>
-              <MediaDownloadButton uri={effectiveImageUri} type="image" size={32} />
+              <MediaDownloadButton uri={effectiveImageUri} type="image" size={32} frame={downloadFrame} />
             </View>
           ) : null}
           {/* ✅ Frame select hai => red frame + scrolling title/description; warna purana logo + ticker */}
