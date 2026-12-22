@@ -25,6 +25,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { compressImage, compressVideo, getFileSize } from '../utils/mediaCompressor';
+import VideoCompressionOverlay from '../components/VideoCompressionOverlay';
 
 const ADS_TUTORIAL_VIDEO = require('../assets/frames/ads-video.mp4');
 
@@ -588,6 +589,7 @@ const editAd = route?.params?.editAd || null;
     const [photo, setPhoto] = useState(editAd?.photo || null);
   const [extraPhotos, setExtraPhotos] = useState([]);
     const [adVideo, setAdVideo] = useState(null);
+  const [compressingVideo, setCompressingVideo] = useState(false);
   const [title, setTitle] = useState(editAd?.title || '');
 
   // ✅ FIX: preview ke "Call" button ke liye — jis number se user ne account
@@ -858,7 +860,9 @@ const editAd = route?.params?.editAd || null;
 
       if (videos.length) {
         const v = videos[0];
-        const compressed = await compressVideo(v, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+        setCompressingVideo(true);
+        let compressed;
+        try { compressed = await compressVideo(v, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 }); } finally { setCompressingVideo(false); }
         if (!compressed.ok) {
           showToast(compressed.message || 'Video could not be compressed for upload.', 'error', { title: 'Video compression failed' });
           return;
@@ -940,7 +944,9 @@ const editAd = route?.params?.editAd || null;
       });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
-      const compressed = await compressVideo(asset, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+      setCompressingVideo(true);
+      let compressed;
+      try { compressed = await compressVideo(asset, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 }); } finally { setCompressingVideo(false); }
       if (!compressed.ok) {
         showToast(compressed.message || 'Video could not be compressed for upload.', 'error', { title: 'Video compression failed' });
         return;
@@ -1004,7 +1010,9 @@ const editAd = route?.params?.editAd || null;
     if (adVideo) {
       const submitVideoBytes = await getVideoBytes(null, adVideo);
       if (submitVideoBytes > MAX_VIDEO_MB * 1024 * 1024) {
-        const compressed = await compressVideo(adVideo, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 });
+        setCompressingVideo(true);
+        let compressed;
+        try { compressed = await compressVideo(adVideo, { maxSizeBytes: MAX_VIDEO_MB * 1024 * 1024 }); } finally { setCompressingVideo(false); }
         if (!compressed.ok) {
           showToast(compressed.message || 'Video could not be compressed for upload.', 'error');
           return;
@@ -1371,6 +1379,7 @@ const editAd = route?.params?.editAd || null;
           whatsappNumber={extraValues.lead_form_whatsapp || ''}
           setWhatsappNumber={(v) => setExtraValues((p) => ({ ...p, lead_form_whatsapp: normalizeIndianMobileNumber(v) }))}
         />
+        <VideoCompressionOverlay visible={compressingVideo} />
         <AppNavbar navigation={navigation} activeScreen="Advertise" hideTopHeader={true} />
       </View>
     );
@@ -1570,6 +1579,7 @@ const editAd = route?.params?.editAd || null;
         whatsappNumber={extraValues.lead_form_whatsapp || ''}
         setWhatsappNumber={(v) => setExtraValues((p) => ({ ...p, lead_form_whatsapp: normalizeIndianMobileNumber(v) }))}
       />
+      <VideoCompressionOverlay visible={compressingVideo} />
       <AppNavbar navigation={navigation} activeScreen="Advertise" hideTopHeader={true} />
     </KeyboardAvoidingView>
   );

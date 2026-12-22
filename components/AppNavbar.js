@@ -131,11 +131,19 @@ function NavbarLanguageSelector({ compact = false }) {
         return (
           <TouchableOpacity
             key={item.code}
-            style={[styles.languageDropdownItem, isActive && styles.languageDropdownItemActive]}
+            style={[
+              styles.languageDropdownItem,
+              isActive && styles.languageDropdownItemActive,
+              nativeDark && { backgroundColor: isActive ? theme.inputBg : theme.card },
+            ]}
             onPress={() => handleSelect(item.code)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.languageDropdownLabel, isActive && styles.languageDropdownLabelActive]}>
+            <Text style={[
+              styles.languageDropdownLabel,
+              isActive && styles.languageDropdownLabelActive,
+              nativeDark && { color: isActive ? '#fbbf24' : theme.text },
+            ]}>
               {item.label}
             </Text>
             {isActive ? <Ionicons name="checkmark-circle" size={16} color="#e8732a" /> : null}
@@ -176,15 +184,15 @@ function NavbarLanguageSelector({ compact = false }) {
               activeOpacity={1}
               onPress={() => { blurActiveElement(); setIsOpen(false); }}
             />
-            <View style={styles.centerModalCard}>
-              <View style={styles.centerModalHeader}>
+            <View style={[styles.centerModalCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+              <View style={[styles.centerModalHeader, nativeDark && { backgroundColor: theme.inputBg, borderBottomColor: theme.cardBorder }]}>
                 <Ionicons name="globe-outline" size={18} color="#e8732a" />
-                <Text style={styles.centerModalTitle}>{hc.selectLanguage}</Text>
+                <Text style={[styles.centerModalTitle, nativeDark && { color: theme.text }]}>{hc.selectLanguage}</Text>
                 <TouchableOpacity
                   onPress={() => { blurActiveElement(); setIsOpen(false); }}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="close" size={20} color="#64748b" />
+                  <Ionicons name="close" size={20} color={nativeDark ? theme.textSecondary : '#64748b'} />
                 </TouchableOpacity>
               </View>
               <View style={styles.centerModalList}>{dropdownContent}</View>
@@ -199,7 +207,7 @@ function NavbarLanguageSelector({ compact = false }) {
               activeOpacity={1}
               onPress={() => { blurActiveElement(); setIsOpen(false); }}
             />
-            <View style={styles.languageDropdownCard}>
+            <View style={[styles.languageDropdownCard, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
               {dropdownContent}
             </View>
           </>
@@ -222,6 +230,7 @@ function NavbarLanguageSelector({ compact = false }) {
                 styles.languageDropdownCard,
                 styles.modalDropdownCard,
                 { top: dropdownPos.top, right: dropdownPos.right },
+                nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder },
               ]}
             >
               {dropdownContent}

@@ -242,16 +242,18 @@ const compressVideoOnWeb = async (uri, maxBytes) => {
     video.onloadedmetadata = async () => {
       try {
         const duration = Math.max(1, Number(video.duration) || 1);
-        const scale = Math.min(1, 854 / (video.videoWidth || 854), 480 / (video.videoHeight || 480));
-        const width = Math.max(2, Math.floor(((video.videoWidth || 854) * scale) / 2) * 2);
-        const height = Math.max(2, Math.floor(((video.videoHeight || 480) * scale) / 2) * 2);
-        const totalBitrate = Math.max(220000, Math.min(900000, Math.floor((maxBytes * 8 * 0.72) / duration)));
+        // Browser encoding happens on-device. A compact 360p/15fps target is
+        // much lighter on mobile browsers while remaining suitable for feeds.
+        const scale = Math.min(1, 640 / (video.videoWidth || 640), 360 / (video.videoHeight || 360));
+        const width = Math.max(2, Math.floor(((video.videoWidth || 640) * scale) / 2) * 2);
+        const height = Math.max(2, Math.floor(((video.videoHeight || 360) * scale) / 2) * 2);
+        const totalBitrate = Math.max(180000, Math.min(560000, Math.floor((maxBytes * 8 * 0.68) / duration)));
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
         const context = canvas.getContext('2d', { alpha: false });
         if (!context || !canvas.captureStream) return fail();
-        const canvasStream = canvas.captureStream(24);
+        const canvasStream = canvas.captureStream(15);
         const sourceStream = video.captureStream?.() || video.mozCaptureStream?.();
         const outputStream = new MediaStream([
           ...canvasStream.getVideoTracks(),
@@ -261,8 +263,8 @@ const compressVideoOnWeb = async (uri, maxBytes) => {
           ? 'video/webm;codecs=vp8,opus' : 'video/webm';
         recorder = new MediaRecorder(outputStream, {
           mimeType,
-          videoBitsPerSecond: Math.max(150000, totalBitrate - 64000),
-          audioBitsPerSecond: 64000,
+          videoBitsPerSecond: Math.max(120000, totalBitrate - 48000),
+          audioBitsPerSecond: 48000,
         });
         recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
         recorder.onerror = fail;
@@ -347,13 +349,12 @@ export const compressVideo = async (videoAsset, options = {}) => {
     }
   }
 
-  // On Android/iOS, actually re-encode oversized videos instead of rejecting
-  // them. Two passes keep a 60-second recording within the 10 MB API limit
-  // while preserving audio and the full original duration.
+  // On Android/iOS, start with a compact profile. The previous implementation
+  // tried four increasingly-small encodes, so a normal 15–30 MB upload could
+  // wait through several full video passes. Two targeted profiles reach the
+  // 10 MB limit faster while still retaining audio and full duration.
   if (Platform.OS !== 'web' && VideoTrim?.compress) {
     const passes = [
-      { bitrate: 1200000, width: 960, quality: 'medium' },
-      { bitrate: 800000, width: 854, quality: 'low' },
       { bitrate: 500000, width: 640, quality: 'low' },
       { bitrate: 320000, width: 480, quality: 'low' },
     ];

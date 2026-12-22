@@ -638,7 +638,7 @@ export default function FarmingBuyScreen({ navigation, route }) {
   return (
     <View style={[styles.root, nativeDark && { backgroundColor: theme.pageBg }]}>
       <StatusBar barStyle={nativeDark ? 'light-content' : 'dark-content'} backgroundColor={nativeDark ? theme.pageBg : '#fff'} />
-      {Platform.OS !== 'android' && <View style={{ height: insets.top, backgroundColor: '#fff' }} />}
+      {Platform.OS !== 'android' && <View style={{ height: insets.top, backgroundColor: nativeDark ? theme.pageBg : '#fff' }} />}
 
       <View style={isWideWeb ? styles.pageRow : { flex: 1 }}>
       <View style={{ flex: 1 }}>
@@ -694,15 +694,15 @@ export default function FarmingBuyScreen({ navigation, route }) {
                 <TouchableOpacity
                   key={cat}
                   onPress={() => setActiveCategory(cat)}
-                  style={[styles.chip, activeCategory === cat && styles.chipActive]}
+                  style={[styles.chip, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, activeCategory === cat && styles.chipActive]}
                   activeOpacity={0.8}
                 >
                   <Ionicons
                     name={CATEGORY_ICONS[cat] || 'pricetag-outline'}
                     size={15}
-                    color={activeCategory === cat ? '#fff' : BRAND.primary}
+                    color={activeCategory === cat ? '#fff' : (nativeDark ? theme.text : BRAND.primary)}
                   />
-                  <Text style={[styles.chipText, activeCategory === cat && styles.chipTextActive]}>{displayName}</Text>
+                  <Text style={[styles.chipText, nativeDark && { color: theme.text }, activeCategory === cat && styles.chipTextActive]}>{displayName}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -773,32 +773,32 @@ export default function FarmingBuyScreen({ navigation, route }) {
                 </TouchableOpacity>
               </View>
             )}
-            <View style={[styles.resultsBar, !isWideWeb && showSortDropdown && styles.resultsBarWithOpenMenu]}>
-              <Text style={styles.resultsText}>
+            <View style={[styles.resultsBar, !isWideWeb && showSortDropdown && styles.resultsBarWithOpenMenu, nativeDark && { backgroundColor: theme.pageBg }]}>
+              <Text style={[styles.resultsText, nativeDark && { color: theme.textSecondary }]}>
                 {loading ? 'Loading…' : `Showing ${filteredListings.length} of ${listings.length} products`}
               </Text>
               {!isWideWeb && (
                 <View style={styles.sortDropdownWrap}>
                   <TouchableOpacity
-                    style={styles.sortDropdownBtn}
+                    style={[styles.sortDropdownBtn, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
                     onPress={() => setShowSortDropdown(!showSortDropdown)}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.sortDropdownText}>{getSortLabel()}</Text>
-                    <Ionicons name="chevron-down" size={16} color="#64748b" />
+                    <Text style={[styles.sortDropdownText, nativeDark && { color: theme.text }]}>{getSortLabel()}</Text>
+                    <Ionicons name="chevron-down" size={16} color={nativeDark ? theme.textSecondary : '#64748b'} />
                   </TouchableOpacity>
                   {showSortDropdown && (
-                    <View style={styles.sortDropdownMenu}>
+                    <View style={[styles.sortDropdownMenu, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                       {SORT_OPTIONS.map((opt) => (
                         <TouchableOpacity
                           key={opt.id}
-                          style={[styles.sortDropdownItem, sortBy === opt.id && styles.sortDropdownItemActive]}
+                          style={[styles.sortDropdownItem, nativeDark && { backgroundColor: sortBy === opt.id ? theme.inputBg : theme.card }, sortBy === opt.id && styles.sortDropdownItemActive]}
                           onPress={() => {
                             setSortBy(opt.id);
                             setShowSortDropdown(false);
                           }}
                         >
-                          <Text style={[styles.sortDropdownItemText, sortBy === opt.id && styles.sortDropdownItemTextActive]}>
+                          <Text style={[styles.sortDropdownItemText, nativeDark && { color: sortBy === opt.id ? '#f87171' : theme.text }, sortBy === opt.id && styles.sortDropdownItemTextActive]}>
                             {opt.label}
                           </Text>
                         </TouchableOpacity>

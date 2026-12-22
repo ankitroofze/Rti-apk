@@ -1449,7 +1449,7 @@ const handlePickImage = async () => {
               <Feather name={canPickPhoto ? 'camera' : 'lock'} size={16} color="#ffffff" />
             </TouchableOpacity>
           </View>
-          <Text style={{ fontSize: 12, color: canPickPhoto ? '#64748b' : '#dc2626', marginTop: 8, fontWeight: canPickPhoto ? '400' : '600' }}>
+          <Text style={{ fontSize: 12, color: nativeDark ? (canPickPhoto ? theme.textSecondary : '#f87171') : (canPickPhoto ? '#64748b' : '#dc2626'), marginTop: 8, fontWeight: canPickPhoto ? '400' : '600' }}>
             {uploading ? 'Opening...' : (canPickPhoto ? (photoChangeCount === 0 ? 'Tap to change photo (1 free change)' : 'New photo will be sent for admin approval') : 'Free photo change used • Subscription required')}
           </Text>
         </View>
@@ -1470,20 +1470,20 @@ const handlePickImage = async () => {
             <Text style={[ProfileStyles.inputLabel, nativeDark && { color: theme.textSecondary }]}>Mobile Number</Text>
             <View style={[ProfileStyles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Feather name="smartphone" size={16} color={nativeDark ? theme.textSecondary : '#8a94a6'} />
-              <TextInput editable={canEditProfile} onSubmitEditing={handleSave} style={[ProfileStyles.input, nativeDark && { color: theme.text }]} value={form.contact_number} onChangeText={(v) => handleChange('contact_number', v)} placeholder="10-digit mobile" placeholderTextColor="#94a3b8" keyboardType="phone-pad" maxLength={14} />
+              <TextInput editable={canEditProfile} onSubmitEditing={handleSave} style={[ProfileStyles.input, nativeDark && { color: theme.text }]} value={form.contact_number} onChangeText={(v) => handleChange('contact_number', v)} placeholder="10-digit mobile" placeholderTextColor={nativeDark ? theme.textMuted || '#94a3b8' : '#94a3b8'} keyboardType="phone-pad" maxLength={14} />
             </View>
           </View>
           <View style={ProfileStyles.fullWidthGroup}>
             <Text style={[ProfileStyles.inputLabel, nativeDark && { color: theme.textSecondary }]}>Bio</Text>
             <View style={[ProfileStyles.inputWrap, ProfileStyles.textAreaWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-              <Feather name="file-text" size={16} color="#8a94a6" style={ProfileStyles.textAreaIcon} />
-              <TextInput editable={canEditProfile} style={[ProfileStyles.input, ProfileStyles.textArea, nativeDark && { color: theme.text }]} value={form.bio} onChangeText={(v) => handleChange('bio', v)} placeholder="Write something about you" placeholderTextColor="#94a3b8" multiline />
+              <Feather name="file-text" size={16} color={nativeDark ? theme.textSecondary : '#8a94a6'} style={ProfileStyles.textAreaIcon} />
+              <TextInput editable={canEditProfile} style={[ProfileStyles.input, ProfileStyles.textArea, nativeDark && { color: theme.text }]} value={form.bio} onChangeText={(v) => handleChange('bio', v)} placeholder="Write something about you" placeholderTextColor={nativeDark ? theme.textMuted || '#94a3b8' : '#94a3b8'} multiline />
             </View>
           </View>
         </View>
         <View style={ProfileStyles.formFooterRow}>
-    <TouchableOpacity style={ProfileStyles.cancelButton} onPress={closeEdit}>
-            <Text style={ProfileStyles.cancelButtonText}>Cancel</Text>
+    <TouchableOpacity style={[ProfileStyles.cancelButton, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={closeEdit}>
+            <Text style={[ProfileStyles.cancelButtonText, nativeDark && { color: theme.text }]}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity style={ProfileStyles.submitButtonWrap} onPress={async () => {
             try { await handleSave(); }

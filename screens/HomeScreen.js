@@ -1813,14 +1813,14 @@ const handleOpenLeadForm = useCallback(async (story) => {
                       <Text style={{ color: '#64748b', fontSize: 15, fontWeight: '600', paddingVertical: 32, textAlign: 'center' }}>{loadingMore ? (commonCopy?.searching || 'Searching…') : (commonCopy?.noResultsFound || 'No results found')}</Text>
                     ) : null}
                     {feedReady && !String(searchQuery || '').trim() && visibleStories.length === 0 ? (
-                      <View style={styles.emptyFeedBox}>
-                        <View style={styles.emptyFeedIconWrap}>
+                      <View style={[styles.emptyFeedBox, isDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                        <View style={[styles.emptyFeedIconWrap, isDark && { backgroundColor: theme.inputBg }]}>
                           <Ionicons name="newspaper-outline" size={32} color="#dc2626" />
                         </View>
-                        <Text style={styles.emptyFeedTitle}>
+                        <Text style={[styles.emptyFeedTitle, isDark && { color: theme.text }]}>
                           {commonCopy?.noNews || 'No News Found'}
                         </Text>
-                        <Text style={styles.emptyFeedSubtitle}>
+                        <Text style={[styles.emptyFeedSubtitle, isDark && { color: theme.textSecondary }]}>
                           {commonCopy?.noNewsAvailable || 'No news stories available right now. Please check back later.'}
                         </Text>
                       </View>

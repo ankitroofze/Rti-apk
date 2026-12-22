@@ -16,7 +16,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  ImageBackground,
   ActivityIndicator,
   RefreshControl,
   Platform,
@@ -31,6 +30,7 @@ import { useToast } from '../components/ui/ToastProvider';
 import InvoiceViewerModal from '../components/InvoiceViewerModal';
 import S from '../styles/Paymenthistorystyles';
 import ModuleWebHeader from '../components/Modulewebheader';
+import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import AppNavbar from '../components/AppNavbar';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -384,19 +384,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
       <View style={[S.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
         <ModuleWebHeader title="Payment History" navigation={navigation} />
         {Platform.OS !== 'web' && (
-          <ImageBackground
-            source={require('../assets/images/profile-red.png')}
-            style={S.headerImageWrap}
-            imageStyle={S.headerImageInner}
-            resizeMode="cover"
-          >
-            <TouchableOpacity onPress={() => navigation.goBack()} style={S.headerBackBtn}>
-              <Feather name="arrow-left" size={20} color="#ffffff" />
-              <Text style={S.headerBackBtnText}>Back</Text>
-            </TouchableOpacity>
-            <Text style={S.headerTitle}>Payment History</Text>
-            <View style={{ width: 70 }} />
-          </ImageBackground>
+          <ModuleAndroidHeader title="Payment History" navigation={navigation} />
         )}
         {loading ? (
           <ActivityIndicator color="#dc2626" style={{ marginTop: 40 }} />

@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, StatusBar,
+  ActivityIndicator, Alert,
   FlatList, Linking, Modal, ScrollView, StyleSheet, Switch,
-  Text, TextInput, TouchableOpacity, View, Platform, ImageBackground,
+  Text, TextInput, TouchableOpacity, View, Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
@@ -12,6 +12,7 @@ import { useToast } from '../components/ui/ToastProvider';
 import s from '../styles/SettingsStyles';
 import { UserStore } from '../store/UserStore';
 import ModuleWebHeader from '../components/Modulewebheader';
+import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import AppNavbar from '../components/AppNavbar';
 import { INDIAN_STATES, getDistricts, getTalukas, getVillages } from './locationData';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
@@ -143,7 +144,6 @@ function SectionHeader({ title }) {
 export default function SettingsScreen({ navigation }) {
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black });
   const { showToast } = useToast();
-  const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const { isDark, theme, toggleTheme } = useTheme();
   const nativeDark = Platform.OS !== 'web' && isDark;
@@ -339,25 +339,17 @@ export default function SettingsScreen({ navigation }) {
    return (
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
     <View style={[s.root, isDark && { backgroundColor: theme.pageBg }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       {/* Web header — shared red image header, same design as Wallet/Withdraw */}
       <ModuleWebHeader title="Settings" navigation={navigation} />
 
-      {/* Native header (unchanged) */}
+      {/* Native header â€” shared safe-area layout, same as other Android module pages */}
       {Platform.OS !== 'web' && (
-        <ImageBackground
-          source={require('../assets/images/profile-red.png')}
-          resizeMode="cover"
-          style={[s.header, { paddingTop: insets.top + 8 }]}
-        >
-          <TouchableOpacity onPress={() => navigation.navigate('Home')} style={s.backBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-back" size={24} color="#ffffff" />
-          </TouchableOpacity>
-          <View>
-            <Text style={s.headerTitle}>Settings</Text>
-            <Text style={s.headerSubtitle}>Manage your account & preferences</Text>
-          </View>
-        </ImageBackground>
+        <ModuleAndroidHeader
+          title="Settings"
+          subtitle="Manage your account & preferences"
+          navigation={navigation}
+          onBack={() => navigation.navigate('Home')}
+        />
       )}
 
       <ScrollView style={s.scroll} contentContainerStyle={[s.scrollContent, { paddingBottom: 90 }]} showsVerticalScrollIndicator={false}>
