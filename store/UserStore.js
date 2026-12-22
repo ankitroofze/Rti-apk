@@ -3966,31 +3966,50 @@ export const UserStore = {
       try {
         const refRes = await AuthAPI.getReferrals();
         if (refRes?.ok) {
-          const root = refRes.data?.data || refRes.data || {};
+          // Referral APIs have returned both an object and a paginated array
+          // under different key names. Read all supported shapes so linked
+          // members registered on another device are not silently hidden.
+          const payload = refRes.data || {};
+          const root = Array.isArray(payload?.data) ? payload : (payload?.data || payload);
+          const nestedRoot = root?.referral || root?.network_summary || {};
           const rawBackendCommission = root.total_commission ?? root.commission;
           if (rawBackendCommission !== undefined && rawBackendCommission !== null && Number.isFinite(Number(rawBackendCommission))) {
             backendCommission = Number(rawBackendCommission);
           }
-          const apiUsers = Array.isArray(root.referred_users) ? root.referred_users
-            : Array.isArray(root.referrals) ? root.referrals
-              : Array.isArray(root.users) ? root.users : [];
+          const arrayValue = (...values) => {
+            for (const value of values) {
+              if (Array.isArray(value)) return value;
+              if (Array.isArray(value?.data)) return value.data;
+            }
+            return [];
+          };
+          const apiUsers = Array.isArray(root) ? root : arrayValue(
+            root.referred_users, root.referredUsers, root.referral_users, root.referralUsers,
+            root.referred_members, root.referredMembers, root.members, root.network,
+            root.downline, root.referrals, root.users, root.results, root.data,
+            nestedRoot.referred_users, nestedRoot.referrals, nestedRoot.members, nestedRoot.users,
+          );
           const truthy = (v) => v === true || v === 1 || v === '1' || String(v || '').toLowerCase() === 'active';
-          const seen = new Set();
-          if (selfEmail) seen.add(selfEmail);
-          if (selfMobile) seen.add(selfMobile);
+          // Phone numbers can be shared by family/team accounts. Email is the
+          // real identity, so never hide a referral merely because its phone
+          // number matches the current account's phone.
+          const seenEmails = new Set();
+          const seenMobiles = new Set();
+          if (selfEmail) seenEmails.add(selfEmail);
+          if (selfMobile) seenMobiles.add(selfMobile);
           memberRows.forEach((r) => {
             const id = String(r.user_id || '').trim().toLowerCase();
             const mob = String(r.mobile || '').replace(/\D/g, '').slice(-10);
-            if (id) seen.add(id);
-            if (mob) seen.add(mob);
+            if (id) seenEmails.add(id);
+            if (mob) seenMobiles.add(mob);
           });
           const extra = [];
           if (apiUsers.length) console.log('[getMyNetwork] referred user sample:', JSON.stringify(apiUsers[0]));
           apiUsers.forEach((raw, idx) => {
             const u = { ...(raw?.user || raw?.referred_user || raw?.member || {}), ...raw };
             const email = String(u.email || u.email_address || '').trim().toLowerCase();
-            const mobile = String(u.phone || u.mobile || u.mobile_number || u.mobile_no || '').replace(/\D/g, '').slice(-10);
-            if ((email && seen.has(email)) || (mobile && seen.has(mobile))) return;
+            const mobile = String(u.phone || u.mobile || u.mobile_number || u.mobile_no || u.phone_number || '').replace(/\D/g, '').slice(-10);
+            if ((email && seenEmails.has(email)) || (!email && mobile && seenMobiles.has(mobile))) return;
             const fullName = String(
               u.name || u.full_name || u.fullname || u.user_name || u.username ||
               [u.firstname || u.first_name, u.middlename || u.middle_name, u.lastname || u.last_name].filter(Boolean).join(' ') || ''
@@ -4013,6 +4032,8 @@ export const UserStore = {
               commission: Number(u.commission ?? u.total_commission ?? 0) || 0,
               isCurrentUser: false,
             });
+            if (email) seenEmails.add(email);
+            if (mobile) seenMobiles.add(mobile);
           });
           extra.sort((a, b) => a.name.localeCompare(b.name));
           mergedRows = [...memberRows, ...extra];

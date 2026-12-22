@@ -72,6 +72,7 @@ function MyAdSubscriptionScreen__Inner({ navigation }) {
           <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }}>
             <SubscriptionStatusCard
               isActive={Boolean(sub)}
+              activeLabel="Subscription"
               planName={sub?.plan_name}
               price={sub?.price}
               countLabel={sub ? `${credits} ad credit${credits === 1 ? '' : 's'} remaining` : null}

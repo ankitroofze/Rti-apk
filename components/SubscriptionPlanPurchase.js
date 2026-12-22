@@ -64,6 +64,7 @@ export default function SubscriptionPlanPurchase({
   selectedPlanId,
   onSelectPlan,
   activePlanId,
+  activePlanLabel = 'Currently active',
   statusCard,
   onPay,
  payLabel = 'Pay Now',
@@ -127,6 +128,7 @@ export default function SubscriptionPlanPurchase({
               countLabel={statusCard.countLabel}
               purchasedAt={statusCard.purchasedAt}
               expiresAt={statusCard.expiresAt}
+              activeLabel={statusCard.activeLabel}
               themeImage={statusCard.themeImage || getNativeThemeImage(activeTheme)}
               textColor={statusCard.textColor || activeTheme?.textColor}
             />
@@ -204,7 +206,7 @@ onPress={() => { if (typeof onPay === 'function') onPay(plan); }}
 style={[S.selectPlanBtn, isMobileWeb && { alignSelf: 'stretch', width: 'auto', maxWidth: 'none' }, isSelected && S.selectPlanBtnActive, processingPlanId && processingPlanId !== plan.id && { opacity: 0.5 }]}
                     >
                     <Text style={S.selectPlanBtnText} numberOfLines={1}>
-{isActive ? 'Currently active' : (processingPlanId === plan.id ? 'Processing…' : payLabel)}
+{isActive ? activePlanLabel : (processingPlanId === plan.id ? 'Processing…' : payLabel)}
                       </Text>
                       {!isActive && <Feather name="chevron-right" size={14} color="#b91c1c" />}
                     </TouchableOpacity>

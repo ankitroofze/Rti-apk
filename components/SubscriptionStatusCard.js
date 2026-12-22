@@ -54,6 +54,7 @@ export default function SubscriptionStatusCard({
   expiresAt,
   onBuyPress,
   buyButtonLabel = 'Subscribe',
+  activeLabel = 'Active',
   roles,
   duration,
   credits,
@@ -93,7 +94,7 @@ export default function SubscriptionStatusCard({
             color={isActive ? (showArtwork ? '#ffffff' : C.green) : C.red}
           />
           <Text style={[styles.badgeText, { color: isActive ? (showArtwork ? '#ffffff' : C.green) : C.red }]}>
-            {isActive ? 'Active' : 'No active subscription'}
+            {isActive ? activeLabel : 'No active subscription'}
           </Text>
         </View>
       </View>
