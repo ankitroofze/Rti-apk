@@ -18,6 +18,20 @@ try {
   VideoTrim = null;
 }
 
+let FFmpegKit = null;
+let ReturnCode = null;
+try {
+  // A reliable native fallback when VideoTrim cannot open a camera/gallery URI.
+  // This module is included in the Android production build by app.json.
+  // eslint-disable-next-line global-require
+  const ffmpeg = require('ffmpeg-kit-react-native');
+  FFmpegKit = ffmpeg.FFmpegKit;
+  ReturnCode = ffmpeg.ReturnCode;
+} catch (_) {
+  FFmpegKit = null;
+  ReturnCode = null;
+}
+
 // Maximum size limits (matching backend RTI News server limits)
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;    // 5MB
 export const MAX_VIDEO_SIZE_BYTES = 10 * 1024 * 1024;   // 10MB (NEWS_VIDEO_MAX_MB)
@@ -206,6 +220,73 @@ export const compressImagesBatch = async (uris = [], options = {}) => {
   return results.filter(Boolean);
 };
 
+const compressVideoOnWeb = async (uri, maxBytes) => {
+  if (typeof document === 'undefined' || typeof MediaRecorder === 'undefined') return null;
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.src = uri;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    let recorder = null;
+    let frameId = null;
+    const chunks = [];
+    const cleanup = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    };
+    const fail = () => { cleanup(); resolve(null); };
+
+    video.onloadedmetadata = async () => {
+      try {
+        const duration = Math.max(1, Number(video.duration) || 1);
+        const scale = Math.min(1, 854 / (video.videoWidth || 854), 480 / (video.videoHeight || 480));
+        const width = Math.max(2, Math.floor(((video.videoWidth || 854) * scale) / 2) * 2);
+        const height = Math.max(2, Math.floor(((video.videoHeight || 480) * scale) / 2) * 2);
+        const totalBitrate = Math.max(220000, Math.min(900000, Math.floor((maxBytes * 8 * 0.72) / duration)));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context || !canvas.captureStream) return fail();
+        const canvasStream = canvas.captureStream(24);
+        const sourceStream = video.captureStream?.() || video.mozCaptureStream?.();
+        const outputStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...(sourceStream?.getAudioTracks?.() || []),
+        ]);
+        const mimeType = MediaRecorder.isTypeSupported?.('video/webm;codecs=vp8,opus')
+          ? 'video/webm;codecs=vp8,opus' : 'video/webm';
+        recorder = new MediaRecorder(outputStream, {
+          mimeType,
+          videoBitsPerSecond: Math.max(150000, totalBitrate - 64000),
+          audioBitsPerSecond: 64000,
+        });
+        recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
+        recorder.onerror = fail;
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType });
+          cleanup();
+          if (!blob.size || blob.size > maxBytes) return resolve(null);
+          resolve({ uri: URL.createObjectURL(blob), sizeBytes: blob.size, mimeType });
+        };
+        const draw = () => {
+          if (video.ended || video.paused) return;
+          context.drawImage(video, 0, 0, width, height);
+          frameId = requestAnimationFrame(draw);
+        };
+        recorder.start(1000);
+        await video.play();
+        draw();
+        video.onended = () => { if (recorder?.state === 'recording') recorder.stop(); };
+      } catch (_) { fail(); }
+    };
+    video.onerror = fail;
+  });
+};
+
 // ─── 3. Video Optimization & Verification ────────────────
 /**
  * Inspect and optimize a video before upload.
@@ -246,6 +327,24 @@ export const compressVideo = async (videoAsset, options = {}) => {
       wasCompressed: false,
       message: 'Video is ready for upload.',
     };
+  }
+
+  // Web has no native VideoTrim module. Re-record the selected local video at
+  // a lower resolution/bitrate so browser uploads follow the same 10 MB rule.
+  if (Platform.OS === 'web') {
+    const compressed = await compressVideoOnWeb(uri, maxBytes);
+    if (compressed) {
+      return {
+        ok: true,
+        uri: compressed.uri,
+        sizeBytes: compressed.sizeBytes,
+        sizeMB: `${(compressed.sizeBytes / (1024 * 1024)).toFixed(2)} MB`,
+        isTooLarge: false,
+        wasCompressed: true,
+        mimeType: compressed.mimeType,
+        message: 'Video compressed and ready for upload.',
+      };
+    }
   }
 
   // On Android/iOS, actually re-encode oversized videos instead of rejecting
@@ -290,15 +389,49 @@ export const compressVideo = async (videoAsset, options = {}) => {
         console.warn('[mediaCompressor.compressVideo] Native compression pass failed:', err);
       }
     }
-    return {
-      ok: false,
-      uri: lastUri,
-      sizeBytes: lastBytes,
-      sizeMB: `${(lastBytes / (1024 * 1024)).toFixed(2)} MB`,
-      isTooLarge: true,
-      maxAllowedMB: `${maxMB} MB`,
-      message: `Video could not be compressed below ${maxMB} MB. Please choose a shorter video.`,
-    };
+    // Fall through to FFmpegKit. Some Android gallery providers return a URI
+    // that VideoTrim cannot read, while FFmpegKit can re-encode it normally.
+    if (lastBytes <= maxBytes) {
+      return {
+        ok: true, uri: lastUri, sizeBytes: lastBytes,
+        sizeMB: `${(lastBytes / (1024 * 1024)).toFixed(2)} MB`, isTooLarge: false, wasCompressed: true,
+      };
+    }
+  }
+
+  // Native fallback: always try a compact MP4 before showing a size error.
+  // This covers both VideoTrim failures and builds where that encoder is absent.
+  if (Platform.OS !== 'web' && FFmpegKit) {
+    const input = String(uri).replace(/^file:\/\//i, '');
+    const output = `${String(FileSystem.cacheDirectory || '').replace(/^file:\/\//i, '')}compressed_${Date.now()}.mp4`;
+    const attempts = [
+      ['h264_mediacodec', '650k', '96k', '854:-2'],
+      ['mpeg4', '450k', '80k', '640:-2'],
+    ];
+    for (const [encoder, bitrate, audioBitrate, scale] of attempts) {
+      try {
+        const args = [
+          '-y', '-i', input, '-vf', `scale=${scale}`, '-r', '24',
+          '-c:v', encoder, '-b:v', bitrate, '-maxrate', bitrate, '-bufsize', '1300k',
+          '-c:a', 'aac', '-b:a', audioBitrate, '-movflags', '+faststart', output,
+        ];
+        const session = await FFmpegKit.executeWithArguments(args);
+        const rc = await session.getReturnCode();
+        if (!ReturnCode?.isSuccess?.(rc)) continue;
+        const outputUri = `file://${output}`;
+        const outputBytes = await getFileSize(outputUri);
+        if (!outputBytes) continue;
+        if (outputBytes <= maxBytes) {
+          return {
+            ok: true, uri: outputUri, sizeBytes: outputBytes,
+            sizeMB: `${(outputBytes / (1024 * 1024)).toFixed(2)} MB`, isTooLarge: false, wasCompressed: true,
+            message: 'Video compressed and ready for upload.',
+          };
+        }
+      } catch (err) {
+        console.warn('[mediaCompressor.compressVideo] FFmpeg compression pass failed:', err);
+      }
+    }
   }
 
   if (isTooLarge) {
