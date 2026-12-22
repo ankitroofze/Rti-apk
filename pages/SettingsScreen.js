@@ -108,11 +108,18 @@ function DropdownModal({ visible, title, items, selected, onSelect, onClose, nat
 
 // ── Settings Row Item ─────────────────────────────────────────────────────────
 function SettingsItem({ icon, label, onPress, isToggle, toggleValue, onToggleChange, isDestructive }) {
-  const { isDark } = useTheme();
+  const { isDark, theme } = useTheme();
   const nativeDark = Platform.OS !== 'web' && isDark;
   return (
     <TouchableOpacity
-      style={[s.item, nativeDark && { backgroundColor: '#131c31', borderBottomColor: '#1e293b' }, isDestructive && s.itemDestructive]}
+      style={[
+        s.item,
+        isDestructive && s.itemDestructive,
+        nativeDark && {
+          backgroundColor: isDestructive ? '#2a1722' : theme.card,
+          borderBottomColor: theme.cardBorder,
+        },
+      ]}
       onPress={onPress}
       activeOpacity={isToggle ? 1 : 0.6}
     >
@@ -471,17 +478,17 @@ export default function SettingsScreen({ navigation }) {
       {/* Delete Account — password modal */}
       <Modal visible={deleteModal} transparent animationType="fade" onRequestClose={() => { if (!deleting) setDeleteModal(false); }}>
         <View style={delStyles.overlay}>
-          <View style={delStyles.box}>
+          <View style={[delStyles.box, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
             <Text style={delStyles.title}>Delete Account</Text>
-            <Text style={delStyles.sub}>Enter your current password to confirm.</Text>
-            <View style={[delStyles.inputWrap, !!deleteError && delStyles.inputWrapError]}>
-              <Ionicons name="lock-closed-outline" size={18} color="#888" />
+            <Text style={[delStyles.sub, nativeDark && { color: theme.textSecondary }]}>Enter your current password to confirm.</Text>
+            <View style={[delStyles.inputWrap, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }, !!deleteError && delStyles.inputWrapError]}>
+              <Ionicons name="lock-closed-outline" size={18} color={nativeDark ? theme.textSecondary : '#888'} />
               <TextInput
-                style={delStyles.input}
+                style={[delStyles.input, nativeDark && { color: theme.text }]}
                 value={deletePassword}
                 onChangeText={(v) => { setDeletePassword(v); setDeleteError(''); }}
                 placeholder="Current password"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={nativeDark ? theme.textMuted || '#94a3b8' : '#9ca3af'}
                 secureTextEntry={!showDeletePwd}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -489,13 +496,13 @@ export default function SettingsScreen({ navigation }) {
                 onSubmitEditing={submitDeleteAccount}
               />
               <TouchableOpacity onPress={() => setShowDeletePwd((v) => !v)}>
-                <Ionicons name={showDeletePwd ? 'eye-outline' : 'eye-off-outline'} size={20} color="#888" />
+                <Ionicons name={showDeletePwd ? 'eye-outline' : 'eye-off-outline'} size={20} color={nativeDark ? theme.textSecondary : '#888'} />
               </TouchableOpacity>
             </View>
             {deleteError ? <Text style={delStyles.errorText}>{deleteError}</Text> : null}
             <View style={delStyles.row}>
-              <TouchableOpacity style={[delStyles.btn, delStyles.cancelBtn]} disabled={deleting} onPress={() => setDeleteModal(false)}>
-                <Text style={delStyles.cancelText}>Cancel</Text>
+              <TouchableOpacity style={[delStyles.btn, delStyles.cancelBtn, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder, borderWidth: 1 }]} disabled={deleting} onPress={() => setDeleteModal(false)}>
+                <Text style={[delStyles.cancelText, nativeDark && { color: theme.text }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[delStyles.btn, delStyles.deleteBtn, deleting && { opacity: 0.6 }]} disabled={deleting} onPress={submitDeleteAccount}>
                 {deleting ? <ActivityIndicator color="#fff" /> : <Text style={delStyles.deleteText}>{deleteError && deleteError.startsWith('Internet') ? 'Retry' : 'Delete'}</Text>}
