@@ -608,14 +608,18 @@ function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
 }
 
 // ─── Mobile Bottom Bar ────────────────────────────────────────────────────
-function MobileBottomBar({ activeScreen, handleNavigate }) {
+function MobileBottomBar({ activeScreen, handleNavigate, safeAreaHandled = false }) {
   const insets = useSafeAreaInsets();
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const hc = useMemo(() => getHeaderCopy(language), [language]);
   const { isDark, theme } = useTheme();
   const nativeDark = !IS_WEB && isDark;
-  const bottomPad = IS_WEB ? Math.max(insets.bottom, 4) : Math.max(insets.bottom, 10);
+  // Screens wrapped in a bottom SafeAreaView have already reserved the Android
+  // navigation-bar space. Applying it again makes this menu unnecessarily tall.
+  const bottomPad = safeAreaHandled
+    ? 10
+    : (IS_WEB ? Math.max(insets.bottom, 4) : Math.max(insets.bottom, 10));
   const [currentProfileTier, setCurrentProfileTier] = useState(null);
 
   useEffect(() => {
@@ -716,7 +720,7 @@ function MobileBottomBar({ activeScreen, handleNavigate }) {
 }
 
 // ─── Main Export ──────────────────────────────────────────────────────────
-export default function AppNavbar({ activeScreen, navigation, hideTopHeader = false, hideBottomBar = false }) {
+export default function AppNavbar({ activeScreen, navigation, hideTopHeader = false, hideBottomBar = false, bottomSafeAreaHandled = false }) {
   const { language } = useLanguage();
   const copy = useMemo(() => getSiteCopy(language), [language]);
   const hc = useMemo(() => getHeaderCopy(language), [language]);
@@ -750,7 +754,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
           <MobileTopHeader navigation={navigation} handleNavigate={handleNavigate} handleHomeShortcut={handleHomeShortcut} />
         )}
         {!hideBottomBar && (
-          <MobileBottomBar activeScreen={activeScreen} handleNavigate={handleNavigate} />
+          <MobileBottomBar activeScreen={activeScreen} handleNavigate={handleNavigate} safeAreaHandled={bottomSafeAreaHandled} />
         )}
       </>
     );

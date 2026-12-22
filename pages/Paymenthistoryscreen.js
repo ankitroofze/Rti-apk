@@ -599,7 +599,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
           </ScrollView>
         )}
       </View>
-      <AppNavbar navigation={navigation} activeScreen="PaymentHistory" hideTopHeader={true} />
+      <AppNavbar navigation={navigation} activeScreen="PaymentHistory" hideTopHeader={true} bottomSafeAreaHandled />
       <InvoiceViewerModal
         visible={!!invoiceView}
         html={invoiceView?.html}

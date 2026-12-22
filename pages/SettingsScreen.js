@@ -523,7 +523,7 @@ export default function SettingsScreen({ navigation }) {
        selected={locTaluka}   onSelect={handleTalukaChange}    onClose={() => setTalukaModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={villageModal}  title="Select Village"  items={villageList}
         selected={locVillage}  onSelect={setLocVillage}         onClose={() => setVillageModal(false)} nativeDark={nativeDark} theme={theme} />
-      <AppNavbar navigation={navigation} activeScreen="Settings" hideTopHeader={true} />
+      <AppNavbar navigation={navigation} activeScreen="Settings" hideTopHeader={true} bottomSafeAreaHandled />
     </View>
     </SafeAreaView>
   );
