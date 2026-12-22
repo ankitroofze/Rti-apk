@@ -29,7 +29,10 @@ export async function applySystemBars(backgroundColor = BRAND_BAR_COLOR) {
 
 export default function SystemBars() {
   const { isDark, theme } = useTheme();
-  const backgroundColor = isDark ? theme.navBg : BRAND_BAR_COLOR;
+  // Android ke back/home/recent buttons wala area bottom app menu se same
+  // surface par rahe; darker navBg ki wajah se Settings/Payment me alag strip
+  // dikh rahi thi.
+  const backgroundColor = isDark ? theme.card : BRAND_BAR_COLOR;
   useEffect(() => {
     applySystemBars(backgroundColor);
     // App resumed hone par Android navigation area ko active theme se dobara match karo.
