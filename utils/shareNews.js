@@ -375,7 +375,7 @@ async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, cap
   throw new Error('Could not add the RTI logo and frame to this image. Please try sharing again.');
 }
 
-async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, captureImage, message, link }) {
+async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, captureImage, message, link, target = '' }) {
   const prepared = await prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage });
   const local = prepared.uri;
   const type = mimeForKind(kind, local);
@@ -385,7 +385,12 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
     const RNShare = RNS?.default || RNS;
     if (RNShare?.open) {
       try {
-      const res = await RNShare.open({ url: fileUrl, type, message, title: 'Share', failOnCancel: false });
+      // WhatsApp's dedicated API keeps the text as the media caption. The
+      // generic chooser can split its text and file into separate messages.
+      const useWhatsApp = target === 'whatsapp' && RNShare?.shareSingle && RNShare?.Social?.WHATSAPP;
+      const res = useWhatsApp
+        ? await RNShare.shareSingle({ social: RNShare.Social.WHATSAPP, url: fileUrl, type, message, failOnCancel: false })
+        : await RNShare.open({ url: fileUrl, type, message, title: 'Share', failOnCancel: false });
       if (res && res.success === false) return { shared: false, mode: 'cancelled' };   // user ne share sheet band ki
       // iOS WhatsApp message ko ignore karta hai — link clipboard me bhi rakh do
       const needsPaste = Platform.OS === 'ios' ? await copyToClipboard(message) : false;
@@ -424,11 +429,12 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
  *   frame?: object|null,        // frameOptsFromStory(story)   (image: frame)
  *   getNativeImageFile?: () => Promise<string|null>,   // native image: view-shot se bani local file
  *   confirm?: () => Promise<boolean>,                  // web: "Share" tap popup
+ *   target?: 'whatsapp',                                // native: retain media caption in WhatsApp
  * }} p
  * @returns {Promise<{shared:boolean, mode:string, link:string, code:string, needsPaste?:boolean}>}
  *   mode: 'media+link' | 'media+copied' | 'media' | 'link' | 'cancelled'
  */
-export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, captureImage, confirm }) {
+export async function shareNewsPackage({ story, postLink, language, kind = 'none', mediaUrl = '', opts = {}, frame = null, getNativeImageFile, captureImage, confirm, target = '' }) {
   const storyVideo = mediaValue(story?.video_url || story?.videoUrl || story?.video || story?.media_url || story?.media);
   const hasUsableLink = Boolean(getPublicNewsUrl(story) || String(postLink || '').trim());
   const shareStory = !hasUsableLink || (kind === 'video' && !mediaUrl && !storyVideo)
@@ -467,7 +473,7 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
         const r = await shareWebPackage({ story: shareStory, kind, mediaUrl: shareMediaUrl, opts: exportOpts, frame: selectedFrame, message, link, confirm });
         if (r.handled) return { ...r, link, code, mode: r.mode || (r.shared ? 'media+link' : 'cancelled') };
       } else {
-        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, captureImage, message, link });
+        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, captureImage, message, link, target });
         return { ...r, link, code };
       }
     } catch (error) {

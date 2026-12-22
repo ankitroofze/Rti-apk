@@ -75,6 +75,13 @@ const withTimeout = (promise, ms = 7000, fallback = null) =>
     new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
   ]);
 
+// The same news can arrive from the cached profile and `/my-news` with a
+// different ID field name after an edit. Treat those aliases as one post.
+const postIdentity = (item) => {
+  const id = item?.id ?? item?._id ?? item?.news_id ?? item?.newsId;
+  return id === undefined || id === null || String(id).trim() === '' ? '' : String(id);
+};
+
 // ── Web-only inline styles ─────────────────────────────────────────────────────
 const WEB_COL = 935;
 // ✅ Backend jab plan ka naam match nahi kar paata to 'Subscription Plan' placeholder aata hai —
@@ -556,7 +563,7 @@ function ProfileScreenInner({ navigation, route }) {
       const seenIds = new Set();
       const postTs = (item) => Date.parse(item?.createdAt || item?.created_at || item?.date || '') || 0;
       const merged = allPosts.filter((item) => {
-        const key = item?.id ? String(item.id) : null;
+        const key = postIdentity(item);
         if (!key) return true;
         if (removedPostIds.current.has(key)) return false;
         if (seenIds.has(key)) return false;

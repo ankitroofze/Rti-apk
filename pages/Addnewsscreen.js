@@ -944,14 +944,21 @@ const admin = user.role === 'admin';
   };
 
   // Camera modal se aaya hua photo/video form me daalo. true => modal band karo.
-  const handleCaptured = ({ type, uri, durationMs }) => {
+  const handleCaptured = async ({ type, uri, durationMs }) => {
     if (!uri) return false;
     if (type === 'video') {
       if (!validateVideoDuration(durationMs)) return false;
+      // Camera recordings and the camera modal's gallery shortcut also use
+      // this callback, so keep their upload size consistent with pickVideo.
+      const vComp = await compressVideo(uri);
+      if (!vComp.ok) {
+        showToast(vComp.message || VIDEO_TOO_LARGE_MSG, 'error');
+        return false;
+      }
       setImages([]);
       setAttachment(null);
       setMediaType('Video');
-      setVideo(uri);
+      setVideo(vComp.uri || uri);
       setAudioMix(null);
       setTimeout(() => setAudioEditorVisible(true), 350); // ✅ web par bhi music/voice editor
     } else {

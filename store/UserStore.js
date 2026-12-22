@@ -1403,7 +1403,9 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
   }
 
   return {
-    id: apiItem.id ?? apiItem._id,
+    // `/my-news` and update responses may use `news_id` / `newsId` instead
+    // of `id`; preserve one canonical ID so UI lists do not render it twice.
+    id: apiItem.id ?? apiItem._id ?? apiItem.news_id ?? apiItem.newsId,
     type: Number(apiItem.type) === 2 ? 2 : 1, // 1 = News, 2 = Feed (Reel); purani posts = 1
     status: apiItem.status,
     is_expired: apiItem.is_expired,

@@ -88,11 +88,11 @@ export function SocialShareModal({
   });
 
   // Dedicated button: Video / image (frame + music ke saath) + news link ek saath
-  const handleMediaShare = async () => {
+  const handleMediaShare = async (target = '') => {
     if (mediaBusy || !onShareMedia) return;
     setMediaBusy(true);
     try {
-      await onShareMedia({ captureImage });
+      await onShareMedia({ captureImage, target });
       // Keep the share choices visible while the video is being prepared and
       // until the system/browser share UI has returned.
       onClose?.();
@@ -107,7 +107,7 @@ export function SocialShareModal({
     // Platform deep links only carry text and silently drop the media. For a
     // media post, send the branded file through the system chooser instead.
     if (mediaKind && onShareMedia && action !== handleCopyLink) {
-      await handleMediaShare();
+      await handleMediaShare(action === handleWhatsApp ? 'whatsapp' : '');
       return;
     }
     try {

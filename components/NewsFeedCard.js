@@ -1478,7 +1478,7 @@ const handleLike = async () => {
   // Share the full source video/image with the public frontend news link.
   const shareMediaKind = hasShareVideo ? 'video' : hasShareImage ? 'image' : '';
 
-  const handleShareMediaPackage = async ({ captureImage } = {}) => {
+  const handleShareMediaPackage = async ({ captureImage, target = '' } = {}) => {
     try {
       const kind = hasShareVideo ? 'video' : hasShareImage ? 'image' : 'none';
       const mediaUrl = hasShareVideo ? effectiveVideoUri : hasShareImage ? effectiveImageUri : '';
@@ -1492,6 +1492,7 @@ const handleLike = async () => {
         opts: {},
         frame: null,
         captureImage,
+        target,
         // WEB: browser share ko taaza tap chahiye — file ready hone ke baad popup ke "Share" button se
         confirm: () => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);

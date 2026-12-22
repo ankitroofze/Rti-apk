@@ -892,7 +892,7 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
     image: selectedShareMedia.video ? selectedShareItem.image : selectedShareMedia.image,
   } : null);
 
-  const handleShareMediaPackage = async () => {
+  const handleShareMediaPackage = async ({ target = '' } = {}) => {
     if (!selectedShareItem) return;
     try {
       const item = selectedShareItem;
@@ -909,6 +909,7 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         mediaUrl,
         opts: {},
         frame: null,
+        target,
         confirm: kind === 'video' && Platform.OS === 'web' ? () => new Promise((resolve) => {
           // Video rendering takes time, so browser user activation expires. Ask
           // for a fresh tap after rendering before navigator.share({ files }).
