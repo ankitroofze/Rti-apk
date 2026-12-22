@@ -47,9 +47,10 @@ import NewsFrameOverlay from '../components/NewsFrameOverlay';
 import { MediaLogo } from '../components/MediaBrandOverlay';
 import NewsCameraModal from '../components/NewsCameraModal';
 import { downloadMedia } from '../utils/downloadMedia';
-import { compressImage, compressVideo } from '../utils/mediaCompressor';
+import { compressImage } from '../utils/mediaCompressor';
 import VideoAudioEditorModal from '../components/VideoAudioEditorModal';
 import VideoCompressionOverlay from '../components/VideoCompressionOverlay';
+import useVideoCompression from '../components/useVideoCompression';
 import NewsLimitModal from '../components/NewsLimitModal';
 import WebRichEditor from '../components/WebRichEditor';
 import { useToast, useBusy } from '../components/ui/ToastProvider';
@@ -465,7 +466,7 @@ export default function AddNewsScreen({ navigation, route }) {
   const [audioEditorVisible, setAudioEditorVisible] = useState(false);
   const [audioMix, setAudioMix] = useState(null); // { music, musicId, musicUrl, musicVolume, voiceUri, muteOriginal }
   const [downloadingVideo, setDownloadingVideo] = useState(false);
-  const [compressingVideo, setCompressingVideo] = useState(false);
+  const { compress: compressSelectedVideo, overlayProps: videoCompressionOverlayProps } = useVideoCompression();
   const [videoBoxW, setVideoBoxW] = useState(0);
 
   const handleDownloadVideo = async () => {
@@ -855,9 +856,7 @@ const admin = user.role === 'admin';
           return;
         }
 
-        setCompressingVideo(true);
-        let vComp;
-        try { vComp = await compressVideo(asset); } finally { setCompressingVideo(false); }
+        const vComp = await compressSelectedVideo(asset);
         if (!vComp.ok) {
           showToast(vComp.message || VIDEO_TOO_LARGE_MSG, 'error');
           return;
@@ -897,9 +896,7 @@ const admin = user.role === 'admin';
       if (!nativeResult.canceled && nativeResult.assets?.[0]) {
         const asset = nativeResult.assets[0];
 
-        setCompressingVideo(true);
-        let vComp;
-        try { vComp = await compressVideo(asset); } finally { setCompressingVideo(false); }
+        const vComp = await compressSelectedVideo(asset);
         if (!vComp.ok) {
           showToast(vComp.message || VIDEO_TOO_LARGE_MSG, 'error');
           return;
@@ -956,9 +953,7 @@ const admin = user.role === 'admin';
       if (!validateVideoDuration(durationMs)) return false;
       // Camera recordings and the camera modal's gallery shortcut also use
       // this callback, so keep their upload size consistent with pickVideo.
-      setCompressingVideo(true);
-      let vComp;
-      try { vComp = await compressVideo(uri); } finally { setCompressingVideo(false); }
+      const vComp = await compressSelectedVideo(uri);
       if (!vComp.ok) {
         showToast(vComp.message || VIDEO_TOO_LARGE_MSG, 'error');
         return false;
@@ -1771,7 +1766,7 @@ console.log("Platform:", Platform.OS);
         onBuy={handleBuyRoleSubscription}
         onCancel={closeLimitModal}
       />
-      <VideoCompressionOverlay visible={compressingVideo} />
+      <VideoCompressionOverlay {...videoCompressionOverlayProps} />
      </View>
     </View>
   );

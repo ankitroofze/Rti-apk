@@ -22,6 +22,7 @@ import AppNavbar from '../components/AppNavbar';
 import NewsCameraModal from '../components/NewsCameraModal';
 import VideoAudioEditorModal from '../components/VideoAudioEditorModal';
 import VideoCompressionOverlay from '../components/VideoCompressionOverlay';
+import useVideoCompression from '../components/useVideoCompression';
 import NewsLimitModal from '../components/NewsLimitModal';
 import ProfileAvatar from '../components/ProfileAvatar';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -36,7 +37,7 @@ import { safePause, safePlay, safeSetMuted } from '../utils/videoPlayerSafe';
 import { useGlobalMuted, getGlobalMuted, setGlobalMuted } from '../utils/Globalmutestore';
 import { getResponsiveWindowWidth, isMobileWebDevice } from '../utils/webDevice';
 import { getAdRedirectMeta, openAdRedirect } from '../utils/adRedirect';
-import { compressImage, compressVideo } from '../utils/mediaCompressor';
+import { compressImage } from '../utils/mediaCompressor';
 import { getEngagement, publishEngagement, subscribeEngagement } from '../utils/newsEngagementStore';
 import useLiveRefresh from '../utils/useLiveRefresh';
 import { useAuth } from '../contexts/AuthContext';
@@ -1161,7 +1162,7 @@ function UploadModal({ visible, onClose, onPost }) {
   const [mediaUri, setMediaUri] = useState('');
   const [mediaType, setMediaType] = useState('Video');
   const [picking, setPicking] = useState(false);
-  const [compressingVideo, setCompressingVideo] = useState(false);
+  const { compress: compressSelectedVideo, overlayProps: videoCompressionOverlayProps } = useVideoCompression();
   // Camera + Music/Voice editor (Add News jaisa)
   const [cameraVisible, setCameraVisible] = useState(false);
   const [cameraMode, setCameraMode] = useState('video');
@@ -1227,9 +1228,7 @@ function UploadModal({ visible, onClose, onPost }) {
         const isVideo = String(asset.mimeType || asset.type || '').toLowerCase().startsWith('video');
         let uploadUri = asset.uri;
         if (isVideo) {
-          setCompressingVideo(true);
-          let vComp;
-          try { vComp = await compressVideo(asset); } finally { setCompressingVideo(false); }
+          const vComp = await compressSelectedVideo(asset);
           if (!vComp.ok) {
             showToast(vComp.message || 'Video could not be compressed for upload.', 'warning');
             return;
@@ -1265,9 +1264,7 @@ function UploadModal({ visible, onClose, onPost }) {
         setMediaType('Image');
         setMediaUri(comp?.uri || asset.uri);
       } else {
-        setCompressingVideo(true);
-        let vComp;
-        try { vComp = await compressVideo(asset); } finally { setCompressingVideo(false); }
+        const vComp = await compressSelectedVideo(asset);
         if (!vComp.ok) {
           showToast(vComp.message || 'Video could not be compressed for upload.', 'warning');
           return;
@@ -1318,7 +1315,7 @@ function UploadModal({ visible, onClose, onPost }) {
           onClose={() => setCameraVisible(false)}
           onCapture={handleCaptured}
         />
-        <VideoCompressionOverlay visible={compressingVideo} />
+        <VideoCompressionOverlay {...videoCompressionOverlayProps} />
         <View style={styles.uploadSheet}>
           <View style={styles.sheetHandle} />
           <Text style={styles.sheetTitle}>📰 New Post</Text>

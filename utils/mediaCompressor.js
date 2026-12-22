@@ -220,7 +220,7 @@ export const compressImagesBatch = async (uris = [], options = {}) => {
   return results.filter(Boolean);
 };
 
-const compressVideoOnWeb = async (uri, maxBytes) => {
+const compressVideoOnWeb = async (uri, maxBytes, onProgress) => {
   if (typeof document === 'undefined' || typeof MediaRecorder === 'undefined') return null;
   return new Promise((resolve) => {
     const video = document.createElement('video');
@@ -242,6 +242,7 @@ const compressVideoOnWeb = async (uri, maxBytes) => {
     video.onloadedmetadata = async () => {
       try {
         const duration = Math.max(1, Number(video.duration) || 1);
+        onProgress?.(3);
         // Browser encoding happens on-device. A compact 360p/15fps target is
         // much lighter on mobile browsers while remaining suitable for feeds.
         const scale = Math.min(1, 640 / (video.videoWidth || 640), 360 / (video.videoHeight || 360));
@@ -277,6 +278,7 @@ const compressVideoOnWeb = async (uri, maxBytes) => {
         const draw = () => {
           if (video.ended || video.paused) return;
           context.drawImage(video, 0, 0, width, height);
+          onProgress?.(Math.min(96, Math.max(3, Math.round((video.currentTime / duration) * 96))));
           frameId = requestAnimationFrame(draw);
         };
         recorder.start(1000);
@@ -300,6 +302,7 @@ const compressVideoOnWeb = async (uri, maxBytes) => {
  */
 export const compressVideo = async (videoAsset, options = {}) => {
   const maxBytes = options.maxSizeBytes || MAX_VIDEO_SIZE_BYTES;
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
   const maxMB = (maxBytes / (1024 * 1024)).toFixed(0);
 
   const uri = typeof videoAsset === 'string'
@@ -307,6 +310,7 @@ export const compressVideo = async (videoAsset, options = {}) => {
     : (videoAsset?.uri || videoAsset?.localUri || '');
 
   if (!uri) return { ok: false, message: 'Invalid video URI' };
+  onProgress?.(1);
 
   let sizeBytes = 0;
   if (typeof videoAsset === 'object' && (videoAsset.fileSize || videoAsset.size)) {
@@ -320,6 +324,7 @@ export const compressVideo = async (videoAsset, options = {}) => {
 
   // Small videos should retain their original quality and upload immediately.
   if (!isTooLarge) {
+    onProgress?.(100);
     return {
       ok: true,
       uri,
@@ -334,8 +339,9 @@ export const compressVideo = async (videoAsset, options = {}) => {
   // Web has no native VideoTrim module. Re-record the selected local video at
   // a lower resolution/bitrate so browser uploads follow the same 10 MB rule.
   if (Platform.OS === 'web') {
-    const compressed = await compressVideoOnWeb(uri, maxBytes);
+    const compressed = await compressVideoOnWeb(uri, maxBytes, onProgress);
     if (compressed) {
+      onProgress?.(100);
       return {
         ok: true,
         uri: compressed.uri,
@@ -360,6 +366,11 @@ export const compressVideo = async (videoAsset, options = {}) => {
     ];
     let lastUri = uri;
     let lastBytes = sizeBytes;
+    let estimatedProgress = 3;
+    const progressTimer = setInterval(() => {
+      estimatedProgress = Math.min(92, estimatedProgress + Math.max(1, Math.ceil((92 - estimatedProgress) * 0.13)));
+      onProgress?.(estimatedProgress);
+    }, 650);
     for (const pass of passes) {
       try {
         const result = await VideoTrim.compress(lastUri, {
@@ -376,6 +387,8 @@ export const compressVideo = async (videoAsset, options = {}) => {
         lastUri = outputUri.startsWith('file://') ? outputUri : `file://${outputUri}`;
         lastBytes = outputBytes;
         if (outputBytes <= maxBytes) {
+          clearInterval(progressTimer);
+          onProgress?.(100);
           return {
             ok: true,
             uri: lastUri,
@@ -390,6 +403,7 @@ export const compressVideo = async (videoAsset, options = {}) => {
         console.warn('[mediaCompressor.compressVideo] Native compression pass failed:', err);
       }
     }
+    clearInterval(progressTimer);
     // Fall through to FFmpegKit. Some Android gallery providers return a URI
     // that VideoTrim cannot read, while FFmpegKit can re-encode it normally.
     if (lastBytes <= maxBytes) {
@@ -423,6 +437,7 @@ export const compressVideo = async (videoAsset, options = {}) => {
         const outputBytes = await getFileSize(outputUri);
         if (!outputBytes) continue;
         if (outputBytes <= maxBytes) {
+          onProgress?.(100);
           return {
             ok: true, uri: outputUri, sizeBytes: outputBytes,
             sizeMB: `${(outputBytes / (1024 * 1024)).toFixed(2)} MB`, isTooLarge: false, wasCompressed: true,
