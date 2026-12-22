@@ -7007,7 +7007,8 @@ export const UserStore = {
       try {
         const myFollowing = Array.isArray(currentUser.following) ? currentUser.following : [];
         if (targetEmail && !myFollowing.includes(targetEmail)) {
-          await UserStore.updateUser(currentEmail, { following: [...myFollowing, targetEmail] });
+          // UI/API response ko storage write ke liye wait na karna pade.
+          UserStore.updateUser(currentEmail, { following: [...myFollowing, targetEmail] }).catch(() => {});
         }
       } catch { /* best-effort cache sync */ }
 
@@ -7088,7 +7089,8 @@ export const UserStore = {
 
       try {
         const myFollowing = Array.isArray(currentUser.following) ? currentUser.following : [];
-        await UserStore.updateUser(currentEmail, { following: myFollowing.filter((e) => e !== targetEmail) });
+        // UI/API response ko storage write ke liye wait na karna pade.
+        UserStore.updateUser(currentEmail, { following: myFollowing.filter((e) => e !== targetEmail) }).catch(() => {});
       } catch { /* cache sync best-effort */ }
 
       _broadcastFollowChange(targetEmail, targetId, false);

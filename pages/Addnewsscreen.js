@@ -727,10 +727,6 @@ const admin = user.role === 'admin';
   const validateVideoDuration = (durationMs) => {
     const safeDuration = Number(durationMs || 0);
     if (!safeDuration) return true;
-    if (safeDuration < 15000) {
-      showToast('Video must be at least 15 seconds.', 'error');
-      return false;
-    }
     if (safeDuration > 30 * 60 * 1000) {
       showToast('Video must be 30 minutes or less.', 'error');
       return false;
@@ -1023,6 +1019,11 @@ const admin = user.role === 'admin';
       setSaving(false);
       return;
     }
+    // Credit lookup storage-bound hai; upload start hone se pehle serial wait
+    // karne ke bajay isse request ke parallel chalne do.
+    const creditsBeforePromise = isAdmin
+      ? Promise.resolve(null)
+      : UserStore.getRoleCreditsRemaining();
 
     // ✅ Free limit ab sirf backend enforce karta hai (POST /news => 403 NEWS_LIMIT_REACHED).
     // Yahan koi local pre-check nahi — edit (PUT /update-news/{id}) par koi limit hai hi nahi.
@@ -1087,8 +1088,6 @@ console.log("Platform:", Platform.OS);
     };
 
     // ✅ FIX: post/edit se pehle ke bache credits yaad rakho — success par exactly 1 minus karne ke liye
-    const creditsBefore = isAdmin ? null : await UserStore.getRoleCreditsRemaining();
-
     const apiResult = isEditMode
       ? await AuthAPI.updateNews(editItem.id, apiPayload)
       : await AuthAPI.createNews(apiPayload);
@@ -1122,7 +1121,7 @@ console.log("Platform:", Platform.OS);
     // ✅ FIX: subscriber ke credits ADD aur EDIT dono par 1 minus (30 -> 29). Admin ke credits nahi ghatte.
     // Backend ka number kam aaye to wahi lete hain, warna local creditsBefore - 1 (30 ka 30 nahi rahega).
     if (!isAdmin) {
-      await UserStore.consumeRoleCredit(creditsBefore, apiResult.remainingCredits);
+      creditsBeforePromise.then((creditsBefore) => UserStore.consumeRoleCredit(creditsBefore, apiResult.remainingCredits)).catch(() => {});
     }
 
     // ✅ EDIT MODE ends here — backend already has the updated record,
@@ -1139,7 +1138,8 @@ console.log("Platform:", Platform.OS);
     // feed hamesha server (GET /news) se hi data lega.
     setSaving(false);
 
-    await AsyncStorage.removeItem(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`);
+    // Draft cleanup success UI/navigation ko block na kare.
+    AsyncStorage.removeItem(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`).catch(() => {});
 
     showToast(
       postType === 2
@@ -1299,7 +1299,7 @@ console.log("Platform:", Platform.OS);
 
   const videoUploadBlock = mediaType === 'Video' ? (
     <View style={T.mediaBlock}>
-      <Text style={T.subLabel}>Upload one video (15 seconds to 30 minutes). Large videos are compressed before upload.</Text>
+      <Text style={T.subLabel}>Upload one video (up to 30 minutes). Large videos are compressed before upload.</Text>
       {video ? (
         <View
           style={[T.videoPreviewWrap, useFrame && frameTemplate ? { backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' } : null]}

@@ -11,13 +11,13 @@ export default function VideoCompressionOverlay({ visible, progress = 0, errorMe
       <View style={styles.backdrop} pointerEvents="auto">
         <View style={styles.card}>
           {failed ? <Text style={styles.failIcon}>!</Text> : <ActivityIndicator size="large" color="#f97316" />}
-          <Text style={styles.title}>{failed ? 'Video compression failed' : `Compressing video: ${safeProgress}%`}</Text>
+          <Text style={styles.title}>{failed ? 'Video upload failed' : `Uploading video: ${safeProgress}%`}</Text>
           {failed ? (
             <Text style={styles.errorText}>{errorMessage}</Text>
           ) : (
             <>
               <View style={styles.track}><View style={[styles.fill, { width: `${safeProgress}%` }]} /></View>
-              <Text style={styles.subtitle}>{safeProgress >= 96 ? 'Finalizing compressed video…' : `${safeProgress}% complete • ${100 - safeProgress}% remaining`}</Text>
+              <Text style={styles.subtitle}>{safeProgress >= 96 ? 'Finalizing upload…' : `${safeProgress}% uploaded • ${100 - safeProgress}% remaining`}</Text>
             </>
           )}
         </View>

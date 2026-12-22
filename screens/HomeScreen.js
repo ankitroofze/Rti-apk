@@ -1050,7 +1050,9 @@ export default function HomeScreen({ navigation, route }) {
       const summary = await UserStore.getNewsFeedSummary({
         feedType: 'all',
         type: 1,
-        perPage: 10,
+        // First paint ke liye compact page: cards jaldi render honge; baaki
+        // items infinite-scroll se aa jayenge.
+        perPage: 8,
         ...(cursor ? { cursor } : {}),
       });
 

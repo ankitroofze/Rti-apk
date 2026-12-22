@@ -304,6 +304,11 @@ export const compressVideo = async (videoAsset, options = {}) => {
   const maxBytes = options.maxSizeBytes || MAX_VIDEO_SIZE_BYTES;
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
   const maxMB = (maxBytes / (1024 * 1024)).toFixed(0);
+  // Expo picker duration milliseconds mein deta hai. Target bitrate ko duration
+  // ke hisaab se choose karne se long videos ko baar-baar full re-encode nahi
+  // karna padta.
+  const rawDuration = Number(options.durationMs || videoAsset?.duration || 0);
+  const durationSeconds = rawDuration > 1000 ? rawDuration / 1000 : rawDuration;
 
   const uri = typeof videoAsset === 'string'
     ? videoAsset
@@ -360,10 +365,26 @@ export const compressVideo = async (videoAsset, options = {}) => {
   // wait through several full video passes. Two targeted profiles reach the
   // 10 MB limit faster while still retaining audio and full duration.
   if (Platform.OS !== 'web' && VideoTrim?.compress) {
-    const passes = [
-      { bitrate: 500000, width: 640, quality: 'low' },
-      { bitrate: 320000, width: 480, quality: 'low' },
-    ];
+    // Fixed 500k -> 320k passes long videos ko 10 MB tak nahi la pate the,
+    // aur har pass poore video ko dobara encode karta tha. Ek duration-aware
+    // pass use karo, jisse long upload ka wait aadha ya usse bhi kam ho.
+    const targetTotalBitrate = durationSeconds > 0
+      ? Math.floor((maxBytes * 8 * 0.82) / durationSeconds)
+      : 320000;
+    // VideoTrim source audio ko re-encode nahi karta on every Android device,
+    // so original audio (often ~128 kbps) ke liye budget reserve zaroori hai.
+    // Varna 3-minute video ka video track chhota hone par bhi final file 10 MB
+    // se upar reh jati hai.
+    const audioBitrate = 128000;
+    const targetVideoBitrate = durationSeconds > 0
+      ? Math.max(48000, targetTotalBitrate - audioBitrate)
+      : 270000;
+    const longVideo = durationSeconds > 600;
+    const passes = [{
+      bitrate: targetVideoBitrate,
+      width: longVideo ? 360 : 480,
+      quality: 'low',
+    }];
     let lastUri = uri;
     let lastBytes = sizeBytes;
     let estimatedProgress = 3;
@@ -378,7 +399,7 @@ export const compressVideo = async (videoAsset, options = {}) => {
         const result = await VideoTrim.compress(lastUri, {
           ...pass,
           height: -1,
-          frameRate: 30,
+          frameRate: longVideo ? 15 : 24,
           outputExt: 'mp4',
           removeAudio: false,
         });
@@ -421,10 +442,19 @@ export const compressVideo = async (videoAsset, options = {}) => {
   if (Platform.OS !== 'web' && FFmpegKit) {
     const input = String(uri).replace(/^file:\/\//i, '');
     const output = `${String(FileSystem.cacheDirectory || '').replace(/^file:\/\//i, '')}compressed_${Date.now()}.mp4`;
-    const attempts = [
-      ['h264_mediacodec', '650k', '96k', '854:-2'],
-      ['mpeg4', '450k', '80k', '640:-2'],
+    const targetTotalBitrate = durationSeconds > 0
+      ? Math.floor((maxBytes * 8 * 0.82) / durationSeconds)
+      : 320000;
+    const audioBitrate = durationSeconds > 600 ? 32000 : 48000;
+    const videoBitrate = Math.max(48000, targetTotalBitrate - audioBitrate);
+    const primaryAttempt = [
+      'h264_mediacodec',
+      `${Math.floor(videoBitrate / 1000)}k`,
+      `${Math.floor(audioBitrate / 1000)}k`,
+      durationSeconds > 600 ? '360:-2' : '480:-2',
     ];
+    // Software fallback sirf hardware encoder unavailable hone par chalega.
+    const attempts = [primaryAttempt, ['mpeg4', ...primaryAttempt.slice(1)]];
     for (const [encoder, bitrate, audioBitrate, scale] of attempts) {
       try {
         const args = [
