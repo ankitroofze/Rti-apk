@@ -368,9 +368,11 @@ export const compressVideo = async (videoAsset, options = {}) => {
     let lastBytes = sizeBytes;
     let estimatedProgress = 3;
     const progressTimer = setInterval(() => {
-      estimatedProgress = Math.min(92, estimatedProgress + Math.max(1, Math.ceil((92 - estimatedProgress) * 0.13)));
+      // Native encoder percentage JS me expose nahi karta. Isliye 1%-by-1%
+      // visual progress rakho, taaki user ko jumpy 15% -> 100% na dikhe.
+      estimatedProgress = Math.min(92, estimatedProgress + 1);
       onProgress?.(estimatedProgress);
-    }, 650);
+    }, 280);
     for (const pass of passes) {
       try {
         const result = await VideoTrim.compress(lastUri, {
