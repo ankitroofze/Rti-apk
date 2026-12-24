@@ -53,6 +53,12 @@ app-example
 /apk-build.log
 /debug.log
 
+# Local preview artifacts are not build inputs.
+/rti-news-preview.apk
+/phone-screen.png
+/.tmp-web-register-test.js
+/demo-media/
+
 .vercel
 
 .vercel

@@ -175,13 +175,13 @@ const doBuy = useCallback(async (plan) => {
       if (idx >= 0) return idx;
     }
     // Default fallback: pehla plan (index 0) ya ads red theme (index 1)
-    return plans.length > 0 ? 0 : 1;
+    return -1;
   }, [adSub, currentCredits, plans]);
 
   const activePlanTheme = activePlanIndex >= 0 ? getCardTheme(activePlanIndex) : null;
   const activePlanId = (activePlanIndex >= 0 && plans[activePlanIndex])
     ? plans[activePlanIndex].id
-    : (adSub?.plan_id ? String(adSub.plan_id) : undefined);
+    : undefined;
 
   if (redirectingToSidebar) return null;
 

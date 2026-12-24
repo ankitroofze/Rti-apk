@@ -17,7 +17,7 @@ import { loadShareLogo, drawShareLogo } from './shareLogo';
 import { FRAME_DATA_URIS } from '../constants/frameBase64';
 import { mergeAudioOnDevice, getLastMergeError } from './mergeAudioOnDevice';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from './webMediaStore';
-import { burnBrandOnVideoNative, getLastBurnError, isNativeBurnAvailable } from './videoOverlayNative';
+import { burnBrandOnVideoNative, createMutedVideoCopy, getLastBurnError, isNativeBurnAvailable } from './videoOverlayNative';
 
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(Number(n)) ? Number(n) : 0.6));
 const squash = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -929,7 +929,7 @@ export async function composeFramedImageAsVideoWeb(imageSrc, { frame, musicUrl =
  * @param {{musicUrl?:string, voiceUri?:string|null, musicVolume?:number, muteOriginal?:boolean, frame?:{templateId?:string,title?:string,description?:string}|null}} opts
  */
 export async function getVideoWithMusic(videoUri, opts = {}) {
-  const { musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, frame = null, forceBrand = false } = opts || {};
+  const { musicUrl = '', voiceUri = null, musicVolume = 0.6, muteOriginal = false, frame = null, forceBrand = false, allowUnbrandedFallback = false } = opts || {};
   const base = { uri: videoUri, merged: false, ext: null, error: null, owned: false, blob: null };
   if (!videoUri) return { ...base, error: 'Video missing.' };
   if (!hasMusic(musicUrl) && !voiceUri && !frame && !forceBrand) return base;
@@ -948,15 +948,26 @@ export async function getVideoWithMusic(videoUri, opts = {}) {
     // UI frame share ki hui file me nahi aata; native final MP4 par frame,
     // RTI logo aur watermark burn karo.
     let nativeSource = videoUri;
+    let originalFallback = false;
     if (frame || forceBrand) {
-      if (!isNativeBurnAvailable()) {
-        return { ...base, error: 'Video frame export needs the native FFmpeg engine.' };
+      const branded = isNativeBurnAvailable()
+        ? await burnBrandOnVideoNative(videoUri, frame, { muteOriginal: Boolean(muteOriginal && !music && !voiceUri) })
+        : null;
+      if (!branded?.uri) {
+        if (!allowUnbrandedFallback) {
+          return { ...base, error: getLastBurnError() || 'Could not add frame and watermark to the video.' };
+        }
+        if (muteOriginal && !music && !voiceUri) {
+          const muted = await createMutedVideoCopy(videoUri);
+          if (!muted) return { ...base, error: 'Could not prepare the muted video for sharing.' };
+          nativeSource = muted;
+        }
+        originalFallback = true;
+      } else {
+        nativeSource = branded.uri;
       }
-      const branded = await burnBrandOnVideoNative(videoUri, frame, { muteOriginal: Boolean(muteOriginal && !music && !voiceUri) });
-      if (!branded?.uri) return { ...base, error: getLastBurnError() || 'Could not add frame and watermark to the video.' };
-      nativeSource = branded.uri;
     }
-    if (!music && !voiceUri) return { ...base, uri: nativeSource, merged: nativeSource !== videoUri, ext: 'mp4', owned: nativeSource !== videoUri };
+    if (!music && !voiceUri) return { ...base, uri: nativeSource, merged: nativeSource !== videoUri, ext: 'mp4', owned: nativeSource !== videoUri, originalFallback };
     const merged = await mergeAudioOnDevice({ videoUri: nativeSource, voiceUri, musicUrl: music, musicVolume, muteOriginal });
     if (!merged) {
       if (nativeSource !== videoUri) {
@@ -970,7 +981,7 @@ export async function getVideoWithMusic(videoUri, opts = {}) {
         await FS.deleteAsync(nativeSource, { idempotent: true });
       } catch (_) { /* cache cleanup is best-effort */ }
     }
-    return { uri: merged, merged: true, ext: 'mp4', error: null, owned: true, blob: null };
+    return { uri: merged, merged: true, ext: 'mp4', error: null, owned: true, blob: null, originalFallback };
   } catch (e) {
     return { ...base, error: e?.message || 'Failed to prepare video.' };
   }

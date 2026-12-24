@@ -61,6 +61,7 @@ export default function EcomSubscriptionScreen({ navigation, route }) {
 const [plansLoading, setPlansLoading] = useState(true);
   const [processingPlanId, setProcessingPlanId] = useState(null);
   const [existingCredits, setExistingCredits] = useState(null);
+  const [activePlanId, setActivePlanId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -82,6 +83,7 @@ const [plansLoading, setPlansLoading] = useState(true);
       if (!active || !user) return;
       const hasSub = UserStore.hasActiveEcomSubscription(user);
       setExistingCredits(hasSub ? Number(user.ecome_credits || 0) : null);
+      setActivePlanId(hasSub ? user.ecome_subscription?.plan_id : null);
     })();
     return () => { active = false; };
   }, []);
@@ -120,6 +122,7 @@ const [plansLoading, setPlansLoading] = useState(true);
 
           // ✅ FIX: status card ko turant naye credits se update karo
           setExistingCredits(Number(verifyRes.credits || 0));
+          setActivePlanId(plan.id);
           showPopup(tr('E-Commerce Subscription activated! You can now post listings on Sell.'), 'success');
           navigation.replace(redirectTo, redirectParams);
         },
@@ -164,6 +167,7 @@ const [plansLoading, setPlansLoading] = useState(true);
       loading={plansLoading}
       plans={plans.map((p) => toUiPlan(p, tr))}
       selectedPlanId={selectedPlan}
+      activePlanId={plans.find((p) => activePlanId != null && String(p.id) === String(activePlanId))?.id}
       onSelectPlan={(plan) => setSelectedPlan(plan.id)}
       statusCard={
         existingCredits !== null

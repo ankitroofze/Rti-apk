@@ -297,30 +297,29 @@ const mimeForKind = (kind, uri) => {
 async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
   const safeMediaUrl = toCorsSafeMediaUrl(mediaUrl);
   if (kind === 'video') {
-    if (!needsVideoMerge(opts)) {
+    const fetchOriginal = async () => {
       const response = await fetch(safeMediaUrl, { mode: 'cors', cache: 'no-store' });
-      if (!response.ok) throw new Error('video fetch failed');
+      if (!response.ok) throw new Error('Video could not be downloaded for sharing.');
       const blob = await response.blob();
+      const contentType = String(blob.type || '').toLowerCase();
+      if (!blob.size || contentType.includes('text/') || contentType.includes('html') || contentType.includes('json')) {
+        throw new Error('The video file is unavailable for sharing.');
+      }
       return { blob, ext: extFromUrl(safeMediaUrl, 'mp4'), cleanup: () => {} };
+    };
+    if (!needsVideoMerge(opts)) {
+      return fetchOriginal();
     }
     const m = await getVideoWithMusic(safeMediaUrl, opts);
-    if (!m.merged || !m.blob) throw new Error(m.error || 'video merge failed');
+    if (!m.merged || !m.blob) {
+      // Never discard configured audio edits when falling back to the source.
+      if (opts.musicUrl || opts.voiceUri || opts.muteOriginal) throw new Error(m.error || 'Video could not be prepared.');
+      return { ...(await fetchOriginal()), originalFallback: true };
+    }
     return { blob: m.blob, ext: m.ext || 'mp4', cleanup: () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ } } };
   }
   const c = await composeFramedImageWeb(safeMediaUrl, frame);
   return { blob: c.blob, ext: c.ext, cleanup: () => { try { URL.revokeObjectURL(c.uri); } catch (_) { /* ignore */ } } };
-}
-
-async function shareWebNewsLink({ story, message, link }) {
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ title: String(story?.title || ''), text: message, url: link });
-      return { handled: true, shared: true, mode: 'link-only' };
-    } catch (e) {
-      if (e?.name === 'AbortError') return { handled: true, shared: false, mode: 'cancelled' };
-    }
-  }
-  return { handled: true, shared: false, mode: 'link-copied', needsPaste: await copyToClipboard(link) };
 }
 
 async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm }) {
@@ -338,19 +337,16 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
     if (canAttemptFileShare) {
       try {
         await navigator.share({ files: [file], title: String(story?.title || ''), text: message });
-        return { handled: true, shared: true, mode: 'media+link' };
+        return { handled: true, shared: true, mode: 'media+link', originalFallback: Boolean(prepared.originalFallback) };
       } catch (e) {
         if (e && e.name === 'AbortError') return { handled: true, shared: false, mode: 'cancelled' };
-        // Try the real video file directly: some Android WebViews report false
-        // for navigator.canShare(files) even though their share sheet accepts it.
-        // If the actual share call rejects, fall back to the public news link.
-        if (kind === 'video') return await shareWebNewsLink({ story, message, link });
+        throw new Error('This browser could not share the media with the news text. Please try a browser that supports file sharing.');
       }
     }
-    return await shareWebNewsLink({ story, message, link });
+    throw new Error('This browser does not support sharing media files.');
   } catch (e) {
     if (e && e.name === 'AbortError') return { handled: true, shared: false };
-    return await shareWebNewsLink({ story, message, link });
+    throw e;
   } finally {
     try { prepared?.cleanup?.(); } catch (_) { /* ignore */ }
   }
@@ -359,10 +355,11 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
 // ── NATIVE: file + link ───────────────────────────────────────────────────────
 async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage }) {
   if (kind === 'video') {
-    const m = await getVideoWithMusic(mediaUrl, opts);
-    if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video for sharing.');
-    const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, 'mp4') : m.uri;
-    return { uri: local, owned: Boolean(m.owned) || local !== m.uri };
+    const m = await getVideoWithMusic(mediaUrl, { ...opts, allowUnbrandedFallback: true });
+    const originalFallback = Boolean(m.originalFallback || (m.error && !opts.musicUrl && !opts.voiceUri && !opts.muteOriginal));
+    if (!m.uri || (m.error && !originalFallback)) throw new Error(m.error || 'Could not prepare the video for sharing.');
+    const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, extFromUrl(m.uri, 'mp4')) : m.uri;
+    return { uri: local, owned: Boolean(m.owned) || local !== m.uri, originalFallback };
   }
   if (captureImage) {
     const out = await captureImage(mediaUrl, opts.frame);
@@ -394,7 +391,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
       if (res && res.success === false) return { shared: false, mode: 'cancelled' };   // user ne share sheet band ki
       // iOS WhatsApp message ko ignore karta hai — link clipboard me bhi rakh do
       const needsPaste = Platform.OS === 'ios' ? await copyToClipboard(message) : false;
-      return { shared: true, mode: 'media+link', needsPaste };
+      return { shared: true, mode: 'media+link', needsPaste, originalFallback: prepared.originalFallback };
       } catch (e) {
         if (String(e?.message || e).toLowerCase().includes('cancel')) return { shared: false, mode: 'cancelled' };
         /* use Expo's file share fallback */
@@ -403,7 +400,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
     if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing not available');
     const copied = await copyToClipboard(message);
     await Sharing.shareAsync(local, { mimeType: type, dialogTitle: kind === 'video' ? 'Share video' : 'Share image', UTI: kind === 'video' ? 'public.mpeg-4' : 'public.jpeg' });
-    return { shared: true, mode: copied ? 'media+copied' : 'media', needsPaste: copied };
+    return { shared: true, mode: copied ? 'media+copied' : 'media', needsPaste: copied, originalFallback: prepared.originalFallback };
   } finally {
     if (prepared.owned) {
       const cleanup = async () => {

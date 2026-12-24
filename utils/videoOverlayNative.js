@@ -47,6 +47,29 @@ const fail = (reason) => {
 export const getLastBurnError = () => lastError;
 export const isNativeBurnAvailable = () => Platform.OS !== 'web' && Boolean(FFmpegKit && FFprobeKit);
 
+// Remove audio without re-encoding video when the hardware video encoder fails.
+export async function createMutedVideoCopy(videoUri) {
+  if (!FFmpegKit || !FileSystem?.cacheDirectory || !videoUri) return null;
+  let local;
+  let succeeded = false;
+  const output = `${FileSystem.cacheDirectory}muted_${rand()}.mp4`;
+  try {
+    local = await toLocalPath(videoUri, 'mp4');
+    if (!local.path) return null;
+    const session = await FFmpegKit.executeWithArguments([
+      '-y', '-i', local.path, '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', stripFileScheme(output),
+    ]);
+    if (!ReturnCode?.isSuccess?.(await session.getReturnCode())) return null;
+    const info = await FileSystem.getInfoAsync(output);
+    succeeded = Boolean(info.exists && info.size > 0);
+    return succeeded ? output : null;
+  } finally {
+    if (local?.temp) await safeDelete(local.path);
+    // Retain only a valid output for the caller to share and clean up.
+    if (!succeeded) await safeDelete(output);
+  }
+}
+
 const stripFileScheme = (uri) => String(uri || '').replace(/^file:\/\//i, '');
 const withFileScheme = (p) => (String(p).startsWith('file://') ? String(p) : `file://${p}`);
 const isRemote = (u) => /^https?:/i.test(String(u || ''));

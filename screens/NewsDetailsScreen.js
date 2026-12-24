@@ -1103,7 +1103,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
   const shareImageUrl = String((typeof firstShareImage === 'string' ? firstShareImage : firstShareImage?.uri || firstShareImage?.url || firstShareImage?.path) || article.image || article.image_url || article.thumbnail_url || '').trim();
   const shareMediaKind = canPlayVideo ? 'video' : (isValidImageUrl(shareImageUrl) ? 'image' : '');
 
-  const handleShareMediaPackage = useCallback(async ({ captureImage } = {}) => {
+  const handleShareMediaPackage = useCallback(async ({ captureImage, target = '' } = {}) => {
     try {
       const articleLink = getPublicNewsUrl({ ...article, media_type: canPlayVideo ? 2 : (article.media_type || 1), media: canPlayVideo ? effectiveVideoUri : shareImageUrl, video: canPlayVideo ? effectiveVideoUri : article.video, image: canPlayVideo ? article.image : shareImageUrl });
       const kind = shareMediaKind || 'none';
@@ -1117,6 +1117,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
         opts: {},
         frame: null,
         captureImage,
+        target,
         confirm: () => new Promise((resolve) => {
           const t = setTimeout(() => resolve(false), 60000);
           showPopup(
@@ -1133,6 +1134,7 @@ export default function NewsDetailsScreen({ route, navigation }) {
       if (r.mode === 'link-only') showPopup('Is browser me media attachment supported nahi hai; news link share ho gaya.', 'info', { title: 'Share' });
       else if (r.mode === 'link-copied') showPopup(r.needsPaste ? 'Video attachment yahan supported nahi hai. News link copy ho gaya hai.' : 'Video attachment yahan supported nahi hai, aur news link copy nahi ho paaya.', 'info', { title: 'Share' });
       else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });
+      else if (r.shared && r.originalFallback) showPopup('Original video shared. The news frame could not be added on this device.', 'info', { title: 'Share' });
       if (r.shared) await handleShareSuccess();
     } catch (error) {
       showToast(error?.message || 'Could not share this article', 'error');

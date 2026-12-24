@@ -624,7 +624,7 @@ export default function NewsFeedScreen({ navigation }) {
     Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black,
   });
 
-  const { showToast } = useToast();
+  const { showToast, showPopup } = useToast();
   const { width: windowWidth } = useWindowDimensions();
   const { language } = useLanguage();
   const successMessage = '';
@@ -910,13 +910,13 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         opts: {},
         frame: null,
         target,
-        confirm: kind === 'video' && Platform.OS === 'web' ? () => new Promise((resolve) => {
+        confirm: kind !== 'none' && Platform.OS === 'web' ? () => new Promise((resolve) => {
           // Video rendering takes time, so browser user activation expires. Ask
           // for a fresh tap after rendering before navigator.share({ files }).
           showPopup(
-            'The video is ready. Tap Share to attach it with the news link.',
+            'The media is ready. Tap Share to attach it with the news text and link.',
             'info', {
-              title: 'Share video',
+              title: 'Share news',
               primaryLabel: 'Share',
               onPrimaryPress: () => resolve(true),
               secondaryLabel: 'Cancel',
@@ -926,6 +926,7 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         }) : undefined,
       });
       if (r?.shared) await handleShareSuccess();
+      if (r?.shared && r?.originalFallback) showToast('Original video shared; the news frame could not be added on this device.', 'info');
       if (r?.mode === 'link-only' || r?.mode === 'link-copied') {
         showPopup('This browser cannot attach video files to shares. Open RTI News in Chrome on Android or Safari on iPhone to share the video.', 'info', { title: 'Video sharing unavailable' });
       }
@@ -933,8 +934,8 @@ const syncFeed = useCallback(async (focusItemId = null, { silent = false } = {})
         ? 'Video downloaded and news link copied. Attach the video and paste the link in your chat.'
         : 'Video downloaded. Copy the news link before sharing.', 'info');
       else if (r?.needsPaste) showToast('News link copied — paste it into your post caption.', 'info');
-    } catch {
-      showToast('Could not prepare the video for sharing.', 'error');
+    } catch (error) {
+      showToast(error?.message || 'Could not prepare the media for sharing.', 'error');
     }
   };
 

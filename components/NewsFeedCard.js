@@ -313,7 +313,7 @@ function isPlayableVideoSource(uri) {
   if (/(youtube\.com|youtu\.be)/i.test(uri)) return false;
   if (Platform.OS !== 'web') return true;
   if (/^(blob:|data:|idb:)/i.test(uri)) return true;
-  if (/^\/storage(-proxy)?\//i.test(uri)) return true;
+  if (/^\/storage(-proxy)?\//i.test(uri)) return !/\.(jpe?g|png|gif|webp|bmp|svg|heic|avif|pdf)(\?.*)?(#.*)?$/i.test(uri);
   if (isIdbMediaUri(uri)) return true;
   if (uri.startsWith('/') || uri.startsWith('./')) {
     return !/\.(jpe?g|png|gif|webp|bmp|svg|heic|avif|pdf)(\?.*)?(#.*)?$/i.test(uri);
@@ -974,6 +974,7 @@ function NewsFeedCardInner({
   useEffect(() => {
     // Native app me image post ke liye detail endpoint se video fallback mat lao.
     // Kuch server responses me image ke saath stale `video` field aa jaati hai.
+    if (!hasExplicitVideoType && (story.mediaType === 'Image' || Number(story.media_type) === 1)) return undefined;
     if (Platform.OS !== 'web' && !hasExplicitVideoType) return undefined;
     if (isAdStory || baseVideoUri || story.file) return undefined;
     const idNum = Number(story.id);
@@ -1006,8 +1007,10 @@ function NewsFeedCardInner({
         }
         if (singleNews) {
           const mapped = UserStore.mapApiNewsItem(singleNews);
-          const rawV = singleNews.video || singleNews.video_url || singleNews.videoUrl || singleNews.media || singleNews.media_url || '';
+          const detailIsVideo = Number(singleNews.media_type) === 2 || String(singleNews.mediaType || '').toLowerCase() === 'video';
+          const rawV = singleNews.video || singleNews.video_url || singleNews.videoUrl || (detailIsVideo ? (singleNews.media || singleNews.media_url) : '') || '';
           found = String(typeof mapped?.video === 'string' ? mapped.video : mapped?.video?.uri || resolveMediaUrl(rawV) || '').trim();
+          if (!isPlayableVideoSource(found)) found = '';
         }
       } catch (_) { /* ignore */ }
       if (found) {
@@ -1447,7 +1450,7 @@ const handleLike = async () => {
 
   const { language: appLanguage } = useLanguage();
   const [showSocialShareModal, setShowSocialShareModal] = useState(false);
-  const hasShareVideo = Boolean(effectiveVideoUri) && !isAdStory;
+  const hasShareVideo = canPlayVideo && !isAdStory;
   const hasShareImage = !hasShareVideo && isValidImageUrl(effectiveImageUri) && !isAdStory;
 
   const countShare = async () => {
@@ -1508,6 +1511,7 @@ const handleLike = async () => {
         }),
       });
       if (r.shared) await countShare();
+      if (r.shared && r.originalFallback) showPopup('Original video shared. The news frame could not be added on this device.', 'info', { title: 'Share' });
       if (r.mode === 'link-only') showPopup('Is browser me media attachment supported nahi hai; news link share ho gaya.', 'info', { title: 'Share' });
       else if (r.mode === 'link-copied') showPopup(r.needsPaste ? 'Video attachment yahan supported nahi hai. News link copy ho gaya hai.' : 'Video attachment yahan supported nahi hai, aur news link copy nahi ho paaya.', 'info', { title: 'Share' });
       else if (r.shared && r.needsPaste) showPopup('News link copy ho gaya hai — caption me paste kar do.', 'info', { title: 'Share' });

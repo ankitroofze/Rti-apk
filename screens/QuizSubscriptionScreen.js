@@ -241,6 +241,7 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
       loading={plansLoading}
       plans={plans.map(toUiPlan)}
       selectedPlanId={selectedPlanId}
+      activePlanId={isSubActive ? plans.find((p) => userSub?.plan_id != null && String(p.id) === String(userSub.plan_id))?.id : undefined}
       onSelectPlan={(plan) => setSelectedPlanId(plan.id)}
       statusCard={statusCard}
       onPay={loading ? undefined : handlePay}

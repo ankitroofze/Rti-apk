@@ -283,10 +283,10 @@ export function listenForeground() {
   return messaging().onMessage(async (msg) => {
     if (!msg) return;
     const msgId = msg.messageId || msg.data?.notification_id || msg.data?.news_id;
-    if (isDuplicateMessage(msgId)) {
-      return;
-    }
     try {
+      // displayHeadsUpNotification performs the single dedupe check. Doing it
+      // here as well marked every foreground message as processed before it
+      // could be displayed, so foreground notifications were always skipped.
       await displayHeadsUpNotification({
         title: msg.notification?.title || msg.data?.title,
         body: msg.notification?.body || msg.data?.body || msg.data?.message,
