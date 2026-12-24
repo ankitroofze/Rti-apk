@@ -55,9 +55,9 @@ if (config.apiKey && config.messagingSenderId) {
   messaging.onBackgroundMessage(function (payload) {
     if (payload.notification) return;
     var d = payload.data || {};
-    if (!d.title && !d.body) return;
+    if (!d.title && !d.body && !d.message) return;
     return self.registration.showNotification(d.title || 'RTI Voice', {
-      body: d.body || '',
+      body: d.body || d.message || '',
       icon: d.icon || undefined,
       data: d,
       tag: d.notification_id || undefined,

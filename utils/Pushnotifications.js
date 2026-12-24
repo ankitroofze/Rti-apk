@@ -1,5 +1,5 @@
 // Native (Android / iOS) push helpers. Web par utils/Pushnotifications.web.js use hota hai.
-import { Platform, PermissionsAndroid } from 'react-native';
+import { AppState, Platform, PermissionsAndroid } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import notifee, {
   AndroidImportance,
@@ -31,6 +31,72 @@ export const refreshBadge = () => badgeListeners.forEach((cb) => { try { cb(); }
 // Prevent duplicate notifications in memory (30s window)
 const processedMessageIds = new Map();
 const DEDUPE_WINDOW_MS = 30000;
+const deliveredInboxIds = new Map();
+
+function markInboxDelivery(id) {
+  if (id == null || id === '') return true;
+  const now = Date.now();
+  for (const [key, time] of deliveredInboxIds) if (now - time > 5 * 60 * 1000) deliveredInboxIds.delete(key);
+  const key = String(id);
+  if (deliveredInboxIds.has(key)) return false;
+  deliveredInboxIds.set(key, now);
+  return true;
+}
+
+async function deliverForeground(data, messageId, imageUrl) {
+  const inboxId = data.notification_id ?? data.id;
+  if (!markInboxDelivery(inboxId)) return;
+  const title = data.title || 'RTI News';
+  const body = data.body || data.message || '';
+  emit({ ...data, title, body });
+  refreshBadge();
+  try {
+    await displayHeadsUpNotification({ title, body, data, id: inboxId || messageId, imageUrl });
+  } catch (err) {
+    console.warn('[push] Error displaying foreground notification:', err?.message || err);
+  }
+}
+
+// Poll only while the app is active. Initial results establish a baseline, so
+// notifications that already existed before login are not replayed.
+export function startInboxPolling() {
+  if (Platform.OS !== 'android') return () => {};
+  let active = true;
+  let busy = false;
+  let initialized = false;
+  const known = new Set();
+  const poll = async () => {
+    if (!active || busy || AppState.currentState !== 'active') return;
+    busy = true;
+    try {
+      const res = await AuthAPI.getNotifications({ perPage: 20, fresh: true });
+      if (!active || !res?.ok) return;
+      for (const item of [...(res.notifications || [])].reverse()) {
+        if (item.id == null) continue;
+        const id = String(item.id);
+        const isRead = [true, 1, '1', 'true'].includes(item.is_read);
+        if (initialized && !known.has(id) && !isRead) {
+          const payload = {};
+          if (item.data && typeof item.data === 'object') {
+            for (const [key, value] of Object.entries(item.data)) {
+              if (value != null) payload[key] = typeof value === 'string' ? value : JSON.stringify(value);
+            }
+          }
+          deliverForeground({ ...payload, notification_id: id, title: item.title, body: item.body });
+        }
+        known.add(id);
+      }
+      initialized = true;
+      while (known.size > 500) known.delete(known.values().next().value);
+    } catch (err) {
+      console.warn('[push] Inbox refresh failed:', err?.message || err);
+    } finally { busy = false; }
+  };
+  poll();
+  const timer = setInterval(poll, 1000);
+  const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') poll(); });
+  return () => { active = false; clearInterval(timer); subscription.remove(); deliveredInboxIds.clear(); };
+}
 
 export function isDuplicateMessage(id) {
   if (!id) return false;
@@ -239,18 +305,33 @@ export async function displayHeadsUpNotification({
 }
 
 // Login ke baad + app start (logged in) par call karo. Same token dobara bhejna safe hai.
-export async function registerDeviceToken() {
+export async function registerDeviceToken({ promptPermission = true } = {}) {
   try {
-    const allowed = await requestPermission();
-    if (!allowed) return null;
-    await setupChannel();
+    const allowed = promptPermission ? await requestPermission() : await checkPermission();
+    // Android can register its FCM token even when display permission is off.
+    // Keep the backend token current; the OS still controls notification display.
+    if (!allowed && Platform.OS !== 'android') return null;
+    try {
+      await setupChannel();
+    } catch (err) {
+      // Channel setup must not prevent the device token reaching the backend.
+      console.warn('[push] Notification channel setup failed:', err?.message || err);
+    }
     const token = await messaging().getToken();
-    if (!token) return null;
-    await AuthAPI.registerDeviceToken({
+    if (!token) {
+      console.warn('[push] FCM did not return a device token');
+      return null;
+    }
+    const result = await AuthAPI.registerDeviceToken({
       token,
       platform: Platform.OS === 'ios' ? 'ios' : 'android',
       deviceName: `${Platform.OS} ${Platform.Version}`,
     });
+    if (!result?.ok) {
+      console.warn('[push] Device registration rejected:', result?.status || (result?.isAuth ? 'auth' : 'network'));
+      return null;
+    }
+    console.info('[push] Device registration succeeded:', result.status);
     return token;
   } catch (e) {
     console.warn('[push] registerDeviceToken failed:', e?.message || e);
@@ -270,11 +351,16 @@ export async function unregisterDeviceToken() {
 
 export function listenTokenRefresh() {
   return messaging().onTokenRefresh(async (token) => {
-    await AuthAPI.registerDeviceToken({
-      token,
-      platform: Platform.OS === 'ios' ? 'ios' : 'android',
-      deviceName: `${Platform.OS} ${Platform.Version}`,
-    });
+    try {
+      const result = await AuthAPI.registerDeviceToken({
+        token,
+        platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        deviceName: `${Platform.OS} ${Platform.Version}`,
+      });
+      if (!result?.ok) console.warn('[push] Token refresh registration failed:', result?.message);
+    } catch (err) {
+      console.warn('[push] Token refresh registration failed:', err?.message || err);
+    }
   });
 }
 
@@ -282,23 +368,11 @@ export function listenTokenRefresh() {
 export function listenForeground() {
   return messaging().onMessage(async (msg) => {
     if (!msg) return;
-    const msgId = msg.messageId || msg.data?.notification_id || msg.data?.news_id;
-    try {
-      // displayHeadsUpNotification performs the single dedupe check. Doing it
-      // here as well marked every foreground message as processed before it
-      // could be displayed, so foreground notifications were always skipped.
-      await displayHeadsUpNotification({
-        title: msg.notification?.title || msg.data?.title,
-        body: msg.notification?.body || msg.data?.body || msg.data?.message,
-        data: msg.data || {},
-        id: msgId,
-        imageUrl: msg.notification?.android?.imageUrl || msg.data?.image || msg.data?.imageUrl,
-      });
-    } catch (err) {
-      console.warn('[push] Error displaying foreground notification:', err?.message || err);
-    }
-    emit(msg?.data || {});
-    refreshBadge();
+    await deliverForeground({
+      ...(msg.data || {}),
+      title: msg.notification?.title || msg.data?.title || 'RTI News',
+      body: msg.notification?.body || msg.data?.body || msg.data?.message || '',
+    }, msg.messageId, msg.notification?.android?.imageUrl || msg.data?.image || msg.data?.imageUrl);
   });
 }
 

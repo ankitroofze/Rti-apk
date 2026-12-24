@@ -209,8 +209,22 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
       ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',
       outPath,
     ];
-    const session = await FFmpegKit.executeWithArguments(args);
-    const rc = await session.getReturnCode();
+    let session = await FFmpegKit.executeWithArguments(args);
+    let rc = await session.getReturnCode();
+    if (!ReturnCode?.isSuccess?.(rc) && Platform.OS === 'android') {
+      // Some devices reject MediaCodec's H.264 encoder configuration. Retry
+      // the same branded filter graph with FFmpeg's software MPEG-4 encoder.
+      await safeDelete(outPath);
+      session = await FFmpegKit.executeWithArguments([
+        '-y', '-i', inPath, '-i', overlayPath,
+        '-filter_complex', graph,
+        '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
+        '-c:v', 'mpeg4', '-q:v', '4', '-pix_fmt', 'yuv420p',
+        ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',
+        outPath,
+      ]);
+      rc = await session.getReturnCode();
+    }
     if (!ReturnCode?.isSuccess?.(rc)) {
       let logs = '';
       try { logs = String((await session.getAllLogsAsString?.()) || '').slice(-400); } catch (_) { /* ignore */ }

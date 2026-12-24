@@ -199,6 +199,7 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
     if (isSubActive) {
       return {
         isActive: true,
+        activeLabel: 'Currently Active Plans',
         planName: userSub?.plan_name || 'Subscription Plan',
         price: userSub?.price,
         purchasedAt: userSub?.purchased_at,
@@ -241,6 +242,7 @@ export default function QuizSubscriptionScreen({ navigation, route, redirectScre
       loading={plansLoading}
       plans={plans.map(toUiPlan)}
       selectedPlanId={selectedPlanId}
+      activePlanLabel="Currently Active Plans"
       activePlanId={isSubActive ? plans.find((p) => userSub?.plan_id != null && String(p.id) === String(userSub.plan_id))?.id : undefined}
       onSelectPlan={(plan) => setSelectedPlanId(plan.id)}
       statusCard={statusCard}

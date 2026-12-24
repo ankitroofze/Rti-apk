@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { getPermissionState, isWebPushSupported, registerDeviceToken } from '../utils/Pushnotifications';
+import { useToast } from './ui/ToastProvider';
 
 const SNOOZE_KEY = 'rti_web_push_prompt_snooze';
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000; // "Later" dabane par 7 din tak nahi dikhega
@@ -19,6 +20,7 @@ const snoozed = () => {
 // Login ke baad ek chhota banner: browsers permission popup user click ke baad hi bharosemand dikhate hain.
 export default function WebPushPrompt() {
   const { isLoggedIn } = useAuth();
+  const { showToast } = useToast();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -35,9 +37,10 @@ export default function WebPushPrompt() {
 
   const enable = async () => {
     setBusy(true);
-    await registerDeviceToken({ askPermission: true });
+    const token = await registerDeviceToken({ askPermission: true });
     setBusy(false);
-    setVisible(false);
+    if (token) setVisible(false);
+    else showToast('Notifications could not be enabled. Check browser permission and try again.', 'error');
   };
 
   const later = () => {

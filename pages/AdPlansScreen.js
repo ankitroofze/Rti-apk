@@ -196,12 +196,12 @@ const doBuy = useCallback(async (plan) => {
       selectedPlanId={selectedPlan}
       onSelectPlan={(plan) => setSelectedPlan(plan.id)}
       activePlanId={activePlanId}
-      activePlanLabel="Subscription"
+      activePlanLabel="Currently Active Plans"
       statusCard={
         !loadingData && (currentCredits > 0 || adSub)
           ? {
               isActive: currentCredits > 0,
-              activeLabel: 'Subscription',
+              activeLabel: 'Currently Active Plans',
               planName: adSub?.plan_name || (activePlanIndex >= 0 ? plans[activePlanIndex]?.name : 'Active Ad Plan'),
               price: adSub?.price ?? (activePlanIndex >= 0 ? plans[activePlanIndex]?.price : undefined),
               purchasedAt: adSub?.purchased_at,

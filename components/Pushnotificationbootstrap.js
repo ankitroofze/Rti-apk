@@ -7,7 +7,10 @@ import {
   listenTokenRefresh,
   registerDeviceToken,
   setupChannel,
+  startInboxPolling,
+  subscribePushEvents,
 } from '../utils/Pushnotifications';
+import { useToast } from './ui/ToastProvider';
 import { navigateFromNotification } from '../utils/Notificationnavigation';
 import { navigationRef } from '../utils/navigationRef'; // shared ref (NavigationContainer bhi yahi use karta hai)
 import { takePendingNotification } from '../utils/Pushpending';
@@ -32,6 +35,17 @@ function openWhenReady(data, tries = 0) {
  */
 export default function PushNotificationBootstrap() {
   const { isLoggedIn } = useAuth();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!isLoggedIn) return undefined;
+    const unsub = subscribePushEvents((data) => {
+      const title = data?.title || 'Notification';
+      showToast(data?.body || data?.message ? `${title}: ${data.body || data.message}` : title, 'info');
+    });
+    const stopPolling = startInboxPolling();
+    return () => { unsub(); stopPolling(); };
+  }, [isLoggedIn, showToast]);
 
   // Listeners (foreground + tap) — ab web par bhi
   useEffect(() => {
@@ -60,9 +74,27 @@ export default function PushNotificationBootstrap() {
     if (!isLoggedIn) return undefined;
     // ✅ Register/login ke turant baad permission dialog + token call Home transition ke beech aa jaata tha —
     // isliye thodi der baad (Home screen settle hone par) register karte hain.
-    const t = setTimeout(() => { registerDeviceToken(); }, 3000);
+    let active = true;
+    let retryTimer = null;
+    let registering = false;
+    const registerAndroid = async (promptPermission = false) => {
+      if (!active || registering || AppState.currentState !== 'active') return;
+      registering = true;
+      const token = await registerDeviceToken({ promptPermission });
+      registering = false;
+      if (!active) return;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = token ? null : setTimeout(() => registerAndroid(false), 30000);
+    };
+    const t = setTimeout(() => {
+      if (Platform.OS === 'android') registerAndroid(true);
+      else registerDeviceToken();
+    }, 3000);
     const unsubRefresh = listenTokenRefresh();
-    return () => { clearTimeout(t); unsubRefresh?.(); };
+    const sub = Platform.OS === 'android' ? AppState.addEventListener('change', (state) => {
+      if (state === 'active') registerAndroid(false);
+    }) : null;
+    return () => { active = false; clearTimeout(t); clearTimeout(retryTimer); unsubRefresh?.(); sub?.remove(); };
   }, [isLoggedIn]);
 
   return <WebPushPrompt />;

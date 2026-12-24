@@ -172,13 +172,13 @@ const [plansLoading, setPlansLoading] = useState(true);
       plans={plans.map((p) => toUiPlan(p, tr))}
       selectedPlanId={selectedPlan}
       activePlanId={plans.find((p) => activePlanId != null && String(p.id) === String(activePlanId))?.id}
-      activePlanLabel="Subscription"
+      activePlanLabel="Currently Active Plans"
       onSelectPlan={(plan) => setSelectedPlan(plan.id)}
       statusCard={
         existingCredits !== null
           ? {
               isActive: existingCredits > 0,
-              activeLabel: 'Subscription',
+              activeLabel: 'Currently Active Plans',
               countLabel: existingCredits > 0
                 ? `${existingCredits} ${tr('listing credits remaining')}`
                 : tr('Your listing credits are used up — buy a new plan to keep selling.'),

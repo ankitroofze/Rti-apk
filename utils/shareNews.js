@@ -312,9 +312,7 @@ async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
     }
     const m = await getVideoWithMusic(safeMediaUrl, opts);
     if (!m.merged || !m.blob) {
-      // Never discard configured audio edits when falling back to the source.
-      if (opts.musicUrl || opts.voiceUri || opts.muteOriginal) throw new Error(m.error || 'Video could not be prepared.');
-      return { ...(await fetchOriginal()), originalFallback: true };
+      throw new Error(m.error || 'Could not prepare the video with its news frame.');
     }
     return { blob: m.blob, ext: m.ext || 'mp4', cleanup: () => { try { if (m.owned) URL.revokeObjectURL(m.uri); } catch (_) { /* ignore */ } } };
   }
@@ -355,11 +353,10 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
 // ── NATIVE: file + link ───────────────────────────────────────────────────────
 async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage }) {
   if (kind === 'video') {
-    const m = await getVideoWithMusic(mediaUrl, { ...opts, allowUnbrandedFallback: true });
-    const originalFallback = Boolean(m.originalFallback || (m.error && !opts.musicUrl && !opts.voiceUri && !opts.muteOriginal));
-    if (!m.uri || (m.error && !originalFallback)) throw new Error(m.error || 'Could not prepare the video for sharing.');
+    const m = await getVideoWithMusic(mediaUrl, opts);
+    if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video with its news frame.');
     const local = /^https?:/i.test(m.uri) ? await downloadToCache(m.uri, extFromUrl(m.uri, 'mp4')) : m.uri;
-    return { uri: local, owned: Boolean(m.owned) || local !== m.uri, originalFallback };
+    return { uri: local, owned: Boolean(m.owned) || local !== m.uri };
   }
   if (captureImage) {
     const out = await captureImage(mediaUrl, opts.frame);

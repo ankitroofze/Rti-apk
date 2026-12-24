@@ -13,7 +13,17 @@ const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefine
 const TOKEN_KEY = 'rti_web_push_token';
 const LAST_REG_KEY = 'rti_web_push_last_reg';
 const REREGISTER_AFTER_MS = 12 * 60 * 60 * 1000; // 12 ghante
-const SHOW_WHEN_FOCUSED = false; // true => tab open ho tab bhi OS notification dikhao
+const seenIds = new Map();
+const SEEN_TTL_MS = 5 * 60 * 1000;
+function rememberNotification(id) {
+  if (id == null || id === '') return true;
+  const now = Date.now();
+  for (const [key, time] of seenIds) if (now - time > SEEN_TTL_MS) seenIds.delete(key);
+  const key = String(id);
+  if (seenIds.has(key)) return false;
+  seenIds.set(key, now);
+  return true;
+}
 
 // ── Event buses (native jaisa) ───────────────────────────────────────────────
 const listeners = new Set();
@@ -146,7 +156,8 @@ export async function registerDeviceToken({ askPermission = false } = {}) {
     const token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: reg });
     if (!token) return null;
 
-    await AuthAPI.registerDeviceToken({ token, platform: 'web', deviceName: describeBrowser() });
+    const result = await AuthAPI.registerDeviceToken({ token, platform: 'web', deviceName: describeBrowser() });
+    if (!result?.ok) throw new Error(result?.message || 'Device registration failed');
     store.set(TOKEN_KEY, token);
     store.set(LAST_REG_KEY, String(Date.now()));
     return token;
@@ -208,22 +219,9 @@ export function listenForeground() {
       const messaging = await getMessagingInstance();
       if (!messaging || cancelled) return;
       const { onMessage } = await import('firebase/messaging');
-      unsub = onMessage(messaging, async (payload) => {
+      unsub = onMessage(messaging, (payload) => {
         const data = payload?.data || {};
-        try {
-          const focused = document.visibilityState === 'visible' && document.hasFocus();
-          if ((SHOW_WHEN_FOCUSED || !focused) && Notification.permission === 'granted') {
-            const reg = await getSwRegistration();
-            await reg.showNotification(payload?.notification?.title || data.title || 'RTI Voice', {
-              body: payload?.notification?.body || data.body || '',
-              icon: payload?.notification?.icon || `${WEB_BASE_PATH}/favicon.ico`,
-              data, // click par SW isi se sahi screen kholta hai
-              tag: data.notification_id ? String(data.notification_id) : undefined,
-            });
-          }
-        } catch {}
-        emit(data);
-        refreshBadge();
+        deliverIncoming({ ...data, title: payload?.notification?.title || data.title, body: payload?.notification?.body || data.body || data.message });
       });
       if (cancelled) unsub?.();
     } catch (e) {
@@ -235,6 +233,61 @@ export function listenForeground() {
     cancelled = true;
     unsub?.();
   };
+}
+
+async function deliverIncoming(data) {
+  if (!rememberNotification(data.notification_id ?? data.id)) return;
+  const title = data.title || 'RTI Voice';
+  const body = data.body || data.message || '';
+  emit({ ...data, title, body });
+  refreshBadge();
+  if (getPermissionState() !== 'granted') return;
+  try {
+    const reg = await getSwRegistration();
+    await reg.showNotification(title, {
+      body,
+      icon: `${WEB_BASE_PATH}/favicon.ico`,
+      data,
+      tag: data.notification_id || data.id ? String(data.notification_id || data.id) : undefined,
+    });
+  } catch (e) {
+    console.warn('[web-push] Unable to display system notification:', e?.message || e);
+  }
+}
+
+// Inbox fallback while the site is visible; the initial snapshot is not replayed.
+export function startInboxPolling() {
+  if (!isBrowser) return () => {};
+  let active = true;
+  let busy = false;
+  let initialized = false;
+  const known = new Set();
+  const poll = async () => {
+    if (!active || busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    try {
+      const res = await AuthAPI.getNotifications({ perPage: 20, fresh: true });
+      if (!active || !res?.ok) return;
+      const items = res.notifications || [];
+      for (const item of [...items].reverse()) {
+        if (item.id == null) continue;
+        const id = String(item.id);
+        const isRead = [true, 1, '1', 'true'].includes(item.is_read);
+        if (initialized && !known.has(id) && !isRead) {
+          deliverIncoming({ ...(item.data || {}), notification_id: id, title: item.title, body: item.body });
+        }
+        known.add(id);
+      }
+      initialized = true;
+      while (known.size > 500) known.delete(known.values().next().value);
+    } catch (e) {
+      console.warn('[web-push] Inbox refresh failed:', e?.message || e);
+    } finally { busy = false; }
+  };
+  poll();
+  const timer = setInterval(poll, 1000);
+  document.addEventListener('visibilitychange', poll);
+  return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', poll); seenIds.clear(); };
 }
 
 // Tap: (a) tab already open -> SW postMessage, (b) tab band tha -> SW ne URL me ?push=... daal ke naya tab khola

@@ -517,7 +517,7 @@ const getFollowList = async (type, userId, { skipCache = false } = {}) => {
 };
 
 // ✅ NEW: token-required JSON call (POST / PUT / DELETE) — Comment Interaction APIs ke liye
-const authedJSON = async (method, endpoint, body = null) => {
+const authedJSON = async (method, endpoint, body = null, options = {}) => {
   const token = await getAuthToken();
   if (!token) return { ok: false, isAuth: true, message: 'Not logged in.' };
   const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
@@ -528,7 +528,7 @@ const authedJSON = async (method, endpoint, body = null) => {
   if (effectiveBody) headers['Content-Type'] = 'application/json';
   const res = await fetchWithDebug(
     endpoint,
-    { method, headers, ...(effectiveBody ? { body: JSON.stringify(effectiveBody) } : {}) },
+    { method, headers, ...(effectiveBody ? { body: JSON.stringify(effectiveBody) } : {}), ...(options.skipCache ? { skipCache: true } : {}) },
     body
   );
   if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data || {} };
@@ -2371,12 +2371,12 @@ export const AuthAPI = {
   },
 
   /** GET /notifications?per_page=&cursor=&unread=1 */
-  getNotifications: async ({ perPage = 20, cursor = null, unread = false } = {}) => {
+  getNotifications: async ({ perPage = 20, cursor = null, unread = false, fresh = false } = {}) => {
     try {
       const q = [`per_page=${perPage}`];
       if (cursor) q.push(`cursor=${encodeURIComponent(cursor)}`);
       if (unread) q.push('unread=1');
-      const r = await authedJSON('GET', `/notifications?${q.join('&')}`);
+      const r = await authedJSON('GET', `/notifications?${q.join('&')}`, null, { skipCache: fresh });
       if (!r.ok) return r;
       const d = r.data || {};
       return {
