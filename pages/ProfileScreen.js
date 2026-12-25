@@ -2698,6 +2698,21 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                     <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'posts' && { color: menuActiveColor, fontWeight: '700' }]}>My Posts</Text>
                   </TouchableOpacity>
 
+                  {hasDocumentSubscription ? (
+                    <TouchableOpacity
+                      style={[ProfileStyles.documentAccessBlock, { borderColor: profileTier.accent, backgroundColor: `${profileTier.accent}12` }]}
+                      onPress={() => { setActiveMenu('documents'); setShowSavedProfile(true); }}
+                      activeOpacity={0.8}
+                      accessibilityLabel="Check ID and appointment letter"
+                    >
+                      <View style={[ProfileStyles.documentAccessIcon, { backgroundColor: profileTier.accent }]}>
+                        <Feather name="credit-card" size={19} color="#FFFFFF" />
+                      </View>
+                      <Text style={[ProfileStyles.documentAccessText, { color: profileTier.accent }]}>Check Id &amp; apointment</Text>
+                      <Feather name="chevron-right" size={20} color={profileTier.accent} />
+                    </TouchableOpacity>
+                  ) : null}
+
                   <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => { setActiveMenu('wallet'); navigation.navigate('Wallet', { returnTo: 'Profile' }); }} activeOpacity={0.75}>
                     <Feather name="credit-card" size={20} color={activeMenu === 'wallet' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
                     <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'wallet' && { color: menuActiveColor, fontWeight: '700' }]}>Wallet</Text>
@@ -2725,6 +2740,15 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                 <>
                   {showSavedProfile ? (
                     <>
+                      <TouchableOpacity
+                        onPress={() => { setShowSavedProfile(false); setActiveMenu('profile'); }}
+                        style={ProfileStyles.documentBackButton}
+                        activeOpacity={0.75}
+                        accessibilityLabel="Back to Profile Details"
+                      >
+                        <Feather name="arrow-left" size={18} color={profileTier.accent} />
+                        <Text style={[ProfileStyles.documentBackText, { color: profileTier.accent }]}>Back to Profile Details</Text>
+                      </TouchableOpacity>
                       {renderProfileUpdateRequest()}
                       {hasDocumentSubscription ? <SavedProfileCard
                         profile={savedProfile}

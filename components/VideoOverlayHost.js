@@ -109,7 +109,7 @@ export default function VideoOverlayHost() {
           </View>
         ) : null}
         {/* logo top-left — news card ke MediaLogo jaisa */}
-        <MediaLogo size={Math.round(LW * 0.095)} />
+        <MediaLogo size={Math.round(LW * 0.15)} />
       </View>
     </View>
   );

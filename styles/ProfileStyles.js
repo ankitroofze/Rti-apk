@@ -553,6 +553,12 @@ inputWrap:      { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadi
   // ─── Documents Section ─────────────────────────────────────────────────────
   documentSection:      { marginTop: 8, marginBottom: 4, backgroundColor: '#F8F8F8', borderRadius: 3, padding: 12, borderWidth: 1, borderColor: '#E0E0E0' },
   documentSectionTitle: { fontSize: 11, fontWeight: '700', color: '#AAAAAA', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5, fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_500Medium' },
+  // Android profile: direct, full-width entry point for ID card and appointment letter.
+  documentAccessBlock: { width: '100%', minHeight: 58, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  documentAccessIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  documentAccessText: { flex: 1, fontSize: 14, fontWeight: '700', fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_500Medium' },
+  documentBackButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginHorizontal: 16, marginTop: 14, marginBottom: 2, paddingVertical: 8, paddingHorizontal: 2 },
+  documentBackText: { fontSize: 14, fontWeight: '700', fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_500Medium' },
   documentRow:          { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   documentInfo:         { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 },
   documentLabel:        { fontSize: 13, fontWeight: '600', color: '#111111', fontFamily: Platform.OS === 'web' ? "'Roboto', sans-serif" : 'Roboto_500Medium' },

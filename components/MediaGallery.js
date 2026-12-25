@@ -514,8 +514,8 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
           const framed = Boolean(fullscreenBranding?.useFrame && frameId);
           const fullW = Math.max(1, Math.min(screenW, Math.round(screenH * (ratio || (16 / 9)))));
           const fullH = Math.max(1, Math.min(screenH, Math.round(fullW / (ratio || (16 / 9)))));
-          const overlayW = framed ? screenW : fullW;
-          const overlayH = framed ? Math.round(screenW * 9 / 16) : fullH;
+          const overlayW = screenW;
+          const overlayH = screenH;
           const frameTemplate = framed ? getFrameTemplate(frameId) : null;
           const fullBannerH = framed ? getLowerBannerHeight(frameTemplate, overlayW) : 0;
           return (
@@ -524,7 +524,7 @@ function NativeVideoSlide({ uri, width, maxHeight, coverMode, onRatio, radius = 
                 <VideoView
                   player={player}
                   style={{ width: '100%', height: '100%' }}
-                  contentFit="contain"
+                  contentFit="cover"
                   nativeControls={false}
                   fullscreenOptions={{ enable: false }}
                   surfaceType={surface}
