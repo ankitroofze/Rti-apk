@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useToast } from '../components/ui/ToastProvider';
@@ -68,6 +69,8 @@ const formatNotificationDate = (value) => {
   });
 };
 
+const localDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 // Web-only: wraps scroll content to center it at max 640px
 const WebContentWrapper = ({ children, isMobile }) => {
   if (Platform.OS !== 'web') return children;
@@ -99,6 +102,8 @@ export default function NotificationsScreen({ navigation }) {
   const isCompact = Platform.OS !== 'web' && windowWidth < 600;
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [dateFilter, setDateFilter] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [notificationData, setNotificationData] = useState({
     currentUser: null,
     items: [],
@@ -254,7 +259,13 @@ export default function NotificationsScreen({ navigation }) {
     navigateFromNotification(navigation, item);
   };
 
-  const sortedItems = [...notificationData.items].sort(
+  const sortedItems = notificationData.items.filter((item) => {
+    if (!dateFilter) return true;
+    if (!item.date) return false;
+    const raw = String(item.date);
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T12:00:00` : raw);
+    return Number.isFinite(date.getTime()) && localDateKey(date) === dateFilter;
+  }).sort(
     (a, b) => getNotificationSortValue(b) - getNotificationSortValue(a)
   );
   const currentUser = notificationData.currentUser;
@@ -372,6 +383,22 @@ export default function NotificationsScreen({ navigation }) {
                     <Feather name="clock" size={13} color={C.accent} />
                     <Text style={[styles.filterPillText, darkText]}>Latest First</Text>
                   </View>
+                  {Platform.OS === 'web' ? React.createElement('input', {
+                    type: 'date', value: dateFilter, 'aria-label': 'Filter notifications by date',
+                    onChange: (event) => setDateFilter(event.target.value),
+                    style: { minHeight: 38, padding: '8px 10px', borderRadius: 20, color: '#1e293b', backgroundColor: '#f8fafc' },
+                  }) : (
+                    <TouchableOpacity style={[styles.filterPill, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={() => setShowDatePicker(true)} accessibilityRole="button" accessibilityLabel="Filter notifications by date">
+                      <Feather name="calendar" size={13} color={C.accent} />
+                      <Text style={[styles.filterPillText, darkText]}>{dateFilter || 'Choose date'}</Text>
+                    </TouchableOpacity>
+                  )}
+                  {dateFilter ? (
+                    <TouchableOpacity style={[styles.filterPill, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]} onPress={() => setDateFilter('')} accessibilityRole="button" accessibilityLabel="Clear date filter">
+                      <Feather name="x" size={13} color={C.accent} />
+                      <Text style={[styles.filterPillText, darkText]}>Clear date</Text>
+                    </TouchableOpacity>
+                  ) : null}
                   {notificationData.unreadCount > 0 ? (
                     <TouchableOpacity
                       style={[styles.markReadPill, nativeDark && { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
@@ -385,6 +412,11 @@ export default function NotificationsScreen({ navigation }) {
                 </View>
               </View>
 
+              {showDatePicker && Platform.OS !== 'web' ? (
+                <DateTimePicker value={dateFilter ? new Date(`${dateFilter}T12:00:00`) : new Date()} mode="date" onChange={(event, date) => { setShowDatePicker(false); if (date && event.type !== 'dismissed') setDateFilter(localDateKey(date)); }} />
+              ) : null}
+              {dateFilter && notificationData.hasMore ? <Text style={[styles.listSubtitle, darkSecondary]}>Filtering loaded notifications. Use Load more to check older notifications.</Text> : null}
+
               {loading && !sortedItems.length ? (
                 <View style={[styles.stateCard, darkSurface]}>
                   <Feather name="loader" size={18} color="#94a3b8" />
@@ -392,6 +424,7 @@ export default function NotificationsScreen({ navigation }) {
                 </View>
               ) : sortedItems.length || notificationData.hasMore ? (
                 <View style={styles.notificationList}>
+                  {dateFilter && !sortedItems.length ? <Text style={[styles.emptyText, darkSecondary]}>No loaded notifications for this date.</Text> : null}
                   {sortedItems.map((item, index) => {
                     const accent = getNotificationAccent(item);
                     const unread = String(item.status || '').toLowerCase() === 'unread';
@@ -407,6 +440,7 @@ export default function NotificationsScreen({ navigation }) {
                             nativeDark && { backgroundColor: 'transparent', borderColor: theme.cardBorder },
                             unread && (nativeDark ? { backgroundColor: theme.inputBg } : styles.notificationRowUnread),
                             isLast && { borderBottomWidth: 0 },
+                            Platform.OS === 'android' && { paddingHorizontal: 12, marginBottom: 8, borderWidth: 1, borderColor: nativeDark ? theme.cardBorder : '#e2e8f0', borderRadius: 12, elevation: 0 },
                           ]}
                           activeOpacity={0.86}
                           disabled={Boolean(deleteOpacity)}
@@ -440,7 +474,7 @@ export default function NotificationsScreen({ navigation }) {
                             ) : null}
                           </View>
 
-                          <View style={styles.notificationRight}>
+                          <View style={[styles.notificationRight, Platform.OS === 'android' && { gap: 12 }]}>
                             <View style={styles.notificationTimeRow}>
                               <Text style={[styles.notificationTime, darkSecondary]}>
                                 {formatNotificationDate(item.date)}
@@ -482,9 +516,9 @@ export default function NotificationsScreen({ navigation }) {
                   <View style={styles.emptyIconWrap}>
                     <Feather name="inbox" size={24} color={C.accent} />
                   </View>
-                  <Text style={[styles.emptyTitle, darkText]}>No notifications yet</Text>
+                  <Text style={[styles.emptyTitle, darkText]}>{dateFilter ? 'No notifications for this date' : 'No notifications yet'}</Text>
                   <Text style={[styles.emptyText, darkSecondary]}>
-                    New updates will appear here when they arrive.
+                    {dateFilter ? 'Choose another date or clear the filter.' : 'New updates will appear here when they arrive.'}
                   </Text>
                 </View>
               )}

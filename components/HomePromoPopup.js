@@ -37,7 +37,6 @@ const IS_WEB = Platform.OS === 'web';
 
 // ── WEB video: asli <video> tag ──────────────────────────────────────────────
 function PromoVideoWeb({ uri, onSize, muted, onToggleMute }) {
-  if (!uri) return null;
   const safeUri = toCorsSafeMediaUrl(uri);
   // muted = popup ka apna state (default false => ads hamesha AWAZ ke saath). Sirf user button se mute karega.
   const elRef = useRef(null);
@@ -135,6 +134,10 @@ function PromoVideoWeb({ uri, onSize, muted, onToggleMute }) {
       if (!muted) onToggleMute && onToggleMute();
     }
   };
+
+  // Keep hooks above this guard. The ad URL can arrive after the first render;
+  // returning before hooks in that first render breaks React's hook order.
+  if (!uri) return null;
 
   return (
     <View style={StyleSheet.absoluteFill}>

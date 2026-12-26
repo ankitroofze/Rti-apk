@@ -151,7 +151,7 @@ export default function SubscriptionPlanPurchase({
                 <View key={plan.id} style={S.planCardWrap}>
                   <ImageBackground
                     source={theme.image}
-                    style={[S.planCard, isSelected && S.planCardSelected, isActive && S.planCardActive]}
+                    style={[S.planCard, plan.popular && { paddingTop: 38 }, isSelected && S.planCardSelected, isActive && S.planCardActive]}
                     imageStyle={S.planCardImage}
                     resizeMode="cover"
                   >
@@ -162,7 +162,7 @@ export default function SubscriptionPlanPurchase({
                       </View>
                     ) : null}
 
-                    <Text style={[S.planName, { color: theme.textColor }]} numberOfLines={1}>
+                    <Text style={[S.planName, { color: theme.textColor }]}>
                       {plan.name}
                     </Text>
                     {plan.duration ? (

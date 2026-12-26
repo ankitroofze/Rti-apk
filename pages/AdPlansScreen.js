@@ -119,7 +119,8 @@ const doBuy = useCallback(async (plan) => {
           setTimeout(() => {
             try {
               const returnTo = route?.params?.returnTo;
-              navigation.navigate(returnTo === 'MyAds' ? 'MyAds' : 'Advertise');
+              if (returnTo === 'Advertise' && navigation.canGoBack?.()) navigation.goBack();
+              else navigation.navigate(returnTo === 'MyAds' ? 'MyAds' : 'Advertise');
             } catch (e) { navigation.goBack(); }
           }, 1500);
         } else {

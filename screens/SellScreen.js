@@ -34,6 +34,10 @@ const useBusy = ToastKit.useBusy || (() => {});
 import { getDistricts } from '../pages/locationData';
 import { storeWebUriToIdbMedia } from '../utils/webMediaStore';
 import { useTheme } from '../contexts/ThemeContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPostFormDraft, savePostFormDraft } from '../utils/postFormDraft';
+
+const SELL_DRAFT_PREFIX = 'rti-sell-draft:';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * SHURU DESIGN TOKENS
@@ -202,13 +206,31 @@ function useSellForm(navigation, editListing) {
         // City user khud type karega (pehle profile ka poora address auto-fill hota tha)
         if (summary.expired) {
           setSubscriptionExpired(true);
-          setShowSubscriptionAlert(true);
         }
       }
     };
     loadSummary();
     return () => { alive = false; };
   }, []);
+
+  React.useEffect(() => {
+    if (isEditing) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const user = await UserStore.getCurrentUser();
+        if (!user?.email) return;
+        const draft = await loadPostFormDraft(`${SELL_DRAFT_PREFIX}${String(user.email).toLowerCase()}`);
+        if (!active || !draft) return;
+        setSector(draft.sector || ''); setWhatSelling(draft.whatSelling || '');
+        setInStock(draft.inStock !== false); setPrice(draft.price || '');
+        setDescription(draft.description || ''); setCity(draft.city || ''); setContact(draft.contact || '');
+        const items = Array.isArray(draft.mediaItems) ? draft.mediaItems : [];
+        setMediaItems(items); setMediaUri(items[0]?.uri || ''); setMediaType(items[0]?.type || '');
+      } catch (_) { if (active) showToast('Could not restore the saved product draft.', 'error'); }
+    })();
+    return () => { active = false; };
+  }, [isEditing]);
 
   // EDIT MODE: Commerce & Ads Center se aaye product ka data form me pre-fill karo
   React.useEffect(() => {
@@ -291,10 +313,6 @@ function useSellForm(navigation, editListing) {
 
   const handleSubmit = async () => {
     if (saving) return;
-    if (subscriptionExpired && !isEditing) {
-      showToast('Your subscription has expired. Please buy a new plan to continue selling.', 'error');
-      return;
-    }
     if (!sector || !whatSelling) {
       showToast('Please fill Category and What are you selling.', 'error');
       return;
@@ -316,10 +334,25 @@ function useSellForm(navigation, editListing) {
       return;
     }
     setSaving(true);
-    const user = await UserStore.getCurrentUser();
+    const user = isEditing ? await UserStore.getCurrentUser() : await UserStore.getCurrentUserSynced();
     if (!user?.email) {
       setSaving(false);
       showToast('Please login again to upload your listing.', 'error');
+      return;
+    }
+    if (!isEditing && !UserStore.hasActiveEcomSubscription(user)) {
+      try {
+        await savePostFormDraft(`${SELL_DRAFT_PREFIX}${String(user.email).toLowerCase()}`, {
+          sector, whatSelling, inStock, price, description, city, contact, mediaItems,
+        });
+      } catch (_) {
+        setSaving(false);
+        showToast('Could not save your product draft. Please try again.', 'error');
+        return;
+      }
+      setSaving(false);
+      showToast('Please take an E-Commerce subscription to post your product.', 'info');
+      navigation.navigate('EcomSubscription', { redirectTo: 'Sell', returnToDraft: true });
       return;
     }
     const listing = {
@@ -383,6 +416,7 @@ function useSellForm(navigation, editListing) {
       return;
     }
     setCredits(result.credits || 0);
+    await AsyncStorage.removeItem(`${SELL_DRAFT_PREFIX}${String(user.email).toLowerCase()}`).catch(() => {});
     showToast('Your listing has been uploaded successfully and is visible on Buy page.', 'success');
     setSector(''); setWhatSelling(''); setInStock(true); setPrice('');
     setDescription(''); setCity(''); setContact('');
@@ -753,40 +787,7 @@ export default function EcomeSellScreen({ navigation, route }) {
   const editListing = route?.params?.editListing;
   // Desktop web par ye page kabhi bina sidebar ke na khule
   const redirectingToSidebar = useQuickMenuRedirect(navigation, 'Sell', route?.params);
-  // ✅ NEW: Sell page pe aane se pehle ecom subscription active hai ya nahi check karo.
-  // Agar nahi hai, to EcomSubscription screen pe bhej do — plan lene ke baad wahi wapas
-  // 'Sell' pe redirect kar dega (see screens/EcomSubscriptionScreen.js).
-  const [checkingSub, setCheckingSub] = useState(true);
-  const [subOk, setSubOk] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    if (redirectingToSidebar) return undefined;
-    // Edit mode me subscription check nahi (sirf purana product update ho raha hai)
-    if (editListing && editListing.id) { setSubOk(true); setCheckingSub(false); return undefined; }
-    (async () => {
-        const user = await UserStore.getCurrentUserSynced();
-      if (!active) return;
-      const hasSub = UserStore.hasActiveEcomSubscription(user);
-      if (!hasSub) {
-        navigation.replace('EcomSubscription', { redirectTo: 'Sell' });
-        return;
-      }
-      setSubOk(true);
-      setCheckingSub(false);
-    })();
-    return () => { active = false; };
-  }, [navigation]);
-
   if (redirectingToSidebar) return null;
-
-  if (checkingSub || !subOk) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator color={SHURU.primary} size="large" />
-      </View>
-    );
-  }
 
   if (Platform.OS === 'web') return <EcomeSellWeb navigation={navigation} editListing={editListing} />;
   return <EcomeSellMobile navigation={navigation} editListing={editListing} />;

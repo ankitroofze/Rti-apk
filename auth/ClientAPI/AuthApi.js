@@ -1811,6 +1811,10 @@ export const AuthAPI = {
         const TEST_TYPE_NAME = { practice: 1, training: 2, exam: 3 };
         const wanted = TEST_TYPE_ID[type];
         const quizzes = allQuizzes.filter((q) => {
+          // A response envelope such as { message: 'No quizzes found' } is
+          // not a quiz. Only show entries that can actually be started.
+          const quizId = Number(q?.quiz_type_id ?? q?.quizTypeId ?? q?.id);
+          if (!Number.isInteger(quizId) || quizId <= 0) return false;
           const rawType = q?.test_type ?? q?.testType;
           if (rawType === undefined || rawType === null || rawType === '') return true;
           const asNumber = Number(rawType);

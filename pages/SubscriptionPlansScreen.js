@@ -720,7 +720,7 @@ const handleBuyPlan = (plan) => {
                     imageStyle={S.planCardImage}
                     resizeMode="cover"
                   >
-                             <Text style={[S.planName, { color: theme.textColor }]} numberOfLines={1}>
+                             <Text style={[S.planName, { color: theme.textColor }]}>
                       {plan.plan_name}
                     </Text>
                     <Text style={[S.planDuration, { color: theme.mutedColor }]}>{plan.duration}</Text>

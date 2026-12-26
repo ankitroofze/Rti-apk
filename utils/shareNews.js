@@ -2,7 +2,8 @@
 // News sharing embeds the post's branding and configured audio into the video attachment.
 import { Platform, Share } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { brandedFrameFromStory, exportOptsFromStory, getVideoWithMusic, needsVideoMerge, shareWatermarkFromStory, toCorsSafeMediaUrl } from './videoWithMusic';
+import { brandedFrameFromStory, composeFramedImageAsVideoWeb, exportOptsFromStory, frameOptsFromStory, getVideoWithMusic, needsVideoMerge, shareWatermarkFromStory, toCorsSafeMediaUrl } from './videoWithMusic';
+import { createStillVideoNative } from './videoOverlayNative';
 import * as Sharing from 'expo-sharing';
 import { getReferralInfo } from './Referralservice';
 import { composeFramedImageWeb } from './composeFramedImage';
@@ -294,8 +295,12 @@ const mimeForKind = (kind, uri) => {
 };
 
 // ── WEB: file + link ──────────────────────────────────────────────────────────
-async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
+async function prepareWebFile({ kind, mediaUrl, opts, frame, animatedImage }) {
   const safeMediaUrl = toCorsSafeMediaUrl(mediaUrl);
+  if (kind === 'image' && animatedImage) {
+    const result = await composeFramedImageAsVideoWeb(safeMediaUrl, { ...opts, frame, duration: 8 });
+    return { blob: result.blob, ext: result.ext, cleanup: () => URL.revokeObjectURL(result.uri) };
+  }
   if (kind === 'video') {
     const fetchOriginal = async () => {
       const response = await fetch(safeMediaUrl, { mode: 'cors', cache: 'no-store' });
@@ -320,12 +325,12 @@ async function prepareWebFile({ kind, mediaUrl, opts, frame }) {
   return { blob: c.blob, ext: c.ext, cleanup: () => { try { URL.revokeObjectURL(c.uri); } catch (_) { /* ignore */ } } };
 }
 
-async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm }) {
+async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, link, confirm, animatedImage }) {
   let prepared = null;
   try {
-    prepared = await prepareWebFile({ kind, mediaUrl, opts, frame });
+    prepared = await prepareWebFile({ kind, mediaUrl, opts, frame, animatedImage });
     const type = prepared.blob.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg');
-    const fileName = `rti-news-${kind}-${Date.now()}.${prepared.ext || (kind === 'video' ? 'mp4' : 'jpg')}`;
+    const fileName = `rti-news-${animatedImage ? 'video' : kind}-${Date.now()}.${prepared.ext || (kind === 'video' ? 'mp4' : 'jpg')}`;
     const file = typeof File === 'function' ? new File([prepared.blob], fileName, { type }) : null;
     const canAttemptFileShare = Boolean(file && typeof navigator !== 'undefined'
       && typeof navigator.share === 'function');
@@ -351,7 +356,17 @@ async function shareWebPackage({ story, kind, mediaUrl, opts, frame, message, li
 }
 
 // ── NATIVE: file + link ───────────────────────────────────────────────────────
-async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage }) {
+async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage, animatedImage }) {
+  if (kind === 'image' && animatedImage) {
+    const still = await createStillVideoNative(mediaUrl);
+    try {
+      const video = await getVideoWithMusic(still, opts);
+      if (!video.merged || !video.uri || video.error) throw new Error(video.error || 'Could not prepare the animated frame.');
+      return { uri: video.uri, owned: true };
+    } finally {
+      await FileSystem.deleteAsync(still, { idempotent: true }).catch(() => {});
+    }
+  }
   if (kind === 'video') {
     const m = await getVideoWithMusic(mediaUrl, opts);
     if (!m.uri || m.error) throw new Error(m.error || 'Could not prepare the video with its news frame.');
@@ -369,10 +384,10 @@ async function prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, cap
   throw new Error('Could not add the RTI logo and frame to this image. Please try sharing again.');
 }
 
-async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, captureImage, message, link, target = '' }) {
-  const prepared = await prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage });
+async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, captureImage, message, link, target = '', animatedImage }) {
+  const prepared = await prepareNativeFile({ kind, mediaUrl, opts, getNativeImageFile, captureImage, animatedImage });
   const local = prepared.uri;
-  const type = mimeForKind(kind, local);
+  const type = mimeForKind(animatedImage ? 'video' : kind, local);
   const fileUrl = /^file:\/\//i.test(local) ? local : `file://${local}`;
   try {
     const RNS = loadRNShareModule();
@@ -396,7 +411,7 @@ async function shareNativePackage({ kind, mediaUrl, opts, getNativeImageFile, ca
     }
     if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing not available');
     const copied = await copyToClipboard(message);
-    await Sharing.shareAsync(local, { mimeType: type, dialogTitle: kind === 'video' ? 'Share video' : 'Share image', UTI: kind === 'video' ? 'public.mpeg-4' : 'public.jpeg' });
+    await Sharing.shareAsync(local, { mimeType: type, dialogTitle: kind === 'video' || animatedImage ? 'Share video' : 'Share image', UTI: kind === 'video' || animatedImage ? 'public.mpeg-4' : 'public.jpeg' });
     return { shared: true, mode: copied ? 'media+copied' : 'media', needsPaste: copied, originalFallback: prepared.originalFallback };
   } finally {
     if (prepared.owned) {
@@ -441,6 +456,7 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   // This render is required for the shared attachment to carry the same branding as the post.
   const sourceAlreadyBranded = flagValue(shareStory?.frame_merged ?? shareStory?.frameMerged ?? shareStory?.is_frame_merged);
   const storyFrame = frame || brandedFrameFromStory(shareStory);
+  const animatedImage = kind === 'image' && Boolean(frame || frameOptsFromStory(shareStory)) && !sourceAlreadyBranded;
   const watermark = shareWatermarkFromStory(shareStory);
   const selectedFrame = {
     ...storyFrame,
@@ -464,14 +480,14 @@ export async function shareNewsPackage({ story, postLink, language, kind = 'none
   if (kind !== 'none' && shareMediaUrl) {
     try {
       if (Platform.OS === 'web') {
-        const r = await shareWebPackage({ story: shareStory, kind, mediaUrl: shareMediaUrl, opts: exportOpts, frame: selectedFrame, message, link, confirm });
+        const r = await shareWebPackage({ story: shareStory, kind, mediaUrl: shareMediaUrl, opts: exportOpts, frame: selectedFrame, message, link, confirm, animatedImage });
         if (r.handled) return { ...r, link, code, mode: r.mode || (r.shared ? 'media+link' : 'cancelled') };
       } else {
-        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, captureImage, message, link, target });
+        const r = await shareNativePackage({ kind, mediaUrl: shareMediaUrl, opts: exportOpts, getNativeImageFile, captureImage, message, link, target, animatedImage });
         return { ...r, link, code };
       }
     } catch (error) {
-      if (kind === 'video') throw error;
+      if (kind === 'video' || animatedImage) throw error;
       // Image-share failure can still fall back to sharing its public news link.
     }
   }

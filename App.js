@@ -164,9 +164,13 @@ if (typeof document !== 'undefined') {
     document.head.appendChild(scrollStyleEl);
   }
 
-  const observer = new MutationObserver(() => {
-    document.querySelectorAll('[aria-hidden="true"]').forEach((el) => {
-      if (el.contains(document.activeElement)) {
+  const observer = new MutationObserver((records) => {
+    // React Native Web can toggle aria-hidden often while navigating. Scanning
+    // the complete DOM for every toggle caused visible input/navigation lag on
+    // larger screens; only the element that actually changed can need fixing.
+    records.forEach((record) => {
+      const el = record.target;
+      if (el?.getAttribute?.('aria-hidden') === 'true' && el.contains(document.activeElement)) {
         el.removeAttribute('aria-hidden');
       }
     });

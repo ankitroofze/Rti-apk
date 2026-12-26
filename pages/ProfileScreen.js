@@ -52,7 +52,7 @@ import { showFollowSparkle } from '../utils/followSparkle';
 import { PROFILE_TIERS, SEAT_ID_TO_TIER } from '../constants/profileConstants';
 import ProfileStyles from '../styles/ProfileStyles';
 import { AVATAR_IMAGE } from '../utils/profileHelpers';
-import { RankBadge, ReferralCodeCard, SavedProfileCard, ProfileCompletionRow, ReferralRow, RankRow } from '../components/ProfileComponents';
+import { RankBadge, ReferralCodeCard, SavedProfileCard, ProfileCompletionRow, RankRow } from '../components/ProfileComponents';
 import { initialForm, MAX_IMAGE_SIZE, DEFAULT_AVATAR } from '../constants/profileConstants';
 import { getResponsiveWindowWidth } from '../utils/webDevice';
 import {
@@ -789,15 +789,7 @@ function ProfileScreenInner({ navigation, route }) {
   // ── Derived Profile Properties & Edit Permissions ────────────────
   const displayProfile = isEditing ? form : savedProfile;
   const profileSeatId = String(displayProfile?.state_seat?.seat_id || '').trim();
-  const displayHasBlueTick = Boolean(
-    isLoggedIn && (
-      UserStore.hasBlueTick(displayProfile) ||
-      displayProfile?.has_blue_tick ||
-      displayProfile?.is_blue_tick ||
-      displayProfile?.blue_tick ||
-      (displayProfile?.is_premium && displayProfile?.is_subscriber !== false)
-    )
-  );
+  const displayHasBlueTick = Boolean(isLoggedIn && UserStore.hasBlueTick(displayProfile));
   const hasPremiumSubscription = Boolean(isLoggedIn && UserStore.hasPremiumAccess(displayProfile));
   const profileTier = isLoggedIn
     ? getProfileTier({ ...displayProfile, has_blue_tick: displayHasBlueTick })
@@ -1854,16 +1846,16 @@ const handlePickImage = async () => {
     <Modal visible transparent animationType="fade" onRequestClose={closePostMenu}>
       <View style={[ProfileStyles.followModalOverlay, { justifyContent: 'center', alignItems: 'center' }]}>
         <Pressable accessibilityLabel="Close item menu" onPress={closePostMenu} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
-        <View style={[ProfileStyles.followModalCard, { width: 340, maxWidth: '92%', borderRadius: 12 }]}>
-          <View style={ProfileStyles.followModalHeader}>
-            <Text style={ProfileStyles.followModalTitle}>{postMenuAction || 'Manage item'}</Text>
+        <View style={[ProfileStyles.followModalCard, { width: 340, maxWidth: '92%', borderRadius: 12 }, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={[ProfileStyles.followModalHeader, nativeDark && { borderBottomColor: theme.cardBorder }]}>
+            <Text style={[ProfileStyles.followModalTitle, nativeDark && { color: theme.text }]}>{postMenuAction || 'Manage item'}</Text>
             <TouchableOpacity accessibilityLabel="Close item menu" onPress={closePostMenu}>
-              <Feather name="x" size={22} color="#475569" />
+              <Feather name="x" size={22} color={nativeDark ? theme.textSecondary : '#475569'} />
             </TouchableOpacity>
           </View>
           {postMutationRef.current ? <ActivityIndicator style={{ margin: 20 }} /> : postMenuAction ? (
             <>
-              <Text style={{ padding: 16, color: '#334155' }}>
+              <Text style={{ padding: 16, color: nativeDark ? theme.text : '#334155' }}>
                 {postMenuAction === 'Delete' ? 'Permanently delete this item?' : 'Hide this item from public listings?'}
               </Text>
               <TouchableOpacity style={w.postMenuRow} onPress={mutateProfilePost}>
@@ -1873,21 +1865,21 @@ const handlePickImage = async () => {
           ) : (
             <>
               <TouchableOpacity style={w.postMenuRow} onPress={() => editProfilePost(managedPost)}>
-                <Feather name="edit-2" size={18} color="#475569" />
-                <Text style={{ color: '#334155' }}>Edit</Text>
+                <Feather name="edit-2" size={18} color={nativeDark ? theme.textSecondary : '#475569'} />
+                <Text style={{ color: nativeDark ? theme.text : '#334155' }}>Edit</Text>
               </TouchableOpacity>
               {canArchivePost && (
                 <TouchableOpacity style={w.postMenuRow} onPress={() => setPostMenuAction('Archive')}>
-                  <Feather name="archive" size={18} color="#475569" />
-                  <Text style={{ color: '#334155' }}>Archive</Text>
+                  <Feather name="archive" size={18} color={nativeDark ? theme.textSecondary : '#475569'} />
+                  <Text style={{ color: nativeDark ? theme.text : '#334155' }}>Archive</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={w.postMenuRow} onPress={() => {
                 closePostMenu();
                 shareProfilePost(managedPost);
               }}>
-                <Feather name="share-2" size={18} color="#475569" />
-                <Text style={{ color: '#334155' }}>Share</Text>
+                <Feather name="share-2" size={18} color={nativeDark ? theme.textSecondary : '#475569'} />
+                <Text style={{ color: nativeDark ? theme.text : '#334155' }}>Share</Text>
               </TouchableOpacity>
               <TouchableOpacity style={w.postMenuRow} onPress={() => setPostMenuAction('Delete')}>
                 <Feather name="trash-2" size={18} color="#b91c1c" />
@@ -2698,30 +2690,25 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                     <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'posts' && { color: menuActiveColor, fontWeight: '700' }]}>My Posts</Text>
                   </TouchableOpacity>
 
-                  {hasDocumentSubscription ? (
-                    <TouchableOpacity
-                      style={[ProfileStyles.documentAccessBlock, { borderColor: profileTier.accent, backgroundColor: `${profileTier.accent}12` }]}
-                      onPress={() => { setActiveMenu('documents'); setShowSavedProfile(true); }}
-                      activeOpacity={0.8}
-                      accessibilityLabel="Check ID and appointment letter"
-                    >
-                      <View style={[ProfileStyles.documentAccessIcon, { backgroundColor: profileTier.accent }]}>
-                        <Feather name="credit-card" size={19} color="#FFFFFF" />
-                      </View>
-                      <Text style={[ProfileStyles.documentAccessText, { color: profileTier.accent }]}>Check Id &amp; apointment</Text>
-                      <Feather name="chevron-right" size={20} color={profileTier.accent} />
-                    </TouchableOpacity>
-                  ) : null}
-
                   <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => { setActiveMenu('wallet'); navigation.navigate('Wallet', { returnTo: 'Profile' }); }} activeOpacity={0.75}>
                     <Feather name="credit-card" size={20} color={activeMenu === 'wallet' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
                     <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'wallet' && { color: menuActiveColor, fontWeight: '700' }]}>Wallet</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={[ProfileStyles.profileMenuItemExact, !canSeeReferral && { display: 'none' }]} onPress={() => { setActiveMenu('referral'); navigation.navigate('Refer'); }} activeOpacity={0.75}>
-                    <Feather name="gift" size={20} color={activeMenu === 'referral' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
-                    <Text style={[ProfileStyles.profileMenuTextExact, nativeDark && { color: theme.textSecondary }, activeMenu === 'referral' && { color: menuActiveColor, fontWeight: '700' }]}>Referral Program</Text>
-                  </TouchableOpacity>
+                  {canSeeReferral ? (
+                    <View style={ProfileStyles.profileMenuItemExact}>
+                      <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, paddingVertical: 10 }} onPress={() => { setActiveMenu('referral'); navigation.navigate('Refer'); }} activeOpacity={0.75}>
+                        <Feather name="gift" size={20} color={activeMenu === 'referral' ? menuActiveColor : (nativeDark ? theme.textSecondary : '#263238')} />
+                        <Text style={[ProfileStyles.profileMenuTextExact, { flexShrink: 1 }, nativeDark && { color: theme.textSecondary }, activeMenu === 'referral' && { color: menuActiveColor, fontWeight: '700' }]}>Referral Program</Text>
+                      </TouchableOpacity>
+                      {referralCode ? (
+                        <TouchableOpacity onPress={handleCopyReferralCode} accessibilityRole="button" accessibilityLabel={`Copy referral code ${referralCode}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 8 }}>
+                          <Text style={{ color: menuActiveColor, fontWeight: '700' }}>{referralCode}</Text>
+                          <Feather name="copy" size={15} color={menuActiveColor} />
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  ) : null}
 
                                       <TouchableOpacity style={ProfileStyles.profileMenuItemExact} onPress={() => navigation.navigate('My Subscriptions')} activeOpacity={0.75}>
                     <Feather name="star" size={20} color={profileTier.accent} />
@@ -2732,22 +2719,19 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                 </View>
               )}
 
-                                         {isLoggedIn ? (
-  (canSeeReferral ? <ReferralRow referralCode={referralCode} onCopy={handleCopyReferralCode} color={menuActiveColor} /> : null)
-) : null}
-
               {isLoggedIn ? (
                 <>
                   {showSavedProfile ? (
                     <>
                       <TouchableOpacity
                         onPress={() => { setShowSavedProfile(false); setActiveMenu('profile'); }}
-                        style={ProfileStyles.documentBackButton}
+                        style={[ProfileStyles.documentBackButton, { borderColor: profileTier.accent, backgroundColor: `${profileTier.accent}12` }]}
                         activeOpacity={0.75}
-                        accessibilityLabel="Back to Profile Details"
+                        accessibilityRole="button"
+                        accessibilityLabel="Close id and appoiment letter"
                       >
                         <Feather name="arrow-left" size={18} color={profileTier.accent} />
-                        <Text style={[ProfileStyles.documentBackText, { color: profileTier.accent }]}>Back to Profile Details</Text>
+                        <Text style={[ProfileStyles.documentBackText, { color: profileTier.accent }]}>Close id and appoiment letter</Text>
                       </TouchableOpacity>
                       {renderProfileUpdateRequest()}
                       {hasDocumentSubscription ? <SavedProfileCard
@@ -2762,9 +2746,21 @@ style={[ProfileStyles.avatarCameraBadge, !canPickPhoto && { display: 'none' }]}
                     </>
                   ) : (
                     <View style={{ paddingHorizontal: 8 }}>
-                      <TouchableOpacity onPress={() => { setShowSavedProfile(true); setActiveMenu('profile'); }} style={{ marginBottom: 10 }}>
-                        <Text style={{ color: ORANGE, fontWeight: '700' }}>← Back to Profile Details</Text>
-                      </TouchableOpacity>
+                      {hasDocumentSubscription ? (
+                        <TouchableOpacity
+                          onPress={() => { setShowSavedProfile(true); setActiveMenu('documents'); }}
+                          style={[ProfileStyles.documentAccessBlock, { marginBottom: 10, borderColor: profileTier.accent, backgroundColor: `${profileTier.accent}12` }]}
+                          accessibilityRole="button"
+                          accessibilityLabel="Check ID and appointment letter"
+                          activeOpacity={0.8}
+                        >
+                          <View style={[ProfileStyles.documentAccessIcon, { backgroundColor: profileTier.accent }]}>
+                            <Feather name="credit-card" size={19} color="#FFFFFF" />
+                          </View>
+                          <Text style={[ProfileStyles.documentAccessText, { color: profileTier.accent }]}>Check Id &amp; apointment</Text>
+                          <Feather name="chevron-right" size={20} color={profileTier.accent} />
+                        </TouchableOpacity>
+                      ) : null}
                       {renderUserPosts()}
                     </View>
                   )}

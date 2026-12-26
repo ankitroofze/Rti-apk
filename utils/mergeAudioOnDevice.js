@@ -198,18 +198,20 @@ export async function mergeAudioOnDevice({ videoUri, voiceUri, musicUrl, musicVo
     if (musicUrl && !musicPath) return fail('music download nahi ho paaya (internet / URL check karo)');
 
     let outPath = null;
-    if (VideoTrim?.mixAudio) {
+    // FFmpeg copies the video stream unchanged while mixing audio, preserving
+    // the sharp branded overlay instead of potentially encoding it again.
+    if (FFmpegKit) {
       try {
-        outPath = await mergeWithVideoTrim({ videoPath, voicePath, musicPath, vol, keepOriginal: !muteOriginal });
+        outPath = await mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol, keepOriginal: !muteOriginal });
       } catch (e) {
-        lastError = `video-trim mixAudio failed: ${e?.message || e}`;
+        lastError = `ffmpeg mixAudio failed: ${e?.message || e}`;
         console.warn('[mergeAudioOnDevice]', lastError);
         outPath = null;
       }
     }
-    if (!outPath && FFmpegKit) {
+    if (!outPath && VideoTrim?.mixAudio) {
       try {
-        outPath = await mergeWithFFmpegKit({ videoPath, voicePath, musicPath, vol, keepOriginal: !muteOriginal });
+        outPath = await mergeWithVideoTrim({ videoPath, voicePath, musicPath, vol, keepOriginal: !muteOriginal });
       } catch (e) {
         lastError = `${lastError ? `${lastError} | ` : ''}${e?.message || e}`;
         console.warn('[mergeAudioOnDevice]', lastError);

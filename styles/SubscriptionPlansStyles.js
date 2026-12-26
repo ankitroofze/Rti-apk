@@ -241,7 +241,8 @@ const SubscriptionPlansStyles = StyleSheet.create({
   // borderWidth rakhne se layout kabhi reflow nahi hota, to yeh bug fix ho
   // jaata hai.
     planCard: {
-    height: 258,
+    minHeight: 258,
+    flex: 1,
     borderRadius: 18,
     padding: 16,
     justifyContent: 'space-between',
@@ -295,7 +296,7 @@ selectPlanBtnText: { color: '#b91c1c', fontSize: 13, fontWeight: '800', fontFami
   planTitleWrap: {
     flex: 1,
   },
-   planName: { fontSize: 15, fontWeight: '600', fontFamily: FONT.medium },
+   planName: { fontSize: 15, fontWeight: '600', fontFamily: FONT.medium, flexShrink: 0 },
   planDuration: { fontSize: 11, marginTop: 2, marginBottom: 8, fontFamily: FONT.regular },
   planPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginBottom: 8 },
   planPrice: { fontSize: 22, fontWeight: '600', fontFamily: FONT.medium },

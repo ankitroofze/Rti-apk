@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import KeyboardAwareScroll from '../components/KeyboardAwareScroll';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPostFormDraft, savePostFormDraft } from '../utils/postFormDraft';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -570,23 +571,6 @@ const editAd = route?.params?.editAd || null;
   const nativeDark = Platform.OS !== 'web' && isDark;
   const { isLoggedIn, isAuthLoading } = useAuth();
 
-  // ── Agar subscription/credits nahi hai to form dikhane se pehle hi AdPlans pe bhej do ──
-  useEffect(() => {
-    if (isEditing) return;
-    // ✅ FIX: login nahi hai to subscription notice/redirect mat karo (login page apne aap aata hai)
-    if (isAuthLoading || !isLoggedIn) return;
-    let active = true;
-    (async () => {
-      const adSummary = await UserStore.getAdCreditsSummary();
-      const hasCredits = adSummary && !adSummary.expired && adSummary.credits > 0;
-      if (active && !hasCredits) {
-        showToast('Please take a subscription to post an advertisement.', 'info');
-        navigation.replace ? navigation.replace('AdPlans') : navigation.navigate('AdPlans');
-      }
-    })();
-    return () => { active = false; };
-  }, [isEditing, isLoggedIn, isAuthLoading]);
-
     const [photo, setPhoto] = useState(editAd?.photo || null);
   const [extraPhotos, setExtraPhotos] = useState([]);
     const [adVideo, setAdVideo] = useState(null);
@@ -622,8 +606,8 @@ const editAd = route?.params?.editAd || null;
     (async () => {
       try {
         const me = await UserStore.getCurrentUser();
-        if (me?.state) setSelState(me.state);
-        if (me?.district) setSelDistrict(me.district);
+        if (me?.state) setSelState((value) => value || me.state);
+        if (me?.district) setSelDistrict((value) => value || me.district);
       } catch (_) {}
     })();
   }, []);
@@ -740,15 +724,19 @@ const editAd = route?.params?.editAd || null;
     let active = true;
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(AD_DRAFT_KEY);
-        if (!raw || !active) return;
-        const draft = JSON.parse(raw);
+        const user = await UserStore.getCurrentUser();
+        if (!user?.email) return;
+        const draft = await loadPostFormDraft(`${AD_DRAFT_KEY}:${String(user.email).toLowerCase()}`);
+        if (!draft || !active) return;
         setPhoto(draft.photo || null); setExtraPhotos(Array.isArray(draft.extraPhotos) ? draft.extraPhotos : []); setAdVideo(draft.adVideo || null); setTitle(draft.title || '');
         setDescription(draft.description || ''); setSelectedRedirect(draft.selectedRedirect || 'whatsapp');
         setExtraValues(draft.extraValues || {}); setAllowCalls(draft.allowCalls !== false);
         setLeadFormFields(Array.isArray(draft.leadFormFields) ? draft.leadFormFields : []);
         setLeadFormSubmitAction(draft.leadFormSubmitAction || 'thankyou');
-      } catch { /* Ignore an invalid/old draft. */ }
+        if (draft.selectedDate) { const date = new Date(draft.selectedDate); if (!Number.isNaN(date.getTime())) setSelectedDate(date); }
+        if (draft.selState) setSelState(draft.selState);
+        if (draft.selDistrict) setSelDistrict(draft.selDistrict);
+      } catch { if (active) showToast('Could not restore the saved advertisement draft.', 'error'); }
     })();
     return () => { active = false; };
   }, [isEditing]);
@@ -773,10 +761,12 @@ const editAd = route?.params?.editAd || null;
   }, [route?.params?.editAdDraft]);
 
   const saveDraft = async () => {
-    await AsyncStorage.setItem(AD_DRAFT_KEY, JSON.stringify({
+    const user = await UserStore.getCurrentUser();
+    if (!user?.email) throw new Error('Please log in to save your draft.');
+    await savePostFormDraft(`${AD_DRAFT_KEY}:${String(user.email).toLowerCase()}`, {
       photo, extraPhotos, adVideo, title, description, selectedRedirect, extraValues, allowCalls,
-      leadFormFields, leadFormSubmitAction,
-    }));
+      leadFormFields, leadFormSubmitAction, selectedDate: selectedDate.toISOString(), selState, selDistrict,
+    });
   };
 
   // ============================================================
@@ -1057,20 +1047,6 @@ const editAd = route?.params?.editAd || null;
     //   }
     // }
 
-    if (!isEditing) {
-      if (!isLoggedIn) { navigation.navigate('Login'); return; }
-      const adSummary = await UserStore.getAdCreditsSummary();
-      const hasCredits = adSummary && !adSummary.expired && adSummary.credits > 0;
-
-      if (!hasCredits) {
-        await saveDraft();
-        showToast('Please take a subscription to post an advertisement.', 'info');
-        setTimeout(() => {
-          navigation.navigate('AdPlans');
-        }, 1200);
-        return;
-      }
-    }
     setShowPreview(true);
   };
 
@@ -1081,6 +1057,20 @@ const editAd = route?.params?.editAd || null;
       return;
     }
     submittingAdRef.current = true;
+    if (!isEditing) {
+      if (!isLoggedIn) { submittingAdRef.current = false; navigation.navigate('Login'); return; }
+      let adSummary;
+      try { adSummary = await UserStore.getAdCreditsSummary(); } catch (_) { adSummary = null; }
+      if (!adSummary) { submittingAdRef.current = false; showToast('Unable to check ad credits. Please try again.', 'error'); return; }
+      if (adSummary.expired || !(adSummary.credits > 0)) {
+        try { await saveDraft(); } catch (_) { submittingAdRef.current = false; showToast('Could not save your draft. Please try again.', 'error'); return; }
+        submittingAdRef.current = false;
+        setShowPreview(false);
+        showToast('Please take a subscription to post an advertisement.', 'info');
+        navigation.navigate('AdPlans', { returnTo: 'Advertise' });
+        return;
+      }
+    }
     setShowPreview(false);
     await new Promise(resolve => setTimeout(resolve, 300));
 
@@ -1116,7 +1106,7 @@ const editAd = route?.params?.editAd || null;
       return;
     }
 
-    if (!isEditing) await AsyncStorage.removeItem(AD_DRAFT_KEY).catch(() => {});
+    if (!isEditing) { const user = await UserStore.getCurrentUser(); if (user?.email) await AsyncStorage.removeItem(`${AD_DRAFT_KEY}:${String(user.email).toLowerCase()}`).catch(() => {}); }
     showToast(isEditing ? 'Ad updated successfully!' : 'Ad posted successfully!', 'success');
     setTimeout(() => {
       submittingAdRef.current = false;

@@ -1020,17 +1020,7 @@ export default function UserPublicProfileScreen({ route, navigation }) {
  const bio = String(display?.bio || '').trim();
   const rawReferralCode = String(display?.my_referral_code || display?.referral_code || '').trim();
     // Latest active Premium plan hamesha purane seat/role label se upar rahega
-  const isVerified = Boolean(
-    UserStore.hasBlueTick(display) ||
-    display?.has_blue_tick ||
-    display?.is_blue_tick ||
-    display?.blue_tick ||
-    display?.author_has_blue_tick ||
-    author?.has_blue_tick ||
-    author?.author_has_blue_tick ||
-    (display?.is_premium && display?.is_subscriber !== false) ||
-    (display?.author_is_premium && display?.author_is_subscriber !== false)
-  );
+  const isVerified = UserStore.hasBlueTick(display);
   const _hasRoleTier = ['representative', 'executive', 'chief'].includes(getProfileTier({
     state_seat: display?.state_seat, seat_id: display?.seat_id, seat_name: display?.seat_name,
     role: display?.role || display?.author_role,

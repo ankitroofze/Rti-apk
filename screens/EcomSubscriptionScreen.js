@@ -46,7 +46,7 @@ const toUiPlan = (plan, tr = (x) => x) => ({
 
 export default function EcomSubscriptionScreen({ navigation, route }) {
   // Desktop web par ye page kabhi bina sidebar ke na khule
-  const redirectingToSidebar = useQuickMenuRedirect(navigation, 'EcomSubscription');
+  const redirectingToSidebar = useQuickMenuRedirect(navigation, 'EcomSubscription', route?.params);
   const { showPopup } = useToast();
   const tr = useAutoT(); // popup / dynamic text ko language ke hisaab se badalne ke liye
 
@@ -124,7 +124,8 @@ const [plansLoading, setPlansLoading] = useState(true);
           setExistingCredits(Number(verifyRes.credits || 0));
           setActivePlanId(plan.id);
           showPopup(tr('E-Commerce Subscription activated! You can now post listings on Sell.'), 'success');
-          navigation.replace(redirectTo, redirectParams);
+          if (route?.params?.returnToDraft && navigation.canGoBack?.()) navigation.goBack();
+          else navigation.navigate(redirectTo, redirectParams);
         },
         onFailed: async (errorInfo) => {
           setLoading(false);
@@ -140,7 +141,7 @@ const [plansLoading, setPlansLoading] = useState(true);
       setLoading(false);
       showPopup(tr('Something went wrong. Please try again.'), 'error');
     }
-  }, [navigation, redirectTo, redirectParams, showPopup, tr]);
+  }, [navigation, redirectTo, redirectParams, route?.params?.returnToDraft, showPopup, tr]);
 
   const handlePay = useCallback((uiPlan) => {
     const plan = plans.find((p) => p.id === uiPlan.id);

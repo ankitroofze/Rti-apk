@@ -1301,17 +1301,7 @@ const mapApiNewsToFeedItem = (apiItem = {}) => {
     role: rawAuthor.role || apiItem.author_role || '',
     role_label: rawAuthor.role_label || apiItem.author_role_label || '',
   };
-  const authorHasBlueTickCalculated = Boolean(
-    hasBlueTick(author) ||
-    author.has_blue_tick === true ||
-    author.has_blue_tick === 1 ||
-    author.has_blue_tick === '1' ||
-    author.has_blue_tick === 'true' ||
-    (isPremiumPlan(author.subscription_plan) && author.is_subscriber !== false && author.is_subscribed !== false) ||
-    (author.is_premium && author.is_subscriber !== false && author.is_subscribed !== false) ||
-    String(author.role || '').toLowerCase() === 'premium' ||
-    String(author.subscription_type || '').toLowerCase() === 'premium'
-  );
+  const authorHasBlueTickCalculated = hasBlueTick(author);
   const authorSeat = author.state_seat || author.seat || {};
   const mediaTypeRaw = apiItem.media_type ?? apiItem.mediaType ?? 0;
   // 1 = image, 2 = video, 3 = PDF, 4 = external URL
@@ -1968,6 +1958,15 @@ const hasBlueTick = (user = {}) => {
   const expiresAt = plan?.expires_at || plan?.expiry || plan?.end_date;
   if (expiresAt && isExpiredValue(expiresAt)) return false;
 
+  // A known current plan replaces the old plan's badge, even if a cached
+  // user-level premium flag still refers to an unexpired previous purchase.
+  const hasCurrentPlan = Boolean(plan && (plan.plan_id || plan.id || plan.plan_name || plan.name || plan.title));
+  if (hasCurrentPlan) {
+    const status = String(plan.status || plan.subscription_status || '').trim().toLowerCase();
+    if (['cancelled', 'canceled', 'expired', 'inactive', 'failed', 'refunded'].includes(status)) return false;
+    return isPremiumPlan(plan) && hasActiveSubscription(user);
+  }
+
   // 1. Explicit server flag (if true)
   const serverFlag = user.has_blue_tick ?? user.is_blue_tick ?? user.blue_tick ?? user.author_has_blue_tick ?? user.authorHasBlueTick;
   if (serverFlag === true || serverFlag === 1 || serverFlag === '1' || serverFlag === 'true') {
@@ -1975,11 +1974,6 @@ const hasBlueTick = (user = {}) => {
   }
 
   // 2. User has an active Premium plan
-  const hasCurrentPlan = Boolean(plan && (plan.plan_id || plan.id || plan.plan_name || plan.name || plan.title));
-  if (hasCurrentPlan && isPremiumPlan(plan) && hasActiveSubscription(user)) {
-    return true;
-  }
-
   // 3. User object has premium flags / role_label from backend
   const isPremiumUser = Boolean(
     user.is_premium ||

@@ -37,7 +37,7 @@ const GOLD_WINGS      = require('../assets/images/gold_wings.png');   // left - 
 const GOLD_LATTER     = require('../assets/images/gold_latter.png');  // right - scroll
 const USER_IMG_FRAME  = require('../assets/images/user_img.png');     // photo frame
 const DATE_BANNER     = require('../assets/images/date_banner.png');  // date background
-const EMAIL_BANNER    = require('../assets/images/email_banner.png'); // email footer
+const EMAIL_BANNER    = require('../assets/images/email_banner_corrected.png'); // email footer
 
 // ✅ Signer fixed — certificate par hamesha yahi naam aayega (user ka naam nahi)
 const SIGNER_NAME = 'Hon. Mr. Shoukat Abdulkalam Naikwadi';

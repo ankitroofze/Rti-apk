@@ -94,6 +94,32 @@ async function toLocalPath(uri, ext) {
   return { path: stripFileScheme(uri), temp: false };
 }
 
+// Create a short still-image video; the existing video branding pipeline then
+// adds the same animated ticker used for shared news videos.
+export async function createStillVideoNative(imageUri) {
+  if (!FFmpegKit || !FileSystem?.cacheDirectory || !imageUri) throw new Error('Animated image sharing is unavailable on this device.');
+  let local;
+  let success = false;
+  const output = `${FileSystem.cacheDirectory}still_${rand()}.mp4`;
+  try {
+    local = await toLocalPath(imageUri, 'jpg');
+    if (!local.path) throw new Error('Could not load the image.');
+    const common = ['-y', '-loop', '1', '-framerate', '30', '-i', local.path, '-t', '8', '-vf', 'scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p'];
+    let session = await FFmpegKit.executeWithArguments([...common, '-c:v', 'h264_mediacodec', '-b:v', '1800k', '-movflags', '+faststart', stripFileScheme(output)]);
+    if (!ReturnCode?.isSuccess?.(await session.getReturnCode()) && Platform.OS === 'android') {
+      await safeDelete(output);
+      session = await FFmpegKit.executeWithArguments([...common, '-c:v', 'mpeg4', '-q:v', '4', '-movflags', '+faststart', stripFileScheme(output)]);
+    }
+    const info = await FileSystem.getInfoAsync(output);
+    success = Boolean(ReturnCode?.isSuccess?.(await session.getReturnCode()) && info.exists && info.size > 0);
+    if (!success) throw new Error('Could not create animated image video.');
+    return output;
+  } finally {
+    if (local?.temp) await safeDelete(local.path);
+    if (!success) await safeDelete(output);
+  }
+}
+
 // Video ka (autorotate ke baad) displayed width / height
 async function probeSize(path) {
   const session = await FFprobeKit.getMediaInformation(path);
@@ -155,9 +181,10 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
 
     const sourceSize = await probeSize(inPath);
     if (!sourceSize) return fail('video ka size ffprobe se nahi mila');
-    // Keep the on-device export light so MediaCodec can finish quickly on
-    // mid-range phones. The 960px long side is enough for social sharing.
-    const scale = Math.min(1, 960 / Math.max(sourceSize.w, sourceSize.h));
+    // Render the logo at HD output resolution, even for a low-resolution
+    // source. Upscaling cannot restore the source video, but the logo itself
+    // is drawn afterwards from the original asset at this higher resolution.
+    const scale = 1280 / Math.max(sourceSize.w, sourceSize.h);
     const w = Math.max(2, Math.floor((sourceSize.w * scale) / 2) * 2);
     const h = Math.max(2, Math.floor((sourceSize.h * scale) / 2) * 2);
 
@@ -203,7 +230,9 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
       '-y', '-i', inPath, '-i', overlayPath,
       '-filter_complex', graph,
       '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
-      '-c:v', encoder, '-b:v', '1800k', '-maxrate', '2400k', '-bufsize', '3600k', '-pix_fmt', 'yuv420p',
+      // The overlay is added after resizing the source. Give the final encode
+      // more detail so the small logo and ticker remain legible after sharing.
+      '-c:v', encoder, '-b:v', '5000k', '-maxrate', '6500k', '-bufsize', '10000k', '-pix_fmt', 'yuv420p',
       // Branding only changes the video stream. Copy the original audio stream to
       // avoid a second encode pass; configured music/voice is mixed afterward.
       ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',
@@ -219,7 +248,7 @@ export async function burnBrandOnVideoNative(videoUri, frame = null, { muteOrigi
         '-y', '-i', inPath, '-i', overlayPath,
         '-filter_complex', graph,
         '-map', '[v]', ...(muteOriginal ? ['-an'] : ['-map', '0:a?']),
-        '-c:v', 'mpeg4', '-q:v', '4', '-pix_fmt', 'yuv420p',
+        '-c:v', 'mpeg4', '-q:v', '3', '-pix_fmt', 'yuv420p',
         ...(muteOriginal ? [] : ['-c:a', 'copy']), '-movflags', '+faststart',
         outPath,
       ]);

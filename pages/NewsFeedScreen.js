@@ -1432,13 +1432,6 @@ const handleLike = async (item) => {
   const handleAddNews = async () => {
     const user = await UserStore.getCurrentUser();
     if (!user) { navigation.replace('Login'); return; }
-    const isAdmin = user.role === 'admin';
-    const hasSubscription = UserStore.hasActiveSubscription(user);
-    if (!isAdmin && !hasSubscription) { showToast('Premium access required to add news.', 'error'); return; }
-    if (!isAdmin && hasSubscription && !user.location_complete) {
-      showToast('Select your location to activate premium services.', 'error');
-      navigation.navigate('StateSelect', { fromPremium: true }); return;
-    }
     navigation.navigate('Add News', { editItem: undefined });
   };
 
@@ -1750,21 +1743,9 @@ const handleLike = async (item) => {
                     <ProfileAvatar uri={item.author_profile_image} size={34} style={styles.authorAvatar} />
                   </TouchableOpacity>
                   <Text style={[styles.authorName, darkTextStyle]}>{item.author_name || 'RTI News'}</Text>
-                  {Boolean(
-                    (currentUserEmail &&
-                      String(item.createdBy || item.created_by || '').trim().toLowerCase() === currentUserEmail &&
-                      currentUserHasBlueTick) ||
-                    item.author_has_blue_tick ||
-                    item.has_blue_tick ||
-                    item.is_blue_tick ||
-                    item.blue_tick ||
-                    (item.author_is_premium && item.author_is_subscriber !== false) ||
-                    (item.is_premium && item.is_subscriber !== false) ||
-                    UserStore.hasBlueTick({
-                      subscription_plan: item.author_subscription_plan,
-                      is_subscribed: item.author_is_subscriber || item.author_is_premium,
-                    })
-                  ) ? (
+                  {(currentUserEmail && String(item.createdBy || item.created_by || '').trim().toLowerCase() === currentUserEmail
+                    ? currentUserHasBlueTick
+                    : UserStore.hasBlueTick({ ...item, subscription_plan: item.author_subscription_plan })) ? (
                     <VerifiedBadge size={18} iconSize={10} style={styles.authorBadge} />
                   ) : null}
                   {(() => {

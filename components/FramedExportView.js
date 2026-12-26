@@ -53,7 +53,7 @@ const FramedExportView = forwardRef(function FramedExportView({ imageUri, frame 
         </View>
       ) : null}
       {/* ✅ logo top-left — news card ke MediaLogo jaisa, share / download image me bhi dikhe */}
-      <MediaLogo size={64} />
+      <MediaLogo size={Platform.OS === 'android' ? 96 : 64} />
     </View>
   );
 });

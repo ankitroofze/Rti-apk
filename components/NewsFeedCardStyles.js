@@ -448,7 +448,7 @@ storyFollowBtnWrap: {
   },
 
   // ── Shuru-style Info Row: Likes/Views (left) · Shares/View Post (right) ──
-  storyStatsRow: {
+  storyStatsRowLegacy: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -508,7 +508,7 @@ storyFollowBtnWrap: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  storyStatText: {
+  storyStatTextLegacy: {
     fontSize: 12.5,
     fontWeight: '700',
     color: '#262626',

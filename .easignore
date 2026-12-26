@@ -55,6 +55,7 @@ app-example
 
 # Local preview artifacts are not build inputs.
 /rti-news-preview.apk
+/rti-news-latest-20261226.apk
 /phone-screen.png
 /.tmp-web-register-test.js
 /demo-media/

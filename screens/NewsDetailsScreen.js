@@ -2021,35 +2021,35 @@ export default function NewsDetailsScreen({ route, navigation }) {
         <TouchableWithoutFeedback onPress={closeMoreMenu}>
           <View style={(IS_WEB || menuAnchor) ? styles.moreMenuBackdropWeb : styles.moreMenuBackdrop}>
             <TouchableWithoutFeedback onPress={(e) => { e?.stopPropagation?.(); }}>
-              <View style={(IS_WEB || menuAnchor) ? [styles.moreMenuWeb, { position: 'absolute', top: menuAnchor?.top || 80, left: menuAnchor?.left || 80 }] : styles.moreMenuSheet}>
-                {(!menuAnchor && !IS_WEB) ? <View style={styles.moreMenuHandle} /> : null}
-                <TouchableOpacity style={styles.moreMenuItem} onPress={handleMenuShare} activeOpacity={0.82}>
+              <View style={[(IS_WEB || menuAnchor) ? [styles.moreMenuWeb, { position: 'absolute', top: menuAnchor?.top || 80, left: menuAnchor?.left || 80 }] : styles.moreMenuSheet, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                {(!menuAnchor && !IS_WEB) ? <View style={[styles.moreMenuHandle, nativeDark && { backgroundColor: theme.cardBorder }]} /> : null}
+                <TouchableOpacity style={[styles.moreMenuItem, nativeDark && { borderBottomColor: theme.cardBorder }]} onPress={handleMenuShare} activeOpacity={0.82}>
                   <Ionicons name="share-social-outline" size={18} color="#0ea5e9" />
-                  <Text style={styles.moreMenuText}>{commonCopy?.share || 'Share'}</Text>
+                  <Text style={[styles.moreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.share || 'Share'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.moreMenuItem} onPress={handleShareLink} activeOpacity={0.82}>
+                <TouchableOpacity style={[styles.moreMenuItem, nativeDark && { borderBottomColor: theme.cardBorder }]} onPress={handleShareLink} activeOpacity={0.82}>
                   <Ionicons name="link-outline" size={18} color="#0ea5e9" />
-                  <Text style={styles.moreMenuText}>{commonCopy?.shareLink || 'Share link'}</Text>
+                  <Text style={[styles.moreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.shareLink || 'Share link'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.moreMenuItem} onPress={handleReportArticle} activeOpacity={0.82}>
+                <TouchableOpacity style={[styles.moreMenuItem, nativeDark && { borderBottomColor: theme.cardBorder }]} onPress={handleReportArticle} activeOpacity={0.82}>
                   <Ionicons name="flag-outline" size={18} color="#f59e0b" />
-                  <Text style={styles.moreMenuText}>{commonCopy?.reportPost || 'Report post'}</Text>
+                  <Text style={[styles.moreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.reportPost || 'Report post'}</Text>
                 </TouchableOpacity>
                 {canDeleteArticle ? (
-                  <TouchableOpacity style={styles.moreMenuItem} onPress={handleDeleteArticleAction} activeOpacity={0.82}>
+                  <TouchableOpacity style={[styles.moreMenuItem, nativeDark && { borderBottomColor: theme.cardBorder }]} onPress={handleDeleteArticleAction} activeOpacity={0.82}>
                     <Ionicons name="trash-outline" size={18} color="#ef4444" />
                     <Text style={[styles.moreMenuText, { color: '#ef4444', fontWeight: '700' }]}>{commonCopy?.delete || 'Delete'}</Text>
                   </TouchableOpacity>
                 ) : null}
                 {!canDeleteArticle ? (
-                  <TouchableOpacity style={styles.moreMenuItem} onPress={handleBlockAuthorAction} activeOpacity={0.82}>
+                  <TouchableOpacity style={[styles.moreMenuItem, nativeDark && { borderBottomColor: theme.cardBorder }]} onPress={handleBlockAuthorAction} activeOpacity={0.82}>
                     <Ionicons name="ban-outline" size={18} color="#ef4444" />
-                    <Text style={styles.moreMenuText}>{commonCopy?.block || 'Block'}</Text>
+                    <Text style={[styles.moreMenuText, nativeDark && { color: theme.text }]}>{commonCopy?.block || 'Block'}</Text>
                   </TouchableOpacity>
                 ) : null}
                 {(!menuAnchor && !IS_WEB) ? (
                   <TouchableOpacity style={[styles.moreMenuItem, { borderBottomWidth: 0, justifyContent: 'center' }]} onPress={closeMoreMenu} activeOpacity={0.82}>
-                    <Text style={[styles.moreMenuText, { color: '#64748b' }]}>{commonCopy?.cancel || 'Cancel'}</Text>
+                    <Text style={[styles.moreMenuText, { color: nativeDark ? theme.textSecondary : '#64748b' }]}>{commonCopy?.cancel || 'Cancel'}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>

@@ -21,6 +21,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient';
 import { CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPostFormDraft, savePostFormDraft } from '../utils/postFormDraft';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { MODULE_HEADER_HEIGHT_WEB } from '../constants/subscriptionThemes';
 import ModuleWebHeader from '../components/Modulewebheader';
@@ -538,10 +539,10 @@ const admin = user.role === 'admin';
 
       // Let users fill the form before buying. Access is checked at submit time,
       // so nothing typed is lost when they are sent to purchase a plan.
-      const rawDraft = await AsyncStorage.getItem(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`);
-      if (rawDraft) {
-        try { setSavedDraft(JSON.parse(rawDraft)); } catch { await AsyncStorage.removeItem(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`); }
-      }
+      try {
+        const draft = await loadPostFormDraft(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`);
+        if (draft) setSavedDraft(draft);
+      } catch (_) { showToast('Could not restore the saved news draft.', 'error'); }
 
       // Edit mode me post ka apna state rehne do (user ka state upar se overwrite nahi karna)
       if (!isEditMode && hasSubscription && user.location_complete) {
@@ -561,6 +562,8 @@ const admin = user.role === 'admin';
     setRoleType(savedDraft.roleType || ''); setMediaType(savedDraft.mediaType || 'None'); setPostType(Number(savedDraft.postType) === 2 ? 2 : 1);
     setImages(Array.isArray(savedDraft.images) ? savedDraft.images : []); setVideo(savedDraft.video || null);
     setVideoThumb(savedDraft.videoThumb || null); setAttachment(savedDraft.attachment || null);
+    if (savedDraft.frameTemplate !== undefined) setFrameTemplate(savedDraft.frameTemplate);
+    setAudioMix(savedDraft.audioMix || null);
     setSelectedState(savedDraft.selectedState || ''); videoOriginalUriRef.current = savedDraft.videoOriginalUri || null;
     titleHtmlRef.current = savedDraft.titleHtml || plainToHtml(savedDraft.title || '');
     subtitleHtmlRef.current = savedDraft.subtitleHtml || plainToHtml(savedDraft.subtitle || '');
@@ -1096,6 +1099,17 @@ console.log("Platform:", Platform.OS);
       setSaving(false);
       // Sirf CREATE par, sirf code === 'NEWS_LIMIT_REACHED' — generic toast nahi, popup.
       if (!isEditMode && apiResult.limitReached) {
+        try {
+          await savePostFormDraft(`${NEWS_DRAFT_PREFIX}${String(user.email || '').toLowerCase()}`, {
+            title: titlePlain, subtitle: subtitlePlain, descriptionText: descriptionPlain,
+            titleHtml, subtitleHtml, descriptionHtml, reportType, roleType, mediaType, postType,
+            images, video, videoThumb, attachment, selectedState, frameTemplate, audioMix,
+            videoOriginalUri: videoOriginalUriRef.current,
+          });
+        } catch (_) {
+          showToast('Could not save your news draft. Please try again before leaving this page.', 'error');
+          return;
+        }
         setLimitModal({ visible: true, message: apiResult.message });
         return;
       }
