@@ -469,6 +469,10 @@ export default function SettingsScreen({ navigation }) {
         {/* ── Account Actions ── */}
         <SectionHeader title="Account Actions" />
         <View style={[s.card, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                 <SettingsItem icon="mail-outline" label="Request permanent deletion" onPress={() =>
+                   Linking.openURL('mailto:support@rtinews.in?subject=Delete%20my%20RTI%20News%20account&body=Please%20permanently%20delete%20my%20account%20and%20associated%20personal%20data.%0D%0ARegistered%20email%20or%20mobile%20number%3A%20')
+                     .catch(() => showToast('Email support@rtinews.in to request permanent deletion.', 'error'))
+                 } />
                  <SettingsItem icon="trash-outline" label="Delete Account"         onPress={handleDeleteAccount} isDestructive />
           <SettingsItem icon="log-out-outline" label="Logout Account"          onPress={handleLogout} isDestructive />
         </View>

@@ -3,6 +3,7 @@
   "installCommand": "npm ci",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/delete-account", "destination": "/delete-account/index.html" },
     { "source": "/api-proxy/:path*", "destination": "https://uatapi.bhartiyamahitiadhikar.com/api/:path*" },
     { "source": "/storage-proxy/:path*", "destination": "https://uatapi.bhartiyamahitiadhikar.com/storage/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
