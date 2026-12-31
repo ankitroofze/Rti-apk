@@ -1,4 +1,5 @@
 import NameWithTick from './NameWithTick';
+import AppDownload from './AppDownload';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -493,7 +494,7 @@ function NavbarBrand({ onPressHome, subtitle, compact, compactDesktop }) {
 }
 
 // ─── Desktop Nav Item — grey icon by default, label turns red on hover ─────
-function DesktopNavItem({ item, isActive, onPress, label }) {
+function DesktopNavItem({ item, isActive, onPress, label, stacked }) {
   const [isHovered, setIsHovered] = useState(false);
   const hoverProps = IS_WEB
     ? { onMouseEnter: () => setIsHovered(true), onMouseLeave: () => setIsHovered(false) }
@@ -501,7 +502,7 @@ function DesktopNavItem({ item, isActive, onPress, label }) {
   const iconColor = isActive ? '#e8732a' : (isHovered ? '#ef4444' : '#94a3b8');
   return (
     <TouchableOpacity
-      style={[styles.desktopNavLink, isActive && styles.desktopNavLinkActive]}
+      style={[styles.desktopNavLink, stacked && styles.stackedNavLink, isActive && styles.desktopNavLinkActive]}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityRole="link"
@@ -510,7 +511,6 @@ function DesktopNavItem({ item, isActive, onPress, label }) {
     >
       <Ionicons name={item.icon} size={16} color={iconColor} />
       <Text
-        numberOfLines={1}
         style={[
           styles.desktopNavLabel,
           isActive && styles.desktopNavLabelActive,
@@ -581,7 +581,7 @@ function GallerySlider({ handleNavigate, handleHomeShortcut }) {
 }
 
 // ─── Mobile Top Header ────────────────────────────────────────────────────
-function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
+function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut, isHome }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isNarrow = getResponsiveWindowWidth(width) < 480;
@@ -595,6 +595,7 @@ function MobileTopHeader({ navigation, handleNavigate, handleHomeShortcut }) {
       <View style={styles.mobileTopHeader}>
         <NavbarBrand onPressHome={() => handleNavigate('Home')} subtitle={hc.brandSubtitle} compact />
         <View style={styles.mobileTopHeaderActions}>
+          {IS_WEB && <AppDownload compact autoPrompt={isHome} navigation={navigation} />}
           <NavbarLanguageSelector compact />
           <ThemeToggle compact />
           <RefreshButton style={styles.mobileRefreshBtn} color={nativeDark ? theme.text : '#0f172a'} />
@@ -726,7 +727,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
   const hc = useMemo(() => getHeaderCopy(language), [language]);
   const { width } = useWindowDimensions();
   const isDesktop = IS_WEB && !isMobileWebDevice() && width >= 1024;
-  const isCompactDesktop = width < 1280;
+  const isCompactDesktop = width < 1450;
   const [isScrolled, setIsScrolled] = useState(false);
   useEffect(() => {
     if (!IS_WEB || typeof window === 'undefined') return;
@@ -751,7 +752,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
     return (
       <>
         {!hideTopHeader && (
-          <MobileTopHeader navigation={navigation} handleNavigate={handleNavigate} handleHomeShortcut={handleHomeShortcut} />
+          <MobileTopHeader navigation={navigation} handleNavigate={handleNavigate} handleHomeShortcut={handleHomeShortcut} isHome={activeScreen === 'Home'} />
         )}
         {!hideBottomBar && (
           <MobileBottomBar activeScreen={activeScreen} handleNavigate={handleNavigate} safeAreaHandled={bottomSafeAreaHandled} />
@@ -773,6 +774,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
             return (
               <DesktopNavItem
                 key={item.screen}
+                stacked={width < 1190}
                 item={item}
                 isActive={isActive}
                 onPress={() => handleNavigate(item.screen)}
@@ -782,6 +784,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
           })}
           {/* E-Paper ke just bagal me: Settings + Subscription */}
           <DesktopNavItem
+            stacked={width < 1190}
             item={{ icon: 'settings-outline', screen: 'Settings' }}
             isActive={activeScreen === 'Settings'}
             onPress={() => navigation?.navigate?.('Settings')}
@@ -790,6 +793,7 @@ export default function AppNavbar({ activeScreen, navigation, hideTopHeader = fa
         </View>
 
         <View style={[styles.desktopUtilityRow, isCompactDesktop && styles.desktopUtilityRowCompact]}>
+          <AppDownload compact={width < 1540} autoPrompt={activeScreen === 'Home'} navigation={navigation} />
           <NavbarLanguageSelector />
           <ThemeToggle />
           <NotificationBell navigation={navigation} style={{ marginRight: 0 }} />
@@ -862,7 +866,7 @@ const styles = StyleSheet.create({
     }),
   },
   desktopNavbarInner: {
-    maxWidth: 1360,
+    maxWidth: 1680,
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: 16,
@@ -910,14 +914,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     gap: 2,
     minWidth: 0,
   },
   desktopNavLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
+    flexShrink: 0,
     minWidth: 34,
     gap: 4,
     paddingHorizontal: 6,
@@ -927,12 +931,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  stackedNavLink: {
+    flexDirection: 'column',
+    paddingHorizontal: 4,
+    borderRadius: 12,
+  },
   desktopNavLinkActive: {
     backgroundColor: '#fff7ed',
     borderColor: '#e8732a',
   },
   desktopNavLabel: {
-    flexShrink: 1,
+    flexShrink: 0,
     minWidth: 0,
     color: '#334155',
     fontSize: 13,

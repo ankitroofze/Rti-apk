@@ -1,5 +1,6 @@
 // components/AppFooter.js
 import React from 'react';
+import AppDownload from './AppDownload';
 import {
   Image,
   Linking,
@@ -92,7 +93,18 @@ export default function AppFooter({ navigation }) {
   const { width } = useWindowDimensions();
   const responsiveWidth = getResponsiveWindowWidth(width);
   const { language } = useLanguage();
-  if (Platform.OS !== 'web' || isMobileWebDevice() || responsiveWidth < 768) return null;
+  if (Platform.OS !== 'web') return null;
+  if (isMobileWebDevice() || responsiveWidth < 768) {
+    return (
+      <View style={[styles.footerShell, styles.downloadFooter]}>
+        <View style={styles.footerBrandHeaderRow}>
+          <Image source={require('../assets/images/newlogo.png')} style={styles.footerLogo} resizeMode="contain" />
+          <Text style={styles.footerBrandTitle}>RTI News</Text>
+        </View>
+        <AppDownload footer />
+      </View>
+    );
+  }
 
   const copy = getSiteCopy(language);
 
@@ -148,6 +160,7 @@ export default function AppFooter({ navigation }) {
                 <Text style={styles.footerBrandSubtitle}>{copy.footer.brandSubtitle}</Text>
               </View>
             </View>
+            <AppDownload footer />
             <TouchableOpacity
               style={styles.footerContactLink}
               onPress={() => handleOpenAction({ email: 'info@rtinews.in' })}
@@ -226,6 +239,10 @@ const styles = StyleSheet.create({
     marginTop: 28,
     width: '100%',
     alignSelf: 'stretch',
+  },
+  downloadFooter: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    flexWrap: 'wrap', gap: 12, padding: 18,
   },
   footerInner: {
     maxWidth: 1600,
