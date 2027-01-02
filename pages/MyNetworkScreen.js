@@ -1,7 +1,8 @@
 import { smartGoBack } from '../utils/smartBack';
 import NameWithTick from '../components/NameWithTick';
 import React, { useCallback, useState, useMemo } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, TextInput, Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground } from 'react-native';
+import { ScrollView,  View, TouchableOpacity,  Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -609,7 +610,7 @@ export default function MyNetworkScreen({ navigation }) {
 
         {!loading && (
           <Text style={[MyNetworkStyles.resultsInfo, nativeDark && { color: theme.textSecondary, backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-            Showing {pagedRows.length} of {filteredRows.length} records
+            Showing records: {pagedRows.length} / {filteredRows.length}
             {searchQuery ? ` matching "${searchQuery}"` : ''}
           </Text>
         )}

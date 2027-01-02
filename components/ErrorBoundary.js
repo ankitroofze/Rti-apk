@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import * as Updates from 'expo-updates';
 
 export default class ErrorBoundary extends React.Component {

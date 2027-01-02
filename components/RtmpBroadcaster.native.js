@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import Constants from 'expo-constants';
 import { callback } from 'react-native-nitro-modules';
 import { RtmpPublisherView } from 'react-native-nitro-rtmp-publisher';

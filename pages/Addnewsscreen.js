@@ -10,12 +10,13 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import KeyboardAwareScroll from '../components/KeyboardAwareScroll';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -57,7 +58,7 @@ import WebRichEditor from '../components/WebRichEditor';
 import { useToast, useBusy } from '../components/ui/ToastProvider';
 import { UserStore } from '../store/UserStore';
 import { storeWebUriToIdbMedia } from '../utils/webMediaStore';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage, useAutoT } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 
@@ -390,6 +391,7 @@ export default function AddNewsScreen({ navigation, route }) {
   const editItem = route?.params?.editItem || null;
   const isEditMode = Boolean(editItem);
   const { language } = useLanguage();
+  const tr = useAutoT();
   const { showToast } = useToast();
   const { width: windowWidth } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
@@ -1430,7 +1432,7 @@ console.log("Platform:", Platform.OS);
               <SectionLabel number="1" title="Write News Title" />
               <TextInput
                 style={ws.input}
-                placeholder="Enter news title..."
+                placeholder={tr('Enter news title...')}
                 placeholderTextColor={C.neutral400}
                 value={title}
                 onChangeText={(text) => { setTitle(text); titleHtmlRef.current = plainToHtml(text); }}
@@ -1444,7 +1446,7 @@ console.log("Platform:", Platform.OS);
               <Text style={ws.subLabel}>A short one-line summary below the headline.</Text>
               <TextInput
                 style={ws.input}
-                placeholder="Enter subtitle (optional)..."
+                placeholder={tr('Enter subtitle (optional)...')}
                 placeholderTextColor={C.neutral400}
                 value={subtitle}
                 onChangeText={(text) => { setSubtitle(text); subtitleHtmlRef.current = plainToHtml(text); }}
@@ -1457,7 +1459,7 @@ console.log("Platform:", Platform.OS);
               <SectionLabel number="2" title="Write Description For News" />
               <TextInput
                 style={ws.inputMulti}
-                placeholder="Enter description..."
+                placeholder={tr('Enter description...')}
                 placeholderTextColor={C.neutral400}
                 value={descriptionText}
                 onChangeText={(text) => { setDescriptionText(text); descriptionHtmlRef.current = plainToHtml(text); }}
@@ -1605,14 +1607,14 @@ console.log("Platform:", Platform.OS);
                     ref={titleEditorRef}
                     initialHtml={isEditMode ? (editItem?.title || '') : ''}
                     style={[s.richEditor, titleExpanded && s.richEditorExpanded, nativeDark && { backgroundColor: theme.inputBg }]}
-                    placeholder="Enter news title..."
+                    placeholder={tr('Enter news title...')}
                     onChange={(html) => { titleHtmlRef.current = html; setTitle(htmlToPlain(html)); }}
                   />
                 ) : (
                   <RichEditor
                     ref={titleEditorRef}
                     style={[s.richEditor, titleExpanded && s.richEditorExpanded]}
-                    placeholder="Enter news title..."
+                    placeholder={tr('Enter news title...')}
                     initialContentHTML=""
                     onChange={(html) => { titleHtmlRef.current = html; setTitle(htmlToPlain(html)); }}
                     editorStyle={darkEditorStyle}
@@ -1640,14 +1642,14 @@ console.log("Platform:", Platform.OS);
                   <WebRichEditor
                     ref={subtitleEditorRef}
                     style={[s.richEditor, subtitleExpanded && s.richEditorExpanded, nativeDark && { backgroundColor: theme.inputBg }]}
-                    placeholder="Enter subtitle (optional)..."
+                    placeholder={tr('Enter subtitle (optional)...')}
                     onChange={(html) => { subtitleHtmlRef.current = html; setSubtitle(htmlToPlain(html)); }}
                   />
                 ) : (
                   <RichEditor
                     ref={subtitleEditorRef}
                     style={[s.richEditor, subtitleExpanded && s.richEditorExpanded]}
-                    placeholder="Enter subtitle (optional)..."
+                    placeholder={tr('Enter subtitle (optional)...')}
                     initialContentHTML=""
                     onChange={(html) => { subtitleHtmlRef.current = html; setSubtitle(htmlToPlain(html)); }}
                     editorStyle={darkEditorStyle}
@@ -1669,7 +1671,7 @@ console.log("Platform:", Platform.OS);
                     ref={descriptionEditorRef}
                     initialHtml={isEditMode ? (editItem?.description || editItem?.full_description || editItem?.fullDescription || '') : ''}
                     style={[s.richEditor, { minHeight: 140 }, nativeDark && { backgroundColor: theme.inputBg }]}
-                    placeholder="Enter description..."
+                    placeholder={tr('Enter description...')}
                     onChange={(html) => {
                       descriptionHtmlRef.current = html;
                       setDescriptionText(decodeHtmlEntities(htmlToPlain(html)));
@@ -1679,7 +1681,7 @@ console.log("Platform:", Platform.OS);
                   <RichEditor
                     ref={descriptionEditorRef}
                     style={[s.richEditor, { minHeight: 140 }, nativeDark && { backgroundColor: theme.inputBg }]}
-                    placeholder="Enter description..."
+                    placeholder={tr('Enter description...')}
                     initialContentHTML=""
                     onChange={(html) => {
                       descriptionHtmlRef.current = html;

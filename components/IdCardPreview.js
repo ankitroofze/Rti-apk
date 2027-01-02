@@ -1,4 +1,5 @@
-import { Image, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Platform,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import IdCardQr from './IdCardQr';
 import ProfileAvatar from './ProfileAvatar';
 import { getProfilePhotoUri } from '../utils/storyHelpers';

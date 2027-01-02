@@ -3,9 +3,10 @@
 // bich ke feed me inline nahi. kind="ads" => sirf ads, kind="news" => sirf news.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text,
+  ActivityIndicator, RefreshControl, ScrollView, StyleSheet,
   TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import AppNavbar from './AppNavbar';
 import AppFooter from './AppFooter';

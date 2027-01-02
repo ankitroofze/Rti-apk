@@ -1,11 +1,12 @@
 import React from 'react';
 import {
   View,
-  Text,
+
   ScrollView,
   StyleSheet,
   Dimensions,
 } from 'react-native';
+import { Text } from '../LocalizedText';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 

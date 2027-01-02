@@ -4,13 +4,14 @@ import {
   Alert,
   Image,
   ScrollView,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   Platform,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';

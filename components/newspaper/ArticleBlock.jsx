@@ -8,7 +8,8 @@ const stripHtml = (html) =>
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .trim();
-import { View, Text, Image, StyleSheet, Platform } from 'react-native';
+import { View,  Image, StyleSheet, Platform } from 'react-native';
+import { Text } from '../LocalizedText';
 
 export default function ArticleBlock({ data = {}, isMain = false, isEditing = false, columns = 1 }) {
   const {

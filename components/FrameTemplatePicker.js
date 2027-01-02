@@ -2,7 +2,8 @@
 // Add News screen: image / video post karte time template chuno (ya "No Template").
 // Chune hue template ka live preview (apni photo / video thumbnail + title) neeche dikhta hai.
 import React, { useCallback, useRef, useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { FRAME_TEMPLATES, getFrameTemplate } from '../constants/frameTemplates';
 import { MediaLogo } from './MediaBrandOverlay';

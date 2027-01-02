@@ -20,7 +20,7 @@ import ModuleWebHeader from './Modulewebheader';
 import React from 'react';
 import {
   View,
-  Text,
+
   ScrollView,
   TouchableOpacity,
   ImageBackground,
@@ -29,6 +29,7 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import S from '../styles/SubscriptionPlansStyles';

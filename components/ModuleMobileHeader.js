@@ -3,7 +3,8 @@
 //         Android -> components/ModuleAndroidHeader.js (alag design)
 //         iOS -> ab Android jaisa hi (ModuleAndroidHeader). IosModuleHeader neeche backup ke liye rakha hai
 import React from 'react';
-import { Platform, StatusBar, View, Text, TouchableOpacity, ImageBackground } from 'react-native';
+import { Platform, StatusBar, View,  TouchableOpacity, ImageBackground } from 'react-native';
+import { Text } from './LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import ModuleAndroidHeader from './ModuleAndroidHeader';

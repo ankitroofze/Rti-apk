@@ -10,9 +10,10 @@
 // app.json plugins me "expo-camera" add karo (camera + microphone permission text ke saath).
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView,
+  Modal, View,  TouchableOpacity, StyleSheet, ScrollView,
   ActivityIndicator, Platform, StatusBar,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { compressImage } from '../utils/mediaCompressor';

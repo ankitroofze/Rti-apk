@@ -1,8 +1,9 @@
 import { AuthAPI } from './ClientAPI/AuthApi';
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, ScrollView, StyleSheet,   TouchableOpacity, View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import styles from '../styles/LoginStyles';
 import { UserStore } from '../store/UserStore';

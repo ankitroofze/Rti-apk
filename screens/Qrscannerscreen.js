@@ -1,7 +1,8 @@
 // screens/QrScannerScreen.js
 // Install: npx expo install expo-camera
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Linking, StatusBar, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';

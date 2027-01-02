@@ -4,7 +4,8 @@
 //  - Baaki documents par: coloured "page" card + extension badge (PDF, DOCX ...) + file ka naam.
 // Size parent tile se aata hai (width/height 100%), isliye grid, list aur detail page — sab jagah chalta hai.
 import React, { useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 
 const FONT = Platform.OS === 'web' ? "'Roboto', sans-serif" : undefined;
 

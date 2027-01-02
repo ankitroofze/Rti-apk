@@ -1,8 +1,9 @@
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, Platform,
+  View,  ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, Platform,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { UserStore } from '../store/UserStore';
 

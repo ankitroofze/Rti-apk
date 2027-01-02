@@ -1,7 +1,8 @@
 // pages/MySubscriptionsScreen.js
 // "Jo subscription liya hai" (top) + "baki purchase karne wale plans" (niche) — ek jagah.
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, StatusBar, Platform } from 'react-native';
+import { View,  ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, StatusBar, Platform } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { UserStore } from '../store/UserStore';

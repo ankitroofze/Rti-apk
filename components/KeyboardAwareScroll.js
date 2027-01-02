@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Dimensions, Keyboard, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Dimensions, Keyboard, Platform, ScrollView, StyleSheet,  } from 'react-native';
+import { TextInput } from './LocalizedText';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // KeyboardAwareScroll — har form ke liye ek hi solution (Android + iOS + Web).

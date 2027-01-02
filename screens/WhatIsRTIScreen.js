@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   View, 
-  Text, 
+
   ScrollView, 
   TouchableOpacity, 
   StyleSheet, 
@@ -9,6 +9,7 @@ import {
   Dimensions,
   useWindowDimensions
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';
 import WebLayout from '../components/WebLayout';

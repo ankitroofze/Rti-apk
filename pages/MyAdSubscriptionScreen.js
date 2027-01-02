@@ -3,7 +3,8 @@
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import React, { useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, StatusBar, Platform, ImageBackground } from 'react-native';
+import { View,  ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, StatusBar, Platform, ImageBackground } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { UserStore } from '../store/UserStore';

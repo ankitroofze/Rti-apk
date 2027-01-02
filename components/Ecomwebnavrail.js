@@ -12,7 +12,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ImageBackground } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, ScrollView, ImageBackground } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 
 const NAV_ITEMS = [

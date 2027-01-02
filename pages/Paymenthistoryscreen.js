@@ -13,13 +13,14 @@ import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
-  Text,
+
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Platform,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -380,7 +381,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
   };
 
    return (
-    <SafeAreaView style={{ flex: 1 }} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView style={{ flex: 1 }} edges={Platform.OS === 'android' ? ['left', 'right'] : ['left', 'right', 'bottom']}>
       <View style={[S.root, Platform.OS !== 'web' && isDark && { backgroundColor: theme.pageBg }]}>
         <ModuleWebHeader title="Payment History" navigation={navigation} />
         {Platform.OS !== 'web' && (
@@ -480,7 +481,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
 
             {summary ? (
               <Text style={[S.planCardMetaLabel, { marginBottom: 10 }]}>
-                {summary.total_records ?? 0} payment{Number(summary.total_records) === 1 ? '' : 's'} · Paid total ₹{Number(summary.paid_amount || 0).toLocaleString('en-IN')}
+                {summary.total_records ?? 0} {Number(summary.total_records) === 1 ? 'payment' : 'payments'} · Paid total ₹{Number(summary.paid_amount || 0).toLocaleString('en-IN')}
               </Text>
             ) : null}
 
@@ -599,7 +600,7 @@ function PaymentHistoryScreen__Inner({ navigation }) {
           </ScrollView>
         )}
       </View>
-      <AppNavbar navigation={navigation} activeScreen="PaymentHistory" hideTopHeader={true} bottomSafeAreaHandled />
+      <AppNavbar navigation={navigation} activeScreen="PaymentHistory" hideTopHeader={true} bottomSafeAreaHandled={Platform.OS !== 'android'} />
       <InvoiceViewerModal
         visible={!!invoiceView}
         html={invoiceView?.html}

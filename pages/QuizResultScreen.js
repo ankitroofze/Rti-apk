@@ -3,10 +3,11 @@ import React, { useState } from 'react';
 import {
   Platform,
   ScrollView,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useToast } from '../components/ui/ToastProvider';

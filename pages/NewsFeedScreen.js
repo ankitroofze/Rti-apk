@@ -2,8 +2,9 @@ import NameWithTick from '../components/NameWithTick';
 import React, { useCallback, useState, useEffect } from 'react';
 import {
   ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl, ScrollView, Share,
-  StatusBar, Text, TextInput, TouchableOpacity, View, Alert, BackHandler, StyleSheet, useWindowDimensions
+  StatusBar,   TouchableOpacity, View, Alert, BackHandler, StyleSheet, useWindowDimensions
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import KeyboardAwareScroll from '../components/KeyboardAwareScroll';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';

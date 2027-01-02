@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View,  StyleSheet, Platform } from 'react-native';
+import { Text } from '../LocalizedText';
 
 export default function FooterBlock({ data = {}, isEditing = false }) {
   const {

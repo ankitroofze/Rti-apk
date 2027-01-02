@@ -3,11 +3,12 @@ import NameWithTick from '../components/NameWithTick';
 import NewsMusicSync from '../components/NewsMusicSync';
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  FlatList, Image, Dimensions, Modal, TextInput,
+  View,  TouchableOpacity, StyleSheet,
+  FlatList, Image, Dimensions, Modal,
   KeyboardAvoidingView, Platform, ScrollView, Alert, Keyboard,
   ActivityIndicator, Animated, useWindowDimensions, Share, Linking, BackHandler,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import styles from './FeedScreenStyles';
 import { getPublicNewsUrl } from '../utils/shareNews';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';

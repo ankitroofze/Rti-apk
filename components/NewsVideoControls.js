@@ -6,7 +6,8 @@
 // Bada alag play button nahi; yahi play/pause hai. Video chalte time controls
 // kuch second baad chhup jaate hain, video par tap karne se wapas aate hain.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.5];

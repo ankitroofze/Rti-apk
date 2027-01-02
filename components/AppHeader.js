@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TouchableOpacity,
+  View,  TouchableOpacity,
   StyleSheet, Platform, StatusBar, Dimensions, Image,
-  TextInput, ScrollView,
+   ScrollView,
 } from 'react-native';
+import { Text, TextInput } from './LocalizedText';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getResponsiveWindowWidth, isMobileWebDevice } from '../utils/webDevice';
 import { LinearGradient } from 'expo-linear-gradient';

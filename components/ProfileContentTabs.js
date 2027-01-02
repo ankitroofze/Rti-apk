@@ -1,5 +1,6 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons'; // Ionicons pehle se load hota hai (MaterialCommunityIcons 1.3 MB tha)
 import { CONTENT_TABS } from './profileContent';
 import { useTheme } from '../contexts/ThemeContext';

@@ -14,7 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Image,
-  Text,
+
   TouchableOpacity,
   StyleSheet,
   Modal,
@@ -22,6 +22,7 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

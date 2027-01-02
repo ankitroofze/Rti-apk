@@ -29,12 +29,13 @@ import {
   Pressable,
   Share,
   ScrollView,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import AutoAppointmentLetterPreview from '../components/AppointmentLetterPreview';
 import AppNavbar from '../components/AppNavbar';
 import AutoIdCardPreview from '../components/IdCardPreview';

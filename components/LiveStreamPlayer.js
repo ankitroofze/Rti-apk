@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View, Image, StyleSheet } from 'react-native';
+import {  View, Image, StyleSheet } from 'react-native';
+import { Text } from './LocalizedText';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { WebView } from 'react-native-webview';
 import LiveStreamingStyles from '../styles/LiveStreamingStyles';

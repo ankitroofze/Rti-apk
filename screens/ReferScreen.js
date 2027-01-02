@@ -130,7 +130,7 @@ useEffect(() => {
             <View style={[styles.banner, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
               <Text style={styles.bannerTitle}>Referral Locked</Text>
               <Text style={[styles.bannerSub, nativeDark && { color: theme.textSecondary }]}>
-                Referral code sirf un members ko milta hai jinhone role / premium subscription purchase ki hai. Subscription lene ke baad aapka referral code generate ho jayega.
+                Only members with a role or premium subscription receive a referral code. Your code will be generated after you subscribe.
               </Text>
             </View>
             <TouchableOpacity

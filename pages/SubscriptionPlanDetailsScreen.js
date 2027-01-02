@@ -24,7 +24,8 @@
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import React from 'react';
-import { Platform, ScrollView, Text, View, TouchableOpacity, ImageBackground, StyleSheet } from 'react-native';
+import { Platform, ScrollView,  View, TouchableOpacity, ImageBackground, StyleSheet } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import S from '../styles/SubscriptionPlansStyles';

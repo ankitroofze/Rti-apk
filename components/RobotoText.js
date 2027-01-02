@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text as RNText, StyleSheet, Platform } from 'react-native';
+import {  StyleSheet, Platform } from 'react-native';
+import { Text as RNText } from './LocalizedText';
 
 const pickFamily = (weight) => {
   if (Platform.OS === 'web') return "'Roboto', sans-serif";

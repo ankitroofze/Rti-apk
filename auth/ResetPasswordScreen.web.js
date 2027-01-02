@@ -4,9 +4,10 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, Image, ScrollView, StyleSheet,
   TouchableOpacity, useWindowDimensions, View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';

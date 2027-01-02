@@ -3,7 +3,8 @@
 // Media poore box me, neeche banner; title / description banner ke andar scroll hota hai.
 // Templates ki list / positions: constants/frameTemplates.js
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import { DEFAULT_FRAME_ID, getFrameTemplate } from '../constants/frameTemplates';
 
 const FONT =

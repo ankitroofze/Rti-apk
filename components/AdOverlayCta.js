@@ -4,7 +4,8 @@
 // teeno jagah yahi component use hota hai taaki sab ek jaisa dikhe.
 // Parent View `position: 'relative'` hona chahiye (media ko wrap karne wala).
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { openExternalUrl, buildWhatsappUrl, openPhoneCall, getAdPhone, openAdRedirect } from '../utils/adRedirect';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';

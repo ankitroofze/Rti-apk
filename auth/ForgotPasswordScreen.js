@@ -5,8 +5,9 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator, ImageBackground, KeyboardAvoidingView, Platform, ScrollView,
-  StatusBar, Text, TextInput, TouchableOpacity, View,
+  StatusBar,   TouchableOpacity, View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import KeyboardAwareScroll from '../components/KeyboardAwareScroll';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

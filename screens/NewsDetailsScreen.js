@@ -7,16 +7,17 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
   useWindowDimensions,
   Alert,
   Share,
-  TextInput,
+
   Modal,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import RightUtilityPanel from '../components/RightUtilityPanel';
 import ReportModal from '../components/ReportModal';

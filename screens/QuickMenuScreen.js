@@ -1,10 +1,11 @@
+import { useAutoT } from '../contexts/LanguageContext';
 import { themeWebCss, themeWebStyle, themeWebValue } from '../theme/webColors';
 // screens/QuickMenuScreen.js
 import React, { useEffect, useRef } from 'react';
 import {
   Animated,
   View,
-  Text,
+
   TouchableOpacity,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
   Image,
   ImageBackground,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { SUBSCRIPTION_CARD_THEMES } from '../constants/subscriptionThemes';
 
@@ -683,6 +685,7 @@ const SCREEN_TO_SLUG = {
 };
 
 function QuickMenuWeb({ navigation, route }) {
+  const tr = useAutoT();
   const { logout } = useAuth();
   // Header / navbar se aaya ho to wahi screen (Profile / Notifications / ...) sidebar ke saath khulegi
   const resolveTargetScreen = (param) => {
@@ -795,7 +798,7 @@ function QuickMenuWeb({ navigation, route }) {
   const activeSubmenuItem = WEB_MODULES
     .find((item) => item.label === lastGroup)?.subMenu
     ?.find((item) => item.screen === activeScreen);
-  const tabTitle = isMobileWeb ? 'Menu' : activeSubmenuItem?.label || activeModule.label;
+  const tabTitle = tr(isMobileWeb ? 'Menu' : activeSubmenuItem?.label || activeModule.label);
 
   useEffect(() => {
     navigation.setOptions({ title: tabTitle });
@@ -892,7 +895,7 @@ function QuickMenuWeb({ navigation, route }) {
           <svg width="14" height="14" fill="none" stroke="#94a3b8" strokeWidth="2" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
           </svg>
-          <span>Search…</span>
+          <span>{tr('Search…')}</span>
         </div>
         <div className="qm-notif">
           <svg width="15" height="15" fill="none" stroke="#64748b" strokeWidth="2" viewBox="0 0 24 24">
@@ -908,7 +911,7 @@ function QuickMenuWeb({ navigation, route }) {
                     <div className="qm-brand">RTI India <span>News</span></div>
           {[{ title: 'Navigation', items: WEB_MODULES }].map((section) => (
             <div key={section.title}>
-              <div className="qm-sec-title">{section.title}</div>
+              <div className="qm-sec-title">{tr(section.title)}</div>
               {section.items.filter((item) => !item.hideInSidebar).map((item) => {
                 const hasSub = Array.isArray(item.subMenu) && item.subMenu.length > 0;
                 const inGroup = hasSub && Array.isArray(item.groupScreens) && item.groupScreens.includes(activeScreen)
@@ -932,7 +935,7 @@ function QuickMenuWeb({ navigation, route }) {
                       color={item.isDestructive ? (isYellowSidebar ? '#b91c1c' : '#ffe4e6') : isItemActive ? '#9d0410' : (isYellowSidebar ? '#111111' : '#ffffff')}
                     />
                   </div>
-                  <span style={{ flex: 1 }}>{item.label}</span>
+                  <span style={{ flex: 1 }}>{tr(item.label)}</span>
                   {hasSub ? (
                     <Ionicons name={subVisible ? 'chevron-down' : 'chevron-forward'} size={14} color={isItemActive ? '#9d0410' : subTextColor} />
                   ) : null}
@@ -959,7 +962,7 @@ function QuickMenuWeb({ navigation, route }) {
                           }}
                         >
                           <Ionicons name={sub.icon} size={14} color={subTextColor} />
-                          <span>{sub.label}</span>
+                          <span>{tr(sub.label)}</span>
                         </div>
                       );
                     })}
@@ -984,9 +987,9 @@ function QuickMenuWeb({ navigation, route }) {
             </div>
           </div>
           <div className="qm-page-header">
-            <div className="qm-breadcrumb">Dashboard <span style={{ color: '#94a3b8' }}>/ Quick Menu</span></div>
-            <div className="qm-page-title">Quick Menu</div>
-            <div className="qm-page-sub">All features at a glance — jump anywhere instantly.</div>
+            <div className="qm-breadcrumb">{tr('Dashboard')} <span style={{ color: '#94a3b8' }}>/ {tr('Quick Menu')}</span></div>
+            <div className="qm-page-title">{tr('Quick Menu')}</div>
+            <div className="qm-page-sub">{tr('All features at a glance — jump anywhere instantly.')}</div>
           </div>
 
           {/* Stats */}
@@ -1010,9 +1013,9 @@ function QuickMenuWeb({ navigation, route }) {
                   <div className="qm-stat-icon">
                     <Ionicons name={statMeta.icon} size={16} color={statMeta.color} />
                   </div>
-                  <div className="qm-stat-label">{s.label}</div>
+                  <div className="qm-stat-label">{tr(s.label)}</div>
                   <div className="qm-stat-value">{statValue}</div>
-                  <div className="qm-stat-sub" style={themeWebStyle({ color: s.subColor || '#111827' })}>{statSub}</div>
+                  <div className="qm-stat-sub" style={themeWebStyle({ color: s.subColor || '#111827' })}>{tr(statSub)}</div>
                 </div>
               );
             })}
@@ -1022,7 +1025,7 @@ function QuickMenuWeb({ navigation, route }) {
           {MENU_SECTIONS.map((section, si) => (
             <div key={section.title} className={`qm-section-${section.title.toLowerCase().replace(/\s+/g, '-')}`}>
               <div className="qm-sec-header">
-                <span className="qm-sec-label">{section.title}</span>
+                <span className="qm-sec-label">{tr(section.title)}</span>
                 <div className="qm-sec-line" />
               </div>
               <div className="qm-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
@@ -1041,14 +1044,14 @@ function QuickMenuWeb({ navigation, route }) {
                         <span className={`qm-card-badge${isLive ? ' qm-live-badge' : ''}`} style={themeWebStyle({
                           background: item.badgeColor ? item.badgeColor + '18' : '#eff6ff',
                           color: item.badgeColor || '#2563eb',
-                        })}>{item.badge}</span>
+                        })}>{tr(item.badge)}</span>
                       )}
                       <div className={`qm-card-icon${isLive ? ' qm-live-icon' : ''}`} style={themeWebStyle({ background: item.isDestructive ? '#ffe4e6' : ic.bg })}>
                         <Ionicons name={item.icon} size={22} color={item.isDestructive ? '#e11d48' : ic.color} />
                       </div>
                       <div>
-                        <div className="qm-card-name" style={themeWebStyle({ color: item.isDestructive ? '#e11d48' : ic.color })}>{item.label}</div>
-                        <div className="qm-card-desc">{CARD_DESCS[item.label]}</div>
+                        <div className="qm-card-name" style={themeWebStyle({ color: item.isDestructive ? '#e11d48' : ic.color })}>{tr(item.label)}</div>
+                        <div className="qm-card-desc">{tr(CARD_DESCS[item.label])}</div>
                       </div>
                     </div>
                   );

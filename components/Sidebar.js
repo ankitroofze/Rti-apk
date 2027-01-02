@@ -1,9 +1,10 @@
 // components/Sidebar.js
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TouchableOpacity, ImageBackground,
+  View,  TouchableOpacity, ImageBackground,
   Modal, Pressable, Platform, ScrollView
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import styles from '../styles/SidebarStyles';

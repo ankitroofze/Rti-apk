@@ -3,7 +3,8 @@
 //  • MediaLogo   -> top-left corner me header wala logo
 //  • MediaTicker -> bottom me "RTI INDIA NEWS" horizontal auto-scroll (breaking news jaisa)
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 
 export const MEDIA_TICKER_HEIGHT = 30;
 

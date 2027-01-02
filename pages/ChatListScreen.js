@@ -8,11 +8,12 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import styles, { C } from '../styles/ChatStyles';
 

@@ -2,7 +2,8 @@
 // Share karne ke liye image ke upar RTI Voice branding (logo + ticker band + footer).
 // Ye frame screenshot (react-native-view-shot) lekar branded image file banata hai.
 import React, { forwardRef } from 'react';
-import { View, Image, Text, StyleSheet, Platform } from 'react-native';
+import { View, Image,  StyleSheet, Platform } from 'react-native';
+import { Text } from './LocalizedText';
 
 export const SHARE_FRAME_SIZE = 1080 / 2; // 540 logical px (capture 2x => 1080)
 

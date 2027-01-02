@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 
 // Compression native aur browser dono me time le sakti hai. Is overlay se user
 // ko clear feedback milta hai aur duplicate taps/upload avoid hote hain.

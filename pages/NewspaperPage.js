@@ -2,10 +2,11 @@ import { themeWebStyle } from '../theme/webColors';
 import { UserStore } from '../store/UserStore';
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, TextInput,
+  View,  ScrollView, TouchableOpacity,
   StyleSheet, Platform, Alert, ActivityIndicator,
   KeyboardAvoidingView,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 

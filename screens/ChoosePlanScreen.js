@@ -2,10 +2,11 @@ import { themeWebStyle } from '../theme/webColors';
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useState, useMemo } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Image,
-  StyleSheet, Modal, FlatList, TextInput, Alert,
+  View,  ScrollView, TouchableOpacity, Image,
+  StyleSheet, Modal, FlatList,  Alert,
   Platform, StatusBar, useWindowDimensions, ActivityIndicator,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { INDIAN_STATES, getDistricts } from '../pages/locationData';
 import { UserStore } from '../store/UserStore';

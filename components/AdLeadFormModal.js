@@ -356,9 +356,10 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput,
+  KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet,
   TouchableOpacity, View, ActivityIndicator,
 } from 'react-native';
+import { Text, TextInput } from './LocalizedText';
 import KeyboardAwareScroll from './KeyboardAwareScroll';
 import { Ionicons } from '@expo/vector-icons';
 import { UserStore } from '../store/UserStore';

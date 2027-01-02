@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Modal,
   View,
-  Text,
+
   TouchableOpacity,
   StyleSheet,
   Platform,
@@ -13,6 +13,7 @@ import {
   Share,
   ActivityIndicator,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { buildShareText } from '../utils/shareNews';
 import useFramedImageCapture from './useFramedImageCapture';

@@ -2,9 +2,10 @@ import NameWithTick from '../components/NameWithTick';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, BackHandler, Clipboard, Image, ImageBackground, KeyboardAvoidingView, Linking, Modal,
-  Platform, RefreshControl, ScrollView, Share, StatusBar, Text, TextInput,
+  Platform, RefreshControl, ScrollView, Share, StatusBar,
   TouchableOpacity, TouchableWithoutFeedback, useWindowDimensions, View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';

@@ -6,10 +6,11 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../contexts/ThemeContext';
 

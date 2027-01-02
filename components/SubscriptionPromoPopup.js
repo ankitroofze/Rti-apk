@@ -14,10 +14,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';

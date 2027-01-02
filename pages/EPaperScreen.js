@@ -16,8 +16,9 @@ import { themeWebStyle } from '../theme/webColors';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Image, Linking, Modal, Platform, Pressable, RefreshControl,
-  SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions,
+  SafeAreaView, ScrollView, StyleSheet,   TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';

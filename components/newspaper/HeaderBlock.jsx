@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { View,  Image, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { Text } from '../LocalizedText';
 import * as ImagePicker from 'expo-image-picker';
 
 const LOGO_SIZE = 160;

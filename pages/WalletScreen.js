@@ -1,6 +1,7 @@
 import { smartGoBack } from '../utils/smartBack';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground, BackHandler } from 'react-native';
+import { ScrollView,  View, TouchableOpacity, Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground, BackHandler } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';

@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Platform, View, Text, StyleSheet } from 'react-native';
+import { Platform, View,  StyleSheet } from 'react-native';
+import { Text } from '../LocalizedText';
 
 // ─── ReactDOM for Portal (web only) ───────────────────────────────────────────
 let ReactDOM;

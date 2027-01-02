@@ -7,10 +7,11 @@ import {
   SafeAreaView,
   ScrollView,
   Switch,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import styles, { C } from '../styles/ChatStyles';
 

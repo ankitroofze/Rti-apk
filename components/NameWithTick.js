@@ -11,7 +11,8 @@
 //  Tick ka rule badalna ho to SIRF userHasBlueTick() me badlo.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { Text, View } from 'react-native';
+import {  View } from 'react-native';
+import { Text } from './LocalizedText';
 import VerifiedBadge from './VerifiedBadge';
 import { UserStore } from '../store/UserStore';
 
@@ -46,7 +47,7 @@ export default function NameWithTick({
   const tick = show !== undefined ? Boolean(show) : userHasBlueTick(user);
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }, containerStyle]}>
-      <Text style={[style, { flexShrink: 1 }]} numberOfLines={numberOfLines}>{name}</Text>
+      <Text translate={false} style={[style, { flexShrink: 1 }]} numberOfLines={numberOfLines}>{name}</Text>
       {tick ? <VerifiedBadge size={badgeSize} style={{ marginLeft: 4 }} /> : null}
     </View>
   );

@@ -7,7 +7,8 @@
 // OTP 5 minute tak valid rehta hai (backend rule).
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet,   TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';
 import { otpStyles } from '../styles/RegisterStyles';

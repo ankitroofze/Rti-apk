@@ -5,7 +5,8 @@
 // karte hain taaki design consistent rahe.
 // ─────────────────────────────────────────────────────────
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, Platform } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Image, Platform } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../contexts/ThemeContext';
 

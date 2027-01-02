@@ -7,13 +7,13 @@ import ModuleWebHeader from '../components/Modulewebheader';
 import AppNavbar from '../components/AppNavbar';
 import {
   View,
-  Text,
+
   TouchableOpacity,
   ScrollView,
   StyleSheet,
   StatusBar,
   Platform,
-  TextInput,
+
   Image,
   KeyboardAvoidingView,
    Modal,
@@ -22,6 +22,7 @@ import {
   ImageBackground,
   Switch,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { compressImage } from '../utils/mediaCompressor';

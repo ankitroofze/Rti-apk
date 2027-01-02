@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import QRCode from 'react-native-qrcode-svg';
 import { SvgXml } from 'react-native-svg';
 

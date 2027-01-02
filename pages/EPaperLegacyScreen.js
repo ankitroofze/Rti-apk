@@ -2,10 +2,11 @@ import { themeWebStyle } from '../theme/webColors';
 import { smartGoBack } from '../utils/smartBack';
 import React, { useCallback, useRef, useState, useEffect } from 'react';
 import {
-  Alert, Image, ImageBackground, Modal, Platform, ScrollView, Text, TextInput,
+  Alert, Image, ImageBackground, Modal, Platform, ScrollView,
   TouchableOpacity, View, Share, SafeAreaView,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 
 import { Feather } from '@expo/vector-icons';
 import { useFonts, Roboto_400Regular, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';

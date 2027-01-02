@@ -17,7 +17,8 @@
 
 import { smartGoBack } from '../utils/smartBack';
 import React, { useEffect, useState } from 'react';
-import { Platform, View, Text, TouchableOpacity, ImageBackground, Image, useWindowDimensions } from 'react-native';
+import { Platform, View,  TouchableOpacity, ImageBackground, Image, useWindowDimensions } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { UserStore } from '../store/UserStore';
 import { useTheme } from '../contexts/ThemeContext';

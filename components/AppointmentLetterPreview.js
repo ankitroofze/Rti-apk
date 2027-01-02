@@ -1,4 +1,5 @@
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import ProfileStyles from '../styles/AppointmentLetterStyles';
 import { getIssueDate, generateMemberId } from '../utils/profileHelpers';

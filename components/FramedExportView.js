@@ -2,7 +2,8 @@
 // NATIVE: image + frame (banner + title/description) ka offscreen view. react-native-view-shot se capture
 // hokar download / share ke liye ek hi JPG banta hai. Marquee yahan static hota hai (capture me scroll nahi hota).
 import React, { forwardRef } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import { getFrameTemplate } from '../constants/frameTemplates';
 import { MediaLogo } from './MediaBrandOverlay';
 

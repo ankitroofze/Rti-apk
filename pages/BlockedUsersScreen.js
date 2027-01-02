@@ -2,9 +2,10 @@ import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import NameWithTick from '../components/NameWithTick';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Modal, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View,
+  ActivityIndicator, FlatList, Modal, StyleSheet,  TouchableOpacity, TouchableWithoutFeedback, View,
   ImageBackground, Platform,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';

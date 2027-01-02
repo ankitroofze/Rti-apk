@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, ImageBackground, Linking, Platform, ActivityIndicator } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Image, ImageBackground, Linking, Platform, ActivityIndicator } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { UserStore } from '../store/UserStore';
 import { SOCIAL_LINKS } from '../constants/socialLinks';

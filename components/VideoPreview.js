@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, View, Image, Text, StyleSheet } from 'react-native';
+import { Platform, View, Image,  StyleSheet } from 'react-native';
+import { Text } from './LocalizedText';
 import ControlledVideo from './ControlledVideo';
 import { isIdbMediaUri, resolveIdbMediaUriToObjectUrl } from '../utils/webMediaStore';
 

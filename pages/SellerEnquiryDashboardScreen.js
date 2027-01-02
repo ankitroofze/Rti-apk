@@ -8,10 +8,11 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

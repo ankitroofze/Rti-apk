@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
- ActivityIndicator, Animated, Image, Modal, Platform, RefreshControl, ScrollView, StyleSheet, Text,
-  TextInput, TouchableOpacity, View, useWindowDimensions,
+ ActivityIndicator, Animated, Image, Modal, Platform, RefreshControl, ScrollView, StyleSheet,
+   TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';

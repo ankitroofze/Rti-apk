@@ -542,7 +542,7 @@ function MyAdsScreen__Inner({ navigation }) {
             <View style={s.planLeft}>
              <Text style={[s.planLabel, nativeDark && { color: theme.textSecondary }]}>Current Plan</Text>
               <Text style={[s.planName, nativeDark && { color: theme.text }]}>{adPlan.plan_name}</Text>
-              <Text style={[s.planMeta, nativeDark && { color: theme.textSecondary }]}>{adPlan.credits} credits purchased · ₹{adPlan.price}{adPlan.purchased_at ? ' · Purchased ' + new Date(adPlan.purchased_at).toLocaleDateString('en-IN') : ''}</Text>
+              <Text style={[s.planMeta, nativeDark && { color: theme.textSecondary }]}>{adPlan.credits} credits purchased · ₹{adPlan.price}{adPlan.purchased_at ? <> · <Text>Purchased</Text> {new Date(adPlan.purchased_at).toLocaleDateString('en-IN')}</> : ''}</Text>
             </View>
             <TouchableOpacity
               style={s.upgradePill}

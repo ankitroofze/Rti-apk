@@ -1,6 +1,7 @@
 import { smartGoBack } from '../utils/smartBack';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, TextInput, Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground } from 'react-native';
+import { ScrollView,  View, TouchableOpacity,  Platform, useWindowDimensions, StatusBar, StyleSheet, ImageBackground } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -551,7 +552,7 @@ export default function WithdrawScreen({ navigation }) {
               <View style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FFF8E1', borderWidth: 1, borderColor: '#FDE59A', borderRadius: 10, padding: 12, marginTop: 14 }}>
                 <Feather name="clock" size={16} color="#7A5B00" />
                 <Text style={{ color: '#7A5B00', fontSize: 13, fontWeight: '600', flex: 1 }}>
-                  You have {withdrawData.wallet.pending_withdrawal_count} withdrawal request{withdrawData.wallet.pending_withdrawal_count > 1 ? 's' : ''} in process.
+                  Withdrawal requests in progress: {withdrawData.wallet.pending_withdrawal_count}
                 </Text>
               </View>
             ) : null}
@@ -979,7 +980,7 @@ export default function WithdrawScreen({ navigation }) {
           <View style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FFF8E1', borderWidth: 1, borderColor: '#FDE59A', borderRadius: 10, padding: 12, marginBottom: 10 }}>
             <Feather name="clock" size={15} color="#7A5B00" />
             <Text style={{ color: '#7A5B00', fontSize: 12, fontWeight: '600', flex: 1 }}>
-              You have {withdrawData.wallet.pending_withdrawal_count} withdrawal request{withdrawData.wallet.pending_withdrawal_count > 1 ? 's' : ''} in process.
+              Withdrawal requests in progress: {withdrawData.wallet.pending_withdrawal_count}
             </Text>
           </View>
         ) : null}

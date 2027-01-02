@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View,  TouchableOpacity } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 
 // Audio-only ad (mp3/m4a ya bina video-track wali file) ko bhi bilkul video jaisa dikhane ke liye:

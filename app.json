@@ -7,6 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/newlogo.png",
     "userInterfaceStyle": "automatic",
+    "androidNavigationBar": { "enforceContrast": false },
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/splash-logo.png",
@@ -113,7 +114,15 @@
       ],
       "expo-sqlite",
       "@react-native-community/datetimepicker",
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useLegacyPackaging": true,
+            "enableBundleCompression": true
+          }
+        }
+      ],
       "expo-audio",
       "expo-asset"
     ],

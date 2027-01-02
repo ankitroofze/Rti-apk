@@ -67,3 +67,7 @@ app-example
 .vercel
 .env*.local
 /android-backup/
+/local-aab.log
+/ota-dist-*/
+/google-services (3).json
+/*.aab

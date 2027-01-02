@@ -7,7 +7,8 @@
 // ─────────────────────────────────────────────────────────────
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View,  } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { openRazorpayCheckout } from '../utils/razorpayCheckout';
 import { UserStore } from '../store/UserStore';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi'; // ⚠️ path apne project structure ke hisaab se confirm/adjust kar lena

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, View, Text, StyleSheet, Platform } from 'react-native';
+import { ScrollView, View,  StyleSheet, Platform } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';
 import { useLanguage } from '../contexts/LanguageContext';

@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet,  View } from 'react-native';
+import { TextInput } from './LocalizedText';
 
 // Web par ye plain TextInput hai, isliye HTML (<div>..</div>, <br/>, &amp; ...) ko seedha plain text banakar dikhate hain.
 // Warna edit karte waqt field me tags dikhte the.

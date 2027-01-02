@@ -3,7 +3,7 @@ import ModuleAndroidHeader from '../components/ModuleAndroidHeader';
 import React from 'react';
 import {
   View,
-  Text,
+
   TouchableOpacity,
   ScrollView,
   StyleSheet,
@@ -11,6 +11,7 @@ import {
   Platform,
   Image,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModuleWebHeader from '../components/Modulewebheader';

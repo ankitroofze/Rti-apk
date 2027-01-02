@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, Linking, Platform } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Image, Linking, Platform } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { openExternalUrl, buildWhatsappUrl, openAdRedirect } from '../utils/adRedirect';
 import AdOverlayCta from './AdOverlayCta';

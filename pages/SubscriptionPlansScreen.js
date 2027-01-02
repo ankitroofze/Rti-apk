@@ -4,8 +4,8 @@ import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
-  Text,
-  TextInput,
+
+
   View,
   TouchableOpacity,
   Modal,
@@ -15,6 +15,7 @@ import {
   ImageBackground,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';

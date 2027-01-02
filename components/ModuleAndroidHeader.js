@@ -9,7 +9,8 @@
 //                           'cover' = crop hogi)
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { Image, Platform, StatusBar, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, StatusBar,  TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Text } from './LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { smartGoBack } from '../utils/smartBack';

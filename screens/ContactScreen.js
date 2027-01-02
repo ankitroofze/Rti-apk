@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import {
-  ScrollView, View, Text, TextInput, TouchableOpacity,
+  ScrollView, View,   TouchableOpacity,
   StyleSheet, Linking, Alert, Platform, Modal, useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { WebView } from 'react-native-webview';
 import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';

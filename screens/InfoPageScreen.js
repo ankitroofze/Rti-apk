@@ -3,10 +3,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import AppNavbar from '../components/AppNavbar';
 import AppFooter from '../components/AppFooter';

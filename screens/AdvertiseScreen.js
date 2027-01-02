@@ -2,10 +2,11 @@ import { themeWebStyle } from '../theme/webColors';
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, TextInput,
+  View,  ScrollView, TouchableOpacity,
   StyleSheet, Image, Alert, Modal, Dimensions, Platform, StatusBar,
   useWindowDimensions, KeyboardAvoidingView, Keyboard,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import KeyboardAwareScroll from '../components/KeyboardAwareScroll';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadPostFormDraft, savePostFormDraft } from '../utils/postFormDraft';

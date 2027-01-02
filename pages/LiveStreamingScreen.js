@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   Image,
   ScrollView,
-  Text,
+
   TouchableOpacity,
   View,
   Platform,
@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
   ImageBackground,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';
 import { Feather, Ionicons } from '@expo/vector-icons';

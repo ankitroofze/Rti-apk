@@ -7,7 +7,8 @@
 // Ye component app me ek baar (ToastProvider ke andar) mount hota hai. utils/videoOverlayNative.js
 // `requestVideoOverlayPng()` se isse overlay maangta hai; ye offscreen render karke react-native-view-shot se PNG deta hai.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet,  View } from 'react-native';
+import { Text } from './LocalizedText';
 import { captureRef } from 'react-native-view-shot';
 import { getFrameTemplate } from '../constants/frameTemplates';
 import { MediaLogo } from './MediaBrandOverlay';

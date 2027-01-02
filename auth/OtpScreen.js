@@ -2,8 +2,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AuthAPI } from './ClientAPI/AuthApi';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
+  View,   TouchableOpacity, ScrollView, StyleSheet,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import loginStyles from '../styles/LoginStyles';

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Text, Platform, Modal, useWindowDimensions } from 'react-native';
+import { View, ScrollView, TouchableOpacity,  Platform, Modal, useWindowDimensions } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import NewsMusicSync from './NewsMusicSync';

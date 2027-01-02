@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Platform } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, ScrollView, Modal, Platform } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { HOME_CATEGORY_PILLS } from '../constants/homeData';
 import { useTheme } from '../contexts/ThemeContext';

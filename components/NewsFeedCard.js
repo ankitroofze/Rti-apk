@@ -2,10 +2,11 @@
 import NameWithTick from './NameWithTick';
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import {
-  View, Text, Image, TouchableOpacity, StyleSheet,
-  Platform, Share, TextInput, KeyboardAvoidingView, Alert, Clipboard, ScrollView, Linking,
+  View,  Image, TouchableOpacity, StyleSheet,
+  Platform, Share,  KeyboardAvoidingView, Alert, Clipboard, ScrollView, Linking,
   Modal, TouchableWithoutFeedback, ActivityIndicator, useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from './LocalizedText';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import ProfileAvatar from './ProfileAvatar';
 import ReportModal from './ReportModal';

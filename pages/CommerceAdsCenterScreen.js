@@ -11,11 +11,12 @@ import {
   StatusBar,
   StyleSheet,
   Switch,
-  Text,
+
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -95,7 +96,7 @@ const ProductCard = ({ item, cardWidth, onOpen, onEdit, onDelete, onToggleStock,
         ) : null}
       </View>
       <View style={styles.pBody}>
-        <Text style={[styles.pTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{item.title || 'Untitled Product'}</Text>
+        <Text translate={!item.title} style={[styles.pTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{item.title || 'Untitled Product'}</Text>
         {!!meta && <Text style={[styles.pMeta, nativeDark && { color: theme.textSecondary }]} numberOfLines={1}>{meta}</Text>}
         <Text style={[styles.pPrice, nativeDark && { color: '#fb7185' }]}>{priceLabel(item.price)}</Text>
 
@@ -289,7 +290,7 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
               <Ionicons name="storefront" size={32} color="#b91c1c" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.welcomeTitle}>Welcome, {user?.name || 'Seller'}</Text>
+              <Text style={styles.welcomeTitle}>Welcome, {user?.name ? <Text translate={false}>{user.name}</Text> : 'Seller'}</Text>
               <Text style={styles.welcomeSub}>Your subscription marketplace dashboard</Text>
             </View>
           </View>
@@ -337,7 +338,7 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
               <View style={[styles.emptyBox, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 <Ionicons name="cube-outline" size={34} color="#fca5a5" />
                 <Text style={[styles.emptyTitle, nativeDark && { color: theme.text }]}>No products yet</Text>
-                <Text style={[styles.emptyText2, nativeDark && { color: theme.textSecondary }]}>Jo product aap Sell page se add karoge, wo yahan dikhega.</Text>
+                <Text style={[styles.emptyText2, nativeDark && { color: theme.textSecondary }]}>Products you add on the Sell page will appear here.</Text>
               </View>
             )}
           </View>
@@ -351,7 +352,7 @@ export default function CommerceAdsCenterScreen({ navigation, route }) {
             <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setSelectedProductId(null)} />
             <View style={[styles.pmCard, nativeDark && { backgroundColor: theme.card, borderColor: theme.cardBorder, borderWidth: 1 }]}>
               <View style={styles.pmHeader}>
-                <Text style={[styles.pmTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{selectedProduct.title || 'Untitled Product'}</Text>
+                <Text translate={!selectedProduct.title} style={[styles.pmTitle, nativeDark && { color: theme.text }]} numberOfLines={2}>{selectedProduct.title || 'Untitled Product'}</Text>
                 <TouchableOpacity onPress={() => setSelectedProductId(null)} style={styles.pmClose} activeOpacity={0.8}>
                   <Ionicons name="close" size={18} color={nativeDark ? theme.textSecondary : '#64748b'} />
                 </TouchableOpacity>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
+import { View,  Image, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
+import { Text } from '../LocalizedText';
 import * as ImagePicker from 'expo-image-picker';
 
 export default function ImageBlock({ uri = '', onPick, onRemove }) {

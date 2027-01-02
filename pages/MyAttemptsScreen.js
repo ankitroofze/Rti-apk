@@ -7,10 +7,11 @@ import {
   ImageBackground,
   ScrollView,
   StatusBar,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import ModuleWebHeader from '../components/Modulewebheader';
 import { useFocusEffect } from '@react-navigation/native';

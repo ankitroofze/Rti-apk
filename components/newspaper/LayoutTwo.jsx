@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import { Text } from '../LocalizedText';
 import ArticleBlock from './ArticleBlock';
 import FooterBlock from './FooterBlock';
 

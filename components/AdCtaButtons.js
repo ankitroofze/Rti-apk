@@ -3,7 +3,8 @@
 // WhatsApp / Call Now). Side panel (RightUtilityPanel) jaisa hi look — ab feed ke
 // beech wale (center) ads me bhi yahi dikhta hai.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { openExternalUrl, buildWhatsappUrl, openPhoneCall, getAdPhone } from '../utils/adRedirect';
 import { AuthAPI } from '../auth/ClientAPI/AuthApi';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ImageBackground, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ImageBackground, Linking, Platform, SafeAreaView, ScrollView, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModuleWebHeader from '../components/Modulewebheader';

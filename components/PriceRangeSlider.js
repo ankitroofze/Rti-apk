@@ -5,7 +5,8 @@
 //
 //  Thumbs ko drag karo: left = minimum price, right = maximum price.
 import React, { useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { PanResponder, Platform, StyleSheet,  View } from 'react-native';
+import { TextInput } from './LocalizedText';
 import Text from './RobotoText';
 
 const THUMB = 22;      // thumb ka dikhne wala size

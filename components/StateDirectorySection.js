@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View,   TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, TextInput } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { STATE_LABELS, STATE_CARD_COLORS, EDITORIAL_FONT_FAMILY } from '../constants/homeData';
 

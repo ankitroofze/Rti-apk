@@ -1,6 +1,10 @@
+import HEADER_COPY from '../constants/headerCopy';
+import { SITE_COPY } from '../constants/siteCopy';
+import { uiRows, menuCopy } from '../constants/uiCopy';
+import { screenCopy } from '../constants/screenCopy';
 // contexts/LanguageContext.js
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { Alert, Platform, Text, TextInput } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { INDIAN_LANGUAGES } from '../constants/indianLanguages';
 
@@ -561,21 +565,39 @@ const ROWS = [
   ['Something went wrong. If money was deducted, it will be confirmed automatically. Please try again.', 'कुछ गलत हो गया। अगर पैसे कटे हैं तो वे अपने आप कन्फर्म हो जाएंगे। कृपया दोबारा प्रयास करें।', 'काहीतरी चुकले. पैसे कापले गेले असल्यास ते आपोआप कन्फर्म होतील. कृपया पुन्हा प्रयत्न करा.'],
 ];
 
-const build = (idx) => ROWS.reduce((acc, r) => { acc[r[0]] = r[idx]; return acc; }, {});
 
-// Dictionary per language. Jis language ka dictionary yahan nahi hai, wahan MT fallback (autoTranslate.js) chalega.
-const AUTO_DICT = {
-  hi: build(1),
-  mr: build(2),
-};
+const normalize = value => value.trim().replace(/\s+/g, ' ').replace(/\u2026/g, '...').toLowerCase();
 
+function buildDictionary(code) {
+  const dict = Object.create(null);
+  function add(source, target) {
+    if (typeof source === 'string' && typeof target === 'string' && source !== target) {
+      dict[normalize(source)] = target;
+    } else if (source && target && typeof source === 'object') {
+      Object.keys(source).forEach(key => add(source[key], target[key]));
+    }
+  }
+  // The reviewed site and menu translations take precedence over generated copy.
+  for (const [source, target] of Object.entries(screenCopy[code]?.() || {})) add(source, target);
+  add(SITE_COPY.en, SITE_COPY[code]);
+  add(translations.en, translations[code]);
+  add(HEADER_COPY.en, HEADER_COPY[code]);
+  add(menuCopy.en, menuCopy[code]);
+  if (code === 'hi' || code === 'mr') {
+    [...ROWS, ...uiRows].forEach(row => add(row[0], row[code === 'hi' ? 1 : 2]));
+  }
+  addFieldExamples(dict);
+  return dict;
+}
+
+const AUTO_DICT = {};
 const MT_KEY = process.env.EXPO_PUBLIC_GOOGLE_TRANSLATE_KEY || '';
 const MT_ENDPOINT = 'https://translation.googleapis.com/language/translate/v2';
 const MT_LANGS = ['hi', 'mr', 'bn', 'ta', 'te', 'ml', 'kn', 'gu', 'pa', 'or', 'as', 'ur', 'ne', 'sa', 'sd', 'kok', 'mai', 'do'];
 const MT_CODE = { do: 'doi' }; // Google ke alag codes
 
 // In brand/technical words ko kabhi translate nahi karna
-const NEVER = new Set(['RTI', 'RTI News', 'RTI NEWS', 'RTI India', 'WhatsApp', 'YouTube', 'UPI', 'PAN', 'IFSC', 'QR', 'OTP', 'PDF', 'LIVE', 'ID', 'Gmail']);
+const NEVER = new Set(['RTI', 'RTI News', 'RTI NEWS', 'RTI India', 'WhatsApp', 'YouTube', 'UPI', 'PAN', 'IFSC', 'QR', 'OTP', 'PDF', 'ID', 'Gmail']);
 
 let lang = 'en';
 let version = 0;
@@ -621,6 +643,7 @@ async function flushMt() {
     });
     const json = await res.json();
     const out = json?.data?.translations || [];
+    if (!out.length) return;
     mtCache[code] = mtCache[code] || {};
     batch.forEach((s, i) => { if (out[i]?.translatedText) mtCache[code][s] = out[i].translatedText; });
     AsyncStorage.setItem(`auto_mt_cache_v1_${code}`, JSON.stringify(mtCache[code])).catch(() => {});
@@ -641,20 +664,54 @@ const hasLatinLetters = (s) => /[A-Za-z]/.test(s);
 const isNonLatinAlready = (s) => /[^\u0000-\u024F\u2000-\u2BFF\uFE0F\u{1F000}-\u{1FFFF}]/u.test(s);
 const looksLikeData = (s) => /^(https?:\/\/|www\.)|@|^[\w.-]+\.[a-z]{2,}$|^\+?[\d\s()-]+$/i.test(s);
 
+// Compose localized hints once per language. Codes, limits and examples must
+// stay identical to the formats accepted by the form validators.
+function addFieldExamples(dict) {
+  const get = key => dict[normalize(key)] || key;
+  const put = (key, value) => { dict[normalize(key)] = value; };
+  const example = value => get('Example') + ': ' + value;
+  for (const value of ['ABCDE1234F', 'name@upi', '9999999999']) {
+    put('e.g. ' + value, example(value));
+    put('Eg. ' + value, example(value));
+  }
+  for (const [field, value] of [['Bank Name', 'State Bank of India'], ['IFSC Code', 'SBIN0001234']]) {
+    put(field + ' — e.g. ' + value, get(field) + ' — ' + example(value));
+  }
+  put('YYYY-MM-DD', get('Date') + ' (YYYY-MM-DD)');
+  put('Price (₹)', get('Price') + ' (₹)');
+  put('Account Number (9–18 digits)', get('Account Number') + ' (9–18 ' + get('digits') + ')');
+  put('Format: 4 letters + 0 + 6 alphanumeric', get('Format') + ': 4 ' + get('letters') + ' + 0 + 6 ' + get('letters or digits'));
+  put('Add Advertisement Photo or Video (jpeg/png/mp4)', get('Add Advertisement Photo or Video') + ' (jpeg/png/mp4)');
+  put('Add Video (mp4/mov/webm, max 10 MB)', get('Add Video') + ' (mp4/mov/webm, ' + get('max') + ' 10 MB)');
+}
+
+function lookupLabel(core, dict) {
+  const lookup = text => dict?.[normalize(text)];
+  const exact = lookup(core);
+  if (exact || core.length > 300) return exact;
+  const minimum = /^(Minimum withdrawal amount is)(\s*₹[\d,.]+)$/.exec(core);
+  if (minimum && lookup(minimum[1])) return lookup(minimum[1]) + minimum[2];
+
+  // Leave section numbers, required markers and currency symbols intact.
+
+  const label = /^(\d+\.\s+|[·●•]\s*|%\s*)?(.+?)(\s*(?:[:*]|\.\.\.|…|·|→|\(|#|\(₹\)|:?\s*₹|·\s*₹))?$/.exec(core);
+  if (label) {
+    const translated = lookup(label[2]);
+    if (translated) return (label[1] || '') + translated + (label[3] || '');
+  }
+  return undefined;
+}
+
 function translateText(input) {
   if (typeof input !== 'string' || lang === 'en') return input;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(input);
   const lead = m[1]; const core = m[2]; const tail = m[3];
-  if (!core || core.length > 300 || !hasLatinLetters(core) || isNonLatinAlready(core) || looksLikeData(core) || NEVER.has(core)) return input;
+  if (!core || !hasLatinLetters(core) || NEVER.has(core)) return input;
 
   const dict = AUTO_DICT[lang];
-  let out = dict?.[core];
+  let out = lookupLabel(core, dict);
   if (out === undefined) {
-    // "Name:" jaise label -> "Name" dhundo, ':' wapas jodo
-    const colon = /^(.*?)(\s*:)$/.exec(core);
-    if (colon && dict?.[colon[1]] !== undefined) out = `${dict[colon[1]]}:`;
-  }
-  if (out === undefined) {
+    if (core.length > 300 || isNonLatinAlready(core) || looksLikeData(core)) return input;
     const mt = mtCache[lang]?.[core];
     if (mt !== undefined) out = mt;
     else { queueMt(core); return input; }
@@ -662,7 +719,7 @@ function translateText(input) {
   return `${lead}${out}${tail}`;
 }
 
-function translateChildren(children) {
+export function translateChildren(children) {
   if (typeof children === 'string') return translateText(children);
   if (Array.isArray(children)) {
     let changed = false;
@@ -680,43 +737,14 @@ function translateChildren(children) {
 function setAutoTranslateLanguage(code) {
   const next = String(code || 'en').toLowerCase();
   if (next === lang) return;
+  mtQueue.clear();
+  if (next !== 'en' && !AUTO_DICT[next]) AUTO_DICT[next] = buildDictionary(next);
   lang = next;
   if (next !== 'en') loadMtCache(next);
   bump();
 }
-const getAutoTranslateLanguage = () => lang;
-
-// ── Patch RN components (sirf ek baar) ──────────────────
-let installed = false;
-function patchComponent(Comp, name, propsFix) {
-  if (!Comp || typeof Comp.render !== 'function') {
-    console.warn(`[autoTranslate] ${name}.render nahi mila — is RN version par ${name} auto-translate nahi hoga.`);
-    return;
-  }
-  if (Comp.__autoTranslatePatched) return;
-  const orig = Comp.render;
-  Comp.render = function patchedRender(props, ref) {
-    useVersion(); // language badalte hi ye component dobara render hoga
-    if (lang === 'en' || props?.translate === false) return orig.call(this, props, ref);
-    return orig.call(this, propsFix(props), ref);
-  };
-  Comp.__autoTranslatePatched = true;
-}
 
 function installAutoTranslate() {
-  if (installed) return;
-  installed = true;
-
-  patchComponent(Text, 'Text', (p) => {
-    const children = translateChildren(p.children);
-    return children === p.children ? p : { ...p, children };
-  });
-
-  patchComponent(TextInput, 'TextInput', (p) => {
-    const placeholder = translateText(p.placeholder);
-    return placeholder === p.placeholder ? p : { ...p, placeholder };
-  });
-
   // Alert.alert (native popups)
   try {
     const origAlert = Alert.alert.bind(Alert);

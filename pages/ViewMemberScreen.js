@@ -8,7 +8,8 @@
 
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Linking, Platform, ScrollView,  TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { decodeVerificationData, getVerificationStatus, fmtDisplayDate, fmtDisplayDateTime } from '../utils/verificationHelpers';
 import { getResponsiveWindowWidth } from '../utils/webDevice';
 import { useTheme } from '../contexts/ThemeContext';

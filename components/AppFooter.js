@@ -6,11 +6,12 @@ import {
   Linking,
   Platform,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getSiteCopy } from '../constants/siteCopy';

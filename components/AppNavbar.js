@@ -9,11 +9,12 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
+
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { useFocusEffect } from '@react-navigation/native';

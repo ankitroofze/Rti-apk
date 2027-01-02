@@ -2,12 +2,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
-  Text,
+
   View,
   TouchableOpacity,
   ActivityIndicator,
   SafeAreaView,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useToast } from '../components/ui/ToastProvider';
 import { UserStore } from '../store/UserStore';

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -12,6 +12,7 @@ import {
   ImageBackground,
   StyleSheet,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@expo/vector-icons';

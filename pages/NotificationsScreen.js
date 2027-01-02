@@ -9,11 +9,12 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
-  Text,
+
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Text, TouchableOpacity, View } from 'react-native';
+import {  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import ProfileStyles from '../styles/ProfileStyles';
 import { generateMemberId, getRank, getNextRank, hasDocumentSource } from '../utils/profileHelpers';
    import { ROLE_SEAT_COLORS, COMMON_USER_COLOR } from '../constants/profileConstants';

@@ -1,0 +1,26 @@
+// Offline UI copy generated with IndicTrans2 and edited for the app.
+// Keep literal imports for Metro. Load only the languages used on this device.
+export const screenCopy = {
+  kn: () => require('./screenCopy/kn.json'),
+  hi: () => require('./screenCopy/hi.json'),
+  mr: () => require('./screenCopy/mr.json'),
+  ta: () => require('./screenCopy/ta.json'),
+  te: () => require('./screenCopy/te.json'),
+  ml: () => require('./screenCopy/ml.json'),
+  bn: () => require('./screenCopy/bn.json'),
+  gu: () => require('./screenCopy/gu.json'),
+  pa: () => require('./screenCopy/pa.json'),
+  or: () => require('./screenCopy/or.json'),
+  as: () => require('./screenCopy/as.json'),
+  ur: () => require('./screenCopy/ur.json'),
+  ne: () => require('./screenCopy/ne.json'),
+  ks: () => require('./screenCopy/ks.json'),
+  sd: () => require('./screenCopy/sd.json'),
+  sa: () => require('./screenCopy/sa.json'),
+  mai: () => require('./screenCopy/mai.json'),
+  kok: () => require('./screenCopy/kok.json'),
+  bo: () => require('./screenCopy/bo.json'),
+  do: () => require('./screenCopy/do.json'),
+  mni: () => require('./screenCopy/mni.json'),
+  sat: () => require('./screenCopy/sat.json'),
+};

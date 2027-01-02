@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Animated } from 'react-native';
+import { View,  TouchableOpacity, StyleSheet, ScrollView, Animated } from 'react-native';
+import { Text } from './LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { SIDEBAR_MENU_ITEMS } from '../constants/homeData';
 import { getMenuLabel } from '../utils/storyHelpers';

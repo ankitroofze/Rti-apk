@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Platform, StyleSheet,  TouchableOpacity } from 'react-native';
+import { Text } from './LocalizedText';
 import { useAuth } from '../contexts/AuthContext';
 import { UserStore } from '../store/UserStore';
 import { showFollowSparkle } from '../utils/followSparkle';

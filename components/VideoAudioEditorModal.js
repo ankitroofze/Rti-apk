@@ -15,9 +15,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal, View, Text, TouchableOpacity, FlatList, StyleSheet, StatusBar, Alert, Platform,
+  Modal, View,  TouchableOpacity, FlatList, StyleSheet, StatusBar, Alert, Platform,
   useWindowDimensions, Animated,
 } from 'react-native';
+import { Text } from './LocalizedText';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import {
   useAudioPlayer, useAudioRecorder, RecordingPresets,

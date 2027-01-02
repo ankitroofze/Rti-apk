@@ -1,7 +1,8 @@
 // screens/IdCardVerifyScreen.js
 // PUBLIC API: Authorization header kabhi nahi bhejna. Cache nahi, har baar fresh call.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StatusBar, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BASE_URL } from '../constants/idCardVerifyConfig';

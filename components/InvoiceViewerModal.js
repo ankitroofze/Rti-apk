@@ -4,7 +4,8 @@
 //   - Web    : iframe srcDoc
 // Header me Close + Download; neeche bhi Download button.
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, StyleSheet,  TouchableOpacity, View } from 'react-native';
+import { Text } from './LocalizedText';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import {  View } from 'react-native';
+import { Text } from './LocalizedText';
 import LiveStreamingStyles from '../styles/LiveStreamingStyles';
 
 // Web fallback for RtmpBroadcaster.

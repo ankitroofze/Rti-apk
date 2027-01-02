@@ -69,3 +69,6 @@ __test_write*
 out/
 out.zip
 *.zip
+
+# Local build and debug logs
+/*.log

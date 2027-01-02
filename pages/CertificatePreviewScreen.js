@@ -13,10 +13,11 @@ import {
   Platform,
   ScrollView,
   StatusBar,
-  Text,
+
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToast } from '../components/ui/ToastProvider';

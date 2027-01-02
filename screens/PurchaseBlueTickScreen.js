@@ -1,9 +1,10 @@
 import { useQuickMenuRedirect } from '../utils/useQuickMenuRedirect';
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity,
+  View,  ScrollView, TouchableOpacity,
   StyleSheet, ActivityIndicator, Alert, Platform, Animated,
 } from 'react-native';
+import { Text } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';

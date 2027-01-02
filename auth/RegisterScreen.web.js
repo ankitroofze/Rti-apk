@@ -7,12 +7,13 @@ import {
   Animated,
   Image,
   ScrollView,
-  Text,
-  TextInput,
+
+
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { AuthAPI } from './ClientAPI/AuthApi';

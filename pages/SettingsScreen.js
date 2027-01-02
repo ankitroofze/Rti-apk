@@ -2,8 +2,9 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Alert,
   FlatList, Linking, Modal, ScrollView, StyleSheet, Switch,
-  Text, TextInput, TouchableOpacity, View, Platform,
+    TouchableOpacity, View, Platform,
 } from 'react-native';
+import { Text, TextInput } from '../components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -164,7 +165,7 @@ export default function SettingsScreen({ navigation }) {
     const picked = SUPPORTED_LANGUAGES.find((l) => languageDisplay(l) === item);
     if (!picked) return;
     changeLanguage(picked.code);
-    showToast(`Language changed to ${picked.label}`, 'success');
+    showToast(`✓ ${picked.native}`, 'success');
   };
   // ✅ Delete Account: password modal state
   const [deleteModal, setDeleteModal]       = useState(false);
@@ -344,7 +345,7 @@ export default function SettingsScreen({ navigation }) {
   const nav = (screen, params) => navigation.navigate(screen, params);
 
    return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1 }} edges={Platform.OS === 'android' ? [] : ['bottom']}>
     <View style={[s.root, isDark && { backgroundColor: theme.pageBg }]}>
       {/* Web header — shared red image header, same design as Wallet/Withdraw */}
       <ModuleWebHeader title="Settings" navigation={navigation} />
@@ -527,7 +528,7 @@ export default function SettingsScreen({ navigation }) {
        selected={locTaluka}   onSelect={handleTalukaChange}    onClose={() => setTalukaModal(false)} nativeDark={nativeDark} theme={theme} />
       <DropdownModal visible={villageModal}  title="Select Village"  items={villageList}
         selected={locVillage}  onSelect={setLocVillage}         onClose={() => setVillageModal(false)} nativeDark={nativeDark} theme={theme} />
-      <AppNavbar navigation={navigation} activeScreen="Settings" hideTopHeader={true} bottomSafeAreaHandled />
+      <AppNavbar navigation={navigation} activeScreen="Settings" hideTopHeader={true} bottomSafeAreaHandled={Platform.OS !== 'android'} />
     </View>
     </SafeAreaView>
   );
